@@ -25,6 +25,10 @@ class Fact:
     when: str  # the quarter end, or "from ... to ..."
     metric: str  # metric name, to look up its definition
     note: str | None = None
+    kind: str = "value"  # "value", "change" or "percent_change"
+    certs: tuple[int, ...] = ()  # the banks it covers; empty for a state figure
+    state: str | None = None
+    quarters: tuple[str, ...] = ()  # one quarter end for a value; (from, to) for a change
 
     @property
     def shown(self) -> str:
@@ -62,19 +66,24 @@ class FactBook:
             f"metric definitions version {result['metrics_version']}"
         )
         who = _who(result)
+        scope = {"certs": tuple(bank["cert"] for bank in result["banks"]), "state": result.get("state")}
         shown: list[dict[str, Any]] = []
         for value in result["values"]:
             fact = self._new(metric["label"], value["value"], metric["unit"], who,
-                             f"quarter ending {value['quarter_end']}", metric["name"], value["note"])
+                             f"quarter ending {value['quarter_end']}", metric["name"], value["note"],
+                             quarters=(value["quarter_end"],), **scope)
             shown.append({"id": fact.id, "quarter_end": value["quarter_end"], "value": fact.value, "note": fact.note})
         change = result.get("change")
         if change:
             when = f"from {change['from_quarter_end']} to {change['to_quarter_end']}"
+            span = {"quarters": (change["from_quarter_end"], change["to_quarter_end"]), **scope}
             label = f"Change in {metric['label'].lower()}"
-            fact = self._new(label, change["difference"], change["difference_unit"], who, when, metric["name"])
+            fact = self._new(label, change["difference"], change["difference_unit"], who, when, metric["name"],
+                             kind="change", **span)
             shown.append({"id": fact.id, "what": f"change {when}", "value": fact.value})
             if change["percent_change"] is not None:
-                fact = self._new(f"Percent {label.lower()}", change["percent_change"], "percent", who, when, metric["name"])
+                fact = self._new(f"Percent {label.lower()}", change["percent_change"], "percent", who, when,
+                                 metric["name"], kind="percent_change", **span)
                 shown.append({"id": fact.id, "what": f"percent change {when}", "value": fact.value})
         return {
             "ok": True,
@@ -115,8 +124,8 @@ class FactBook:
         return NUMBER.sub(number_id, text)
 
     def _new(self, label: str, value: str | None, unit: str, who: str, when: str, metric: str,
-             note: str | None = None) -> Fact:
-        fact = Fact(f"F{len(self.facts) + 1}", label, value, unit, who, when, metric, note)
+             note: str | None = None, **details: Any) -> Fact:
+        fact = Fact(f"F{len(self.facts) + 1}", label, value, unit, who, when, metric, note, **details)
         self.facts[fact.id] = fact
         return fact
 

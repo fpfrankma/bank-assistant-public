@@ -19,6 +19,25 @@ NUMBER = re.compile(r"\d{4}-\d{2}-\d{2}|(?<![A-Za-z_\d])\d+(?:,\d{3})*(?:\.\d+)?
 PLACEHOLDER = re.compile(r"\{(F\d+)\}")
 
 
+MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september",
+          "october", "november", "december"]
+_MONTH = "(" + "|".join(MONTHS) + ")"
+MONTH_DAY_YEAR = re.compile(_MONTH + r"\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})", re.IGNORECASE)
+DAY_MONTH_YEAR = re.compile(r"(\d{1,2})(?:st|nd|rd|th)?\s+" + _MONTH + r",?\s+(\d{4})", re.IGNORECASE)
+
+
+def iso_dates(text: str) -> str:
+    """Rewrite "June 30, 2026" and "30 June 2026" as 2026-06-30.
+
+    The model often writes dates in words. Rewritten, a date is checked like any
+    other: it passes only if a tool returned that quarter end."""
+    def month(name: str) -> int:
+        return MONTHS.index(name.lower()) + 1
+
+    text = MONTH_DAY_YEAR.sub(lambda m: f"{m.group(3)}-{month(m.group(1)):02d}-{int(m.group(2)):02d}", text)
+    return DAY_MONTH_YEAR.sub(lambda m: f"{m.group(3)}-{month(m.group(2)):02d}-{int(m.group(1)):02d}", text)
+
+
 def numbers_in(text: str) -> list[str]:
     return [match.replace(",", "") for match in NUMBER.findall(text)]
 

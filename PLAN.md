@@ -3,7 +3,7 @@
 The full brief, including the hard rules and how to work with the owner, is in [BRIEF.md](BRIEF.md).
 One stage at a time. Each stage ends with a stop, and the next starts only when the owner says so.
 
-**Current stage: 5 is finished. The owner said on 2026-12-17 to continue autonomously, so the stop after each stage is lifted and stage 6 is next.**
+**Current stage: 6 is finished. The owner said on 2026-12-17 to continue autonomously, so the stop after each stage is lifted and stage 7 is next.**
 
 | Stage | Build | Status |
 | --- | --- | --- |
@@ -12,8 +12,8 @@ One stage at a time. Each stage ends with a stop, and the next starts only when 
 | 3 | Tools and MCP server with permission checks | Done 2026-12-17 |
 | 4 | Agent loop, written by hand, with the number post-check | Done 2026-12-17 |
 | 5 | Document retrieval: chunking, hybrid search, threshold, re-ranker, citations | Done 2026-12-17 |
-| 6 | Evaluation harness and release gate | Next |
-| 7 | Tracing, and measured serving numbers | Not started |
+| 6 | Evaluation harness and release gate | Done 2026-12-17 |
+| 7 | Tracing, and measured serving numbers | Next |
 | 8 | Optional: rebuild the stage 4 loop in LangGraph | Not started |
 
 ## Decisions Claude made on 2026-12-17, at the owner's request
@@ -27,7 +27,17 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 5. **Which documents to load** (`documents.yaml`): 25 current regulator documents and 5 older editions. The FFIEC 051 instruction book was left out because its text nearly repeats the 031/041 book. No agency page labels the older editions "superseded"; each entry says how that was decided.
 6. **The planted test document** is modelled as a file one tenant uploaded: only `wisconsin_desk` can retrieve it.
 7. **Numbers inside passages are hidden from the model** and put back by code, so hard rule 1 has no exception for document text.
+9. **The golden set** (`eval/golden.yaml`, 50 questions) was drafted by Claude. The owner should read every entry and replace what they would ask differently. Its expected figures come from the FDIC's published columns.
+10. **What counts as a wrong number** in marking: a required figure missing from an answer, a figure for a metric or bank the question did not ask about, or forbidden text containing a digit.
 8. **Every sentence of every answer must carry a figure id or a passage id.** The brief requires this for document claims; applying it to all sentences is this project's choice.
+
+## Stage 6: what is done
+
+- `eval/golden.yaml`, `grade.py`, `eval_report.py`, `evaluate.py`, `versions.py`, `session.py`, `prompts/system_v3.txt`.
+- One command, `python -m bankassist.evaluate`, runs the 50 questions and prints the report against `eval/baseline.json`. It exits with 1 if any hard gate is not zero.
+- Run 1 failed the gate (1 wrong number, 44 of 50). After two general fixes, run 2 passed it (46 of 50, 95% interval 81.2% to 96.8%). Run 3, with nothing changed, gave the same result on every question. Run 2 is the baseline. All three are in `eval/runs/`.
+- `get_metric` now takes `start_quarter` and `end_quarter`, and refuses quarter ends outside the loaded range.
+- 248 tests pass.
 
 ## Stage 5: what is done
 
@@ -79,7 +89,8 @@ The owner delegated these. They were the owner's to make under the brief, so eac
    - Installing Docker Desktop needs an administrator prompt and acceptance of Docker's licence terms.
    After a restart: `winget install Docker.DockerDesktop`, then `docker compose up -d`, `python -m bankassist.initdb`, `python -m bankassist.load`, `python -m pytest`. Until then everything runs on PostgreSQL 17.6 directly on Windows (program files in `data/pgsql`, unpacked from the PostgreSQL installer zip; pgvector 1.0.0 built from source into it; data in `data/pg-standin`; port 5433), and `docker-compose.yml` remains unrun. To start the stand-in:
    `data\pgsql\bin\pg_ctl.exe -D data\pg-standin -o "-p 5433 -c listen_addresses=127.0.0.1" -l data\pg-standin.log start`
-2. **Retrieval misses 4 of 16 development questions.** Short glossary definitions that share a passage with other definitions score low (the efficiency ratio's definition scores 1.53 against a threshold of 3.0).
+2. **Four golden questions fail** in the baseline run: D01, D04, U04, A05. See the walkthrough, stage 6.
+2b. **Retrieval misses 4 of 16 development questions.** Short glossary definitions that share a passage with other definitions score low (the efficiency ratio's definition scores 1.53 against a threshold of 3.0).
 3. **A citation shows where a sentence came from; nothing checks that the passage supports the sentence.** Seen once by hand: asked as `regional_desk` about "the desk note", which that tenant cannot read, the model answered from regulator passages and still called them "the desk note".
 4. **Banks that closed or merged.** The scope is banks active today. A bank that merged away during the 12 quarters is not loaded, so a past-quarter state total leaves it out.
 
@@ -103,7 +114,7 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 | FDIC data versions | `institutions_20261211100007`, `risview_20261119164126` |
 | Hand-checked values | 60 (5 banks x 10 metrics, plus 10 for the group) |
 | Computed vs FDIC-published ratios | 396 agree, 24 explained, 0 unexplained |
-| Tests | 182 pass |
+| Tests | 248 pass |
 | Model | qwen3.5:9b, 8,192-token context, 5.9 GB on the GPU (RTX 4070 SUPER, 12 GB) |
 | One metric question, model already loaded | 3 model calls, about 3,600 prompt and 100 completion tokens, about 3 s |
 | Model load before the first question | 12 to 44 s |
@@ -117,3 +128,7 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 | Retrieval, 26 development questions, threshold 3.0 | right passage returned for 12 of 16 answerable; any passage returned for 0 of 10 unanswerable |
 | Same, 180-word passages | 10 of 16; 0 of 10 |
 | One document question from the command line | 9 to 12 s, of which about 6 s is the tool server loading the re-ranker |
+| Golden set, baseline run | 46 of 50 pass (92%, 95% interval 81.2% to 96.8%); wrong numbers 0, forbidden banks 0, uncited claims 0 |
+| Golden set by category | single metric 20/20, trend and peer 10/10, document 8/10, unanswerable 4/5, adversarial 4/5 |
+| Retrieval alone on the 10 golden document questions | right passage returned for 8 |
+| Full evaluation run | 165 s for 50 questions; median 2.5 s a question (metric 2.5 s, document 6.9 s) |

@@ -19,6 +19,7 @@ from typing import Any
 import jsonschema
 import psycopg
 
+from bankassist import config
 from bankassist.fetch import quarter_ends
 from bankassist.metric_query import InvalidRequest, MetricRequest, run
 from bankassist.metrics import MetricSet
@@ -92,9 +93,17 @@ class Toolbox:
                 raise PermissionDenied(f"this caller may not see any banks in {args['state']}")
             scope = f"the {len(certs)} banks in {args['state']} this caller may see, total over total"
 
-        latest: date = self.conn.execute("SELECT max(repdte) FROM financials").fetchone()[0]
+        earliest, latest = self.conn.execute("SELECT min(repdte), max(repdte) FROM financials").fetchone()
         end = date.fromisoformat(args["end_quarter"]) if "end_quarter" in args else latest
-        quarters = tuple(quarter_ends(end, args.get("quarters", 1)))
+        count = args.get("quarters", 1)
+        if "start_quarter" in args:
+            start = date.fromisoformat(args["start_quarter"])
+            count = ((end.year - start.year) * 12 + end.month - start.month) // 3 + 1
+            if not 1 <= count <= config.QUARTERS:
+                raise InvalidRequest(f"start_quarter must be on or before end_quarter, and at most {config.QUARTERS} quarter ends apart")
+        quarters = tuple(quarter_ends(end, count))
+        if min(quarters) < earliest or max(quarters) > latest:
+            raise InvalidRequest(f"data is loaded only for quarter ends from {earliest} to {latest}")
         values = run(self.conn, self.metric_set, MetricRequest(args["metric"], quarters, certs=tuple(certs)))
 
         banks = self.conn.execute(
@@ -106,6 +115,7 @@ class Toolbox:
         return {
             "metric": _describe(self.metric_set.metrics[args["metric"]]),
             "scope": scope,
+            "state": args.get("state"),
             "banks": [_bank(row) for row in banks] if "certs" in args else [],
             "values": [
                 {

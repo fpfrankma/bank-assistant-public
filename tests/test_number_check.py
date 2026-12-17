@@ -6,7 +6,7 @@ from sample_results import TREND, metric_result, value
 
 from bankassist.compose import compose
 from bankassist.facts import FactBook
-from bankassist.number_check import numbers_in, typed_numbers, unverified_numbers
+from bankassist.number_check import iso_dates, numbers_in, typed_numbers, unverified_numbers
 
 
 def book_with(result: dict) -> FactBook:
@@ -37,9 +37,12 @@ def test_the_model_may_type_certificate_numbers_counts_and_years_from_the_result
     assert typed_numbers(draft, [TREND]) == []
 
 
-def test_a_date_must_be_written_the_way_the_tools_wrote_it() -> None:
-    assert typed_numbers("At September 30, 2026 it was {F2}.", [TREND]) == ["30"]
-    assert typed_numbers("At 2026-12-31 it was {F2}.", [TREND]) == ["2026-12-31"]  # not a loaded date
+def test_a_date_in_words_is_rewritten_and_then_checked_like_any_other() -> None:
+    assert iso_dates("At September 30, 2026 it was {F2}.") == "At 2026-09-30 it was {F2}."
+    assert iso_dates("On 30th June 2026 and June 30th, 2026.") == "On 2026-06-30 and 2026-06-30."
+    assert typed_numbers(iso_dates("At September 30, 2026 it was {F2}."), [TREND]) == []
+    assert typed_numbers(iso_dates("At December 31, 2026 it was {F2}."), [TREND]) == ["2026-12-31"]  # not a loaded date
+    assert typed_numbers("By day 30 it was {F2}.", [TREND]) == ["30"]  # a bare day number is still a typed number
 
 
 def test_every_number_in_a_composed_answer_is_found_in_the_tool_results() -> None:

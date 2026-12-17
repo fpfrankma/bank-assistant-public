@@ -1,0 +1,44 @@
+"""What exactly produced an answer: the versions of the model, prompt, metric definitions and passage index.
+
+An evaluation run and every trace record these, so two runs can be compared
+knowing what changed between them.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from typing import Any
+
+import httpx
+import psycopg
+
+from bankassist import config
+from bankassist.metrics import load_metrics
+
+
+def model_digest(base_url: str, model: str) -> str:
+    """The digest of a model's weights as Ollama reports it, or 'unknown' on another server."""
+    try:
+        tags = httpx.get(base_url.rstrip("/").removesuffix("/v1") + "/api/tags", timeout=10).json()
+        for entry in tags["models"]:
+            if entry["name"] in (model, f"{model}:latest"):
+                return entry["digest"][:12]
+    except (httpx.HTTPError, KeyError, ValueError):
+        pass
+    return "unknown"
+
+
+def current_versions(conn: psycopg.Connection) -> dict[str, Any]:
+    prompt = config.SYSTEM_PROMPT_FILE
+    index = conn.execute("SELECT index_version, embedding_model, embedding_digest FROM index_state").fetchone()
+    data = conn.execute("SELECT index_name FROM load_state WHERE endpoint = 'financials'").fetchone()
+    return {
+        "model": f"{config.LLM_MODEL}@{model_digest(config.LLM_BASE_URL, config.LLM_MODEL)}",
+        "prompt": f"{prompt.name}@{hashlib.sha256(prompt.read_bytes()).hexdigest()[:12]}",
+        "metric_definitions": load_metrics().version,
+        "passage_index": index[0] if index else None,
+        "embedding_model": f"{index[1]}@{index[2]}" if index else None,
+        "reranker": config.RERANK_MODEL,
+        "relevance_threshold": config.RELEVANCE_THRESHOLD,
+        "bank_data": data[0] if data else None,
+    }

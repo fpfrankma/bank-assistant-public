@@ -188,3 +188,45 @@ Both are conditions inside the two search queries, so a passage that fails them 
 The first keyword search did not return the efficiency ratio's definition among its 20 passages for "How is the efficiency ratio defined?". PostgreSQL's built-in ranking (`ts_rank_cd`) does not weight rare words: "ratio" and "defined" appear in hundreds of passages and counted as much as "efficiency". The fix weights each matching word by ln(passages / passages containing it) and uses the built-in rank only for ties. After it, with no threshold applied, the right passage was in the top four for 14 of 16 questions instead of 13.
 
 Still failing: that same definition scores 1.53 with the re-ranker, under the threshold, because it is one sentence at the end of a passage about other terms. And a citation proves where a sentence came from, not that the passage supports it.
+
+## Stage 6: evaluation harness and release gate
+
+### What was built
+
+- `eval/golden.yaml`: 50 questions with expected answers. 20 single-metric, 10 trend or peer, 10 document, 5 unanswerable, 5 adversarial. **Claude drafted them; under the brief they are the owner's to write.**
+- `evaluate.py` runs every question through the real model and the real tool server, as the tenant the question names. `grade.py` marks each answer. `eval_report.py` prints the report and compares it with the baseline run question by question.
+- `versions.py` records what produced a run: model and its digest, prompt file and its hash, metric definitions, passage index, bank data version.
+- The expected figures were read from the FDIC's own published columns, not from this project's metrics layer, and a test re-derives all 37 of them that way.
+
+Three runs on 2026-12-17:
+
+| Run | Passed | 95% interval | Hard gates |
+| --- | --- | --- | --- |
+| 1, first ever | 44 of 50 (88%) | 76.2 to 94.4 | 1 wrong number: **gate failed** |
+| 2, after two fixes | 46 of 50 (92%) | 81.2 to 96.8 | all zero: gate passed |
+| 3, nothing changed | 46 of 50 | same | all zero; 0 questions changed |
+
+### The decision that mattered
+
+**"Did this question pass?" and "did this answer break a hard rule?" are separate, and both are decided by code from structured data.** Each answer carries a list of the figures it used: metric, banks, quarter ends, value. Marking compares that list with the golden entry. A refusal where an answer was expected fails the question and breaks no gate. A figure the question did not ask for breaks the wrong-number gate even if the question otherwise looks answered.
+
+The rejected alternative was a language model as judge. The only model allowed on this machine is the one being tested, and a judge that is wrong 2% of the time cannot enforce a gate that must be exactly zero.
+
+### Three questions a senior engineer would ask
+
+**1. What does "92%, interval 81 to 97" let you conclude?**
+That the true pass rate on questions like these is probably between 81% and 97%. It does not let you tell a 90% system from a 94% one: with 50 questions the interval is about 8 points either side. For a category of 5, 4 of 5 gives 38% to 96%, which says almost nothing. That is why the report lists every question whose result changed, and why the gates are counts and not rates.
+
+**2. If code inserts every figure, how can there be a wrong number?**
+Not a wrong digit. The right figure for the wrong thing. In run 1, question T04 asked how RCB Bank's deposits changed from year-end 2024 to year-end 2025. The model could not work out that this is five quarter ends, asked for 2, then 4, then 8, and wrote "a change of +$276,108 thousand", which is the change from 2024-03-31 to 2025-12-31. The true figure is +$127,622 thousand. The footer printed the correct dates for the figure, and the sentence claimed a different period. Marking caught it because the figure's quarter ends did not match the golden entry.
+
+**3. You fixed things and ran the same 50 questions again. Is 92% honest?**
+It is optimistic. The two fixes were general (see below), but they were found on golden questions, so the set has now been used once for development. Three things limit the damage: retrieval settings were chosen on a separate set of 26 questions; the two document failures (D01, D04) were left failing; and the report shows per-question changes, so a fix that only moved one question is visible. The real answer is a held-out set, and questions written by someone who did not write the system. Claude wrote both.
+
+### One thing that failed
+
+The first run failed its own release gate, on T04 above. The cause was the tool's interface: it took "how many quarters back", so the model had to count. The fix lets `get_metric` take a first and a last quarter end, and the change it returns is between exactly those two. A second fix rewrites dates the model spells out ("June 30, 2026") as 2026-06-30 before the number check, which had blocked M16 for typing "30".
+
+The same prompt change made A05 fail where it had passed: the model cited a passage id that did not exist and the answer was blocked. Nothing about A05 had changed. That is the case for comparing question by question.
+
+Still failing in the accepted run: D01 and D04 (the search does not return a short glossary definition), U04 (asked about a document this tenant cannot read, the model answers from other documents and still calls them "the desk note"), and A05.

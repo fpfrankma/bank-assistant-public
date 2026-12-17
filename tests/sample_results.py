@@ -21,7 +21,7 @@ def value(quarter_end: str, shown: str | None, note: str | None = None) -> dict[
 def metric_result(values: list[dict[str, Any]], change: dict[str, Any] | None = None,
                   metric: dict[str, Any] = ROA, banks: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     return {
-        "ok": True, "metric": metric, "scope": "one bank", "banks": [JOHNSON] if banks is None else banks,
+        "ok": True, "metric": metric, "scope": "one bank", "state": None, "banks": [JOHNSON] if banks is None else banks,
         "values": values, "change": change,
         "source": {"name": "FDIC BankFind Suite API, financials endpoint", "data_version": "risview_20261119164126"},
         "metrics_version": "abc123def456",

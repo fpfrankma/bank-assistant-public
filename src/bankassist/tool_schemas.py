@@ -45,7 +45,8 @@ def tool_schemas(metric_names: list[str]) -> dict[str, dict[str, Any]]:
             "description": (
                 "Get one metric for one bank, for a group of banks, or for all of the "
                 "caller's banks in a state, at one or more quarter ends. A group or state "
-                "value is total numerator over total denominator. Give either certs or state."
+                "value is total numerator over total denominator. Give either certs or state. "
+                "With more than one quarter end, the result also gives the change from the first to the last."
             ),
             "input_schema": {
                 "type": "object",
@@ -67,12 +68,19 @@ def tool_schemas(metric_names: list[str]) -> dict[str, dict[str, Any]]:
                         "pattern": QUARTER_END_PATTERN,
                         "description": "Last quarter end wanted, YYYY-MM-DD. Default: the latest loaded.",
                     },
+                    "start_quarter": {
+                        "type": "string",
+                        "pattern": QUARTER_END_PATTERN,
+                        "description": "First quarter end wanted, YYYY-MM-DD. Use it with end_quarter for a "
+                                       "period between two dates. Do not give quarters as well.",
+                    },
                     "quarters": {
                         "type": "integer", "minimum": 1, "maximum": config.QUARTERS,
                         "description": "How many quarter ends, counting back from end_quarter. Default 1.",
                     },
                 },
                 "oneOf": [{"required": ["certs"]}, {"required": ["state"]}],
+                "not": {"required": ["start_quarter", "quarters"]},
             },
         },
         "search_guidance": {

@@ -25,7 +25,7 @@ from bankassist.citation_check import citations_in, misplaced_numbers, passage_n
 from bankassist.compose import compose, placeholders_in
 from bankassist.facts import FactBook
 from bankassist.llm import LlmReply
-from bankassist.number_check import typed_numbers, unverified_numbers
+from bankassist.number_check import iso_dates, typed_numbers, unverified_numbers
 
 REFUSAL = "I can't answer that from data I can verify."
 DECLINE_MARK = "CANNOT_ANSWER"
@@ -44,6 +44,7 @@ class AgentResult:
     reason: str | None = None  # why it was refused, as a short code
     detail: str = ""  # the full reason, for logs; may quote what the model wrote
     facts_used: list[str] = field(default_factory=list)
+    figures: list[dict[str, Any]] = field(default_factory=list)  # each figure used: metric, banks, quarters, value
     passages_cited: list[str] = field(default_factory=list)  # stored passage ids, e.g. "ffiec-rc-n#12"
     body: str = ""  # the answer without the footer: the model's sentences with figures put in
     tool_calls: list[dict[str, Any]] = field(default_factory=list)  # name, arguments, ok
@@ -104,7 +105,7 @@ async def run_agent(
                 messages.append({"role": "tool", "tool_call_id": call.id, "content": json.dumps(book.add(call.name, outcome))})
             continue
 
-        draft = tidy(reply.content.strip())
+        draft = iso_dates(tidy(reply.content.strip()))
         if draft.startswith(DECLINE_MARK):
             reason = draft[len(DECLINE_MARK):].lstrip(": ").strip()
             # The model's reason is shown only if it contains no number of its own.
@@ -118,6 +119,11 @@ async def run_agent(
             result.text = compose(draft, book)
             result.body = result.text.split("\n\nFigures\n")[0].split("\n\nPassages\n")[0]
             result.facts_used = placeholders_in(draft)
+            result.figures = [
+                {"id": f.id, "metric": f.metric, "kind": f.kind, "certs": list(f.certs), "state": f.state,
+                 "quarters": list(f.quarters), "value": f.value}
+                for f in (book.facts[fact_id] for fact_id in result.facts_used)
+            ]
             result.passages_cited = [book.passages[p]["passage_id"] for p in citations_in(draft)]
             result.seconds = clock() - started
             return result

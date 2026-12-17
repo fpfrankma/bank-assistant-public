@@ -10,36 +10,19 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import json
 import sys
 import time
-from typing import Any
-
-from mcp import Client, StdioServerParameters
 
 from bankassist import config
 from bankassist.agent import AgentResult, run_agent
 from bankassist.llm import LocalLlm
+from bankassist.session import tool_session
 
 
 async def ask(question: str, tenant: str, llm: LocalLlm | None = None) -> AgentResult:
-    llm = llm or LocalLlm()
-    launch = StdioServerParameters(
-        command=sys.executable, args=["-m", "bankassist.mcp_server", "--tenant", tenant]
-    )
-    async with Client(launch) as tools:
-        specs = [
-            {"type": "function", "function": {
-                "name": tool.name, "description": tool.description, "parameters": tool.input_schema}}
-            for tool in (await tools.list_tools()).tools
-        ]
-
-        async def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
-            reply = await tools.call_tool(name, arguments)
-            return json.loads(reply.content[0].text)
-
+    async with tool_session(tenant) as (specs, call_tool):
         system_prompt = config.SYSTEM_PROMPT_FILE.read_text(encoding="utf-8")
-        return await run_agent(question, llm, call_tool, specs, system_prompt)
+        return await run_agent(question, llm or LocalLlm(), call_tool, specs, system_prompt)
 
 
 async def warm_up(llm: LocalLlm) -> float:

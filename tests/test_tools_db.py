@@ -125,3 +125,20 @@ def test_list_metrics_shows_the_menu_and_the_loaded_quarters(wisconsin) -> None:
 
 def test_the_tools_connection_is_the_read_only_role(wisconsin) -> None:
     assert wisconsin.conn.execute("SELECT current_user").fetchone()[0] == "bank_reader"
+
+
+def test_a_period_can_be_given_by_its_first_and_last_quarter_end(reader) -> None:
+    box = Toolbox(load_caller("regional_desk"), reader, load_metrics())
+    period = {"metric": "total_deposits", "certs": [15399], "start_quarter": "2024-12-31", "end_quarter": "2025-12-31"}
+    result = box.call("get_metric", period)
+    assert [v["quarter_end"] for v in result["values"]] == ["2024-12-31", "2025-03-31", "2025-06-30", "2025-09-30", "2025-12-31"]
+    assert (result["change"]["from_quarter_end"], result["change"]["to_quarter_end"], result["change"]["difference"]) == (
+        "2024-12-31", "2025-12-31", "+127622")
+    assert box.call("get_metric", {**period, "quarters": 2})["error"] == "invalid_input"  # one or the other
+    assert box.call("get_metric", {**period, "start_quarter": "2026-03-31"})["error"] == "invalid_input"  # backwards
+
+
+def test_a_quarter_that_is_not_loaded_is_refused_with_the_loaded_range(reader) -> None:
+    box = Toolbox(load_caller("wisconsin_desk"), reader, load_metrics())
+    result = box.call("get_metric", {"metric": "return_on_assets", "certs": [20296], "end_quarter": "2019-03-31"})
+    assert result["error"] == "invalid_input" and "2023-12-31 to 2026-09-30" in result["message"]
