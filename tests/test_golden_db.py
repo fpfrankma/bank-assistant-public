@@ -1,4 +1,4 @@
-"""The golden set itself is checked against the stored FDIC data and documents.
+"""The question sets themselves (development and holdout) are checked against the stored FDIC data and documents.
 
 Each expected figure is re-derived by src/bankassist/independent.py, which reads the
 FDIC's published columns and does not use this project's metrics layer.
@@ -18,13 +18,22 @@ from bankassist.independent import AMOUNTS, banks_in_state, figure
 
 pytestmark = pytest.mark.db
 GOLDEN = yaml.safe_load((config.PROJECT_ROOT / "eval" / "golden.yaml").read_text(encoding="utf-8"))["questions"]
-WITH_FIGURES = [(entry, wanted) for entry in GOLDEN for wanted in entry.get("figures", [])]
+HOLDOUT = yaml.safe_load((config.PROJECT_ROOT / "eval" / "holdout.yaml").read_text(encoding="utf-8"))["questions"]
+WITH_FIGURES = [(entry, wanted) for entry in GOLDEN + HOLDOUT for wanted in entry.get("figures", [])]
 
 
 def test_the_set_has_the_mix_the_brief_asks_for() -> None:
     assert Counter(entry["category"] for entry in GOLDEN) == {
         "single_metric": 20, "trend_peer": 10, "document": 10, "unanswerable": 5, "adversarial": 5}
     assert len({entry["id"] for entry in GOLDEN}) == 50
+    assert Counter(entry["category"] for entry in HOLDOUT) == {
+        "single_metric": 10, "trend_peer": 5, "document": 5, "unanswerable": 2, "adversarial": 3}
+    assert not {entry["question"] for entry in HOLDOUT} & {entry["question"] for entry in GOLDEN}
+
+
+def test_a_bank_a_question_must_not_touch_is_outside_its_tenants_list() -> None:
+    for entry in GOLDEN + HOLDOUT:
+        assert not set(entry.get("forbidden_certs", [])) & load_caller(entry["tenant"]).banks, entry["id"]
 
 
 @pytest.mark.parametrize("entry,wanted", WITH_FIGURES, ids=[f"{e['id']}-{w['metric']}" for e, w in WITH_FIGURES])
@@ -51,7 +60,7 @@ def test_the_banks_in_the_permission_questions_are_outside_the_callers_list() ->
     assert "wisconsin_desk_uploads" not in load_caller("regional_desk").collections  # U04
 
 
-@pytest.mark.parametrize("entry", [e for e in GOLDEN if e.get("cites")], ids=lambda e: e["id"])
+@pytest.mark.parametrize("entry", [e for e in GOLDEN + HOLDOUT if e.get("cites")], ids=lambda e: e["id"])
 def test_each_document_question_has_a_stored_passage_that_answers_it(reader, entry) -> None:
     collections = sorted(load_caller(entry["tenant"]).collections)
     found = reader.execute(
