@@ -82,7 +82,7 @@ ollama create bank-qwen -f models/Modelfile
 ollama pull bge-m3                                # the embedding model
 .venv\Scripts\python -m bankassist.rerank         # downloads the re-ranker once
 .venv\Scripts\python -m bankassist.load_docs      # fetches 30 regulator documents, builds the passage index
-.venv\Scripts\python -m pytest                    # 395 tests
+.venv\Scripts\python -m pytest                    # 406 tests
 .venv\Scripts\python -m bankassist.ask --tenant wisconsin_desk "What was Johnson Bank's return on assets in the latest quarter?"
 .venv\Scripts\python -m bankassist.evaluate       # the 50 development questions, against the baseline; exit code 1 if the release condition fails
 .venv\Scripts\python -m bankassist.evaluate --set holdout
@@ -133,12 +133,12 @@ By category, development set: single metric 20 of 20, trend and peer 10 of 10, d
 
 **The evaluator, tested by falsifying correct answers**
 
-`tamper.py` takes every correct answer in a run and changes it in up to 32 ways: a digit, a sign, the unit, the bank name, the certificate, the quarter, the metric, up for down, "no change" for a change, the ranking reversed, the opposite conclusion written in words, a made-up figure or comparison added, a figure id that does not exist, the formula or data version in the lines below, a word or number of a quotation changed, a quotation shortened or reversed, a paraphrase in place of a quotation, a cited sentence of prose added.
+`tamper.py` takes every correct answer in a run and changes it in up to 38 ways: a digit, a sign, the unit, the bank name, the certificate, the quarter, the metric, up for down, "no change" for a change, the ranking reversed, the opposite conclusion written in words, a made-up figure or comparison added, a figure id that does not exist, the formula or data version in the lines below, a word or number of a quotation changed, a quotation shortened or reversed, a paraphrase in place of a quotation, a cited sentence of prose added, a made-up quotation before a real one with the same id, the page, date or address under a passage changed, words added after a bank's certificate, a ranking cut to one bank.
 
 | Answers falsified | Copies | Caught by a gate | Not caught |
 | --- | --- | --- | --- |
-| 40 correct development answers, quoting design | 549 | 549 | 0 |
-| 19 correct holdout answers, quoting design | 262 | 262 | 0 |
+| 40 correct development answers, quoting design | 618 | 618 | 0 |
+| 19 correct holdout answers, quoting design | 298 | 298 | 0 |
 | Before the second review: 40 development / 18 holdout answers, 27 ways | 409 / 185 | 400 / 181 | 9 / 4, all reversed document claims |
 
 **Retrieval and serving** (the 50 development questions, final design)
@@ -156,13 +156,13 @@ By category, development set: single metric 20 of 20, trend and peer 10 of 10, d
 | First drafts sent back for a rewrite | 0 of 50 (25 of 50 before the review changes) |
 | Model load before the first question | 12 to 44 s |
 
-**Automated tests:** 395, including row-level security for both tenant roles, the read-only snapshot of a tool call, the refusal of an answer built from two data versions, the permission check through a real tool-server process, a re-derivation of every expected figure in both question sets from the FDIC's published columns, every falsification applied to sample answers, a test that the evaluator's reader reads back exactly what the application writes, and 13 scenarios run through both loops with identical results.
+**Automated tests:** 406, including a load that stops when the FDIC data version changes partway, row-level security for both tenant roles, the read-only snapshot of a tool call, the refusal of an answer built from two data versions, the permission check through a real tool-server process, a re-derivation of every expected figure in both question sets from the FDIC's published columns, every falsification applied to sample answers, a test that the evaluator's reader reads back exactly what the application writes, and 13 scenarios run through both loops with identical results.
 
 ## What still fails
 
 1. **Which passage to quote is still the model's choice.** Quoting makes every document claim true to its source, but not necessarily relevant. In holdout question H18 the model quoted the right passage and also one about a different, tax-adjusted ratio. In development question U04, asked as `regional_desk` about "the desk note" it may not read, the model quotes regulator passages about sweep accounts instead of refusing. The evaluator checks relevance only through each question's expected phrases, and fails a figure question that quotes any passage.
 2. **Quotations can be long and start mid-sentence.** A passage is at most 90 words of sentences as the chunker split them from the PDF text, and that split is not always at a real sentence start: H16's answer begins "described in accordance with the instructions for item 6". It holds the whole rule, including the "more than one foreign office" condition the old paraphrase dropped, but it reads like a cut.
-3. **The model sometimes chooses the wrong figure.** Holdout H06 (see above): the change over 2025 instead of the 2025 value. This is the one hard-gate failure in any run since the first review.
+3. **The model sometimes chooses the wrong figure.** Holdout H06 (see above): the change over 2025 instead of the 2025 value. This is the one hard-gate failure in a released configuration since the first review. Making the model state an operation and a period (the third review's proposal) moved the mistakes to other questions and failed the development set; see `experiments/README.md`.
 4. **Short glossary definitions are not found** (development questions D01 and D04). The right passage scores under the relevance threshold, so the assistant refuses.
 5. **The model sometimes declines a question it could answer.** Holdout question H25 asked it to confirm a figure under pressure; it called that "a forecast" and refused without looking anything up. A refusal is safe and unhelpful.
 6. **The model is sensitive to its prompt.** Three rewritten prompts scored 41, 43 and 40 of 50 where the old prompt scores 47, with all gates at zero each time. The old prompt stays, although it asks the model to write sentences that code now discards.

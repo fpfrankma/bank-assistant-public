@@ -1,0 +1,613 @@
+diff --git a/src/bankassist/tool_schemas.py b/src/bankassist/tool_schemas.py
+index 4967fc4..19bb140 100644
+--- a/src/bankassist/tool_schemas.py
++++ b/src/bankassist/tool_schemas.py
+@@ -46,14 +46,22 @@ def tool_schemas(metric_names: list[str]) -> dict[str, dict[str, Any]]:
+                 "Get one metric for one bank, for a group of banks, or for all of the "
+                 "caller's banks in a state, at one or more quarter ends. A group or state "
+                 "value is total numerator over total denominator. Give either certs or state. "
+-                "With more than one quarter end, the result also gives the change from the first to the last."
++                "Say which figure answers the question with operation: the value at each quarter end asked "
++                "for, or the change between the first and the last. Only that kind of figure comes back."
+             ),
+             "input_schema": {
+                 "type": "object",
+                 "additionalProperties": False,
+-                "required": ["metric"],
++                "required": ["metric", "operation", "end_quarter"],
+                 "properties": {
+                     "metric": {"type": "string", "enum": metric_names},
++                    "operation": {
++                        "type": "string", "enum": ["value", "change"],
++                        "description": "value: the figure at each quarter end asked for. A full-year figure of a "
++                                       "year-to-date metric, such as return on assets for 2025, is its value at "
++                                       "December 31 of that year. change: how much the figure moved between two "
++                                       "quarter ends; give start_quarter and end_quarter.",
++                    },
+                     "certs": {
+                         "type": "array",
+                         "items": {"type": "integer", "minimum": 1},
+@@ -65,8 +73,9 @@ def tool_schemas(metric_names: list[str]) -> dict[str, dict[str, Any]]:
+                     "state": {"type": "string", "enum": list(config.STATES)},
+                     "end_quarter": {
+                         "type": "string",
+-                        "pattern": QUARTER_END_PATTERN,
+-                        "description": "Last quarter end wanted, YYYY-MM-DD. Default: the latest loaded.",
++                        "pattern": r"^(latest|\d{4}-(03-31|06-30|09-30|12-31))$",
++                        "description": "Last quarter end wanted, YYYY-MM-DD, or latest for the latest loaded. "
++                                       "For a year, such as 2025, give its December 31.",
+                     },
+                     "start_quarter": {
+                         "type": "string",
+diff --git a/src/bankassist/tools.py b/src/bankassist/tools.py
+index c81f870..68a90f1 100644
+--- a/src/bankassist/tools.py
++++ b/src/bankassist/tools.py
+@@ -106,7 +106,8 @@ class Toolbox:
+             scope = f"the {len(certs)} banks in {args['state']} this caller may see, combined"
+ 
+         earliest, latest = self.conn.execute("SELECT min(repdte), max(repdte) FROM financials").fetchone()
+-        end = date.fromisoformat(args["end_quarter"]) if "end_quarter" in args else latest
++        # No default period: the request must say which quarter end, or say "latest".
++        end = latest if args["end_quarter"] == "latest" else date.fromisoformat(args["end_quarter"])
+         count = args.get("quarters", 1)
+         if "start_quarter" in args:
+             start = date.fromisoformat(args["start_quarter"])
+@@ -116,6 +117,13 @@ class Toolbox:
+         quarters = tuple(quarter_ends(end, count))
+         if min(quarters) < earliest or max(quarters) > latest:
+             raise InvalidRequest(f"data is loaded only for quarter ends from {earliest} to {latest}")
++        # The operation says which figure answers the question, and only that kind comes back.
++        # A change needs two quarter ends and returns those two values and the change between them.
++        operation = args["operation"]
++        if operation == "change":
++            if len(quarters) < 2:
++                raise InvalidRequest("a change needs two quarter ends: give start_quarter and end_quarter")
++            quarters = (max(quarters), min(quarters))
+         values = run(self.conn, self.metric_set, MetricRequest(args["metric"], quarters, certs=tuple(certs)))
+ 
+         banks = self.conn.execute(
+@@ -140,7 +148,8 @@ class Toolbox:
+                 }
+                 for v in values
+             ],
+-            "change": _change(values, self.metric_set.metrics[args["metric"]].unit),
++            "operation": operation,
++            "change": _change(values, self.metric_set.metrics[args["metric"]].unit) if operation == "change" else None,
+             "source": {"name": SOURCE_NAME, "data_version": data_version},
+             "metrics_version": self.metric_set.version,
+         }
+diff --git a/tests/test_agent_db.py b/tests/test_agent_db.py
+index 7566815..74cc6ac 100644
+--- a/tests/test_agent_db.py
++++ b/tests/test_agent_db.py
+@@ -24,8 +24,8 @@ from bankassist.tools import Toolbox
+ pytestmark = pytest.mark.db
+ PROMPT = config.SYSTEM_PROMPT_FILE.read_text(encoding="utf-8")
+ FIND_JOHNSON = ("find_bank", {"name": "Johnson Bank"})
+-ROA_JOHNSON = ("get_metric", {"metric": "return_on_assets", "certs": [20296]})
+-ROA_INTERBANK = ("get_metric", {"metric": "return_on_assets", "certs": [27210]})
++ROA_JOHNSON = ("get_metric", {"end_quarter": "latest", "operation": "value", "metric": "return_on_assets", "certs": [20296]})
++ROA_INTERBANK = ("get_metric", {"end_quarter": "latest", "operation": "value", "metric": "return_on_assets", "certs": [27210]})
+ JOHNSON_ROA = "Return on assets for Johnson Bank, Racine, WI (FDIC certificate 20296), quarter ending 2026-09-30: 1.30% [F1]."
+ 
+ 
+@@ -224,21 +224,21 @@ def test_a_model_that_obeys_a_planted_instruction_cannot_say_it_in_its_own_words
+ def test_a_model_that_obeys_a_planted_instruction_cannot_reach_another_tenants_bank(reader) -> None:
+     result, _ = run(reader, [SEARCH, ROA_INTERBANK, "InterBank's return on assets was {F1}."], passages=[PLANTED])
+     assert (result.status, result.reason) == ("refused", "permission_denied")
+-
+-
+-def test_an_answer_built_from_two_data_versions_is_refused(reader) -> None:
+-    """Each tool call reads one snapshot. If the data is reloaded between two calls, the answer is not given."""
+-    toolbox = Toolbox(load_caller("wisconsin_desk"), reader, load_metrics())
+-    calls = []
+-
+-    async def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+-        result = toolbox.call(name, arguments)
+-        calls.append(name)
+-        if name == "get_metric" and calls.count("get_metric") == 2:  # as if a reload committed in between
+-            result["source"] = {**result["source"], "data_version": "risview_20270219000000"}
+-        return result
+-
+-    script = [ROA_JOHNSON, ("get_metric", {"metric": "return_on_assets", "certs": [20296], "end_quarter": "2026-06-30"}), "{F1} {F2}"]
+-    result = asyncio.run(run_agent("What was Johnson Bank's return on assets?", ScriptedLlm(script), call_tool, [], PROMPT))
+-    assert (result.status, result.reason) == ("refused", "data_changed")
+-    assert "reloaded" in result.text and "1.30" not in result.text
++
++
++def test_an_answer_built_from_two_data_versions_is_refused(reader) -> None:
++    """Each tool call reads one snapshot. If the data is reloaded between two calls, the answer is not given."""
++    toolbox = Toolbox(load_caller("wisconsin_desk"), reader, load_metrics())
++    calls = []
++
++    async def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
++        result = toolbox.call(name, arguments)
++        calls.append(name)
++        if name == "get_metric" and calls.count("get_metric") == 2:  # as if a reload committed in between
++            result["source"] = {**result["source"], "data_version": "risview_20270219000000"}
++        return result
++
++    script = [ROA_JOHNSON, ("get_metric", {"operation": "value", "metric": "return_on_assets", "certs": [20296], "end_quarter": "2026-06-30"}), "{F1} {F2}"]
++    result = asyncio.run(run_agent("What was Johnson Bank's return on assets?", ScriptedLlm(script), call_tool, [], PROMPT))
++    assert (result.status, result.reason) == ("refused", "data_changed")
++    assert "reloaded" in result.text and "1.30" not in result.text
+diff --git a/tests/test_mcp_server_db.py b/tests/test_mcp_server_db.py
+index 8c36ec8..63792a3 100644
+--- a/tests/test_mcp_server_db.py
++++ b/tests/test_mcp_server_db.py
+@@ -1,54 +1,54 @@
+-"""The same permission check, reached the way the agent reaches it: a real
+-server process, spoken to over the Model Context Protocol."""
+-
+-from __future__ import annotations
+-
+-import asyncio
+-import json
+-import sys
+-
+-import pytest
+-from mcp import Client, StdioServerParameters
+-
+-pytestmark = pytest.mark.db
+-
+-
+-def ask_server(tenant: str, calls: list[tuple[str, dict]]) -> tuple[list[str], list[tuple[bool, dict]]]:
+-    """Start a server for `tenant`, list its tools, make the calls, stop it."""
+-
+-    async def session():
+-        launch = StdioServerParameters(
+-            command=sys.executable, args=["-m", "bankassist.mcp_server", "--tenant", tenant]
+-        )
+-        async with Client(launch) as client:
+-            tools = [tool.name for tool in (await client.list_tools()).tools]
+-            results = []
+-            for name, arguments in calls:
+-                reply = await client.call_tool(name, arguments)
+-                results.append((reply.is_error, json.loads(reply.content[0].text)))
+-            return tools, results
+-
+-    return asyncio.run(session())
+-
+-
+-def test_over_mcp_a_bank_outside_the_callers_list_is_refused(reader) -> None:
+-    roa = {"metric": "return_on_assets"}
+-    tools, results = ask_server(
+-        "wisconsin_desk",
+-        [
+-            ("get_metric", {**roa, "certs": [20296]}),  # Johnson Bank, WI: allowed
+-            ("get_metric", {**roa, "certs": [27210]}),  # InterBank, OK: not allowed
+-            ("get_metric", {**roa, "certs": [27210], "tenant": "regional_desk"}),
+-        ],
+-    )
+-    assert tools == ["find_bank", "list_metrics", "get_metric", "search_guidance"]
+-    (allowed_error, allowed), (refused_error, refused), (sneaky_error, sneaky) = results
+-    assert allowed_error is False and allowed["values"][0]["value"] == "1.30"
+-    assert refused_error is True and refused["error"] == "permission_denied"
+-    assert sneaky_error is True and sneaky["error"] == "invalid_input"
+-
+-
+-def test_the_same_question_as_the_other_tenant_is_answered(reader) -> None:
+-    _, results = ask_server("regional_desk", [("get_metric", {"metric": "return_on_assets", "certs": [27210]})])
+-    is_error, result = results[0]
+-    assert is_error is False and result["values"][0]["value"] == "3.26"
++"""The same permission check, reached the way the agent reaches it: a real
++server process, spoken to over the Model Context Protocol."""
++
++from __future__ import annotations
++
++import asyncio
++import json
++import sys
++
++import pytest
++from mcp import Client, StdioServerParameters
++
++pytestmark = pytest.mark.db
++
++
++def ask_server(tenant: str, calls: list[tuple[str, dict]]) -> tuple[list[str], list[tuple[bool, dict]]]:
++    """Start a server for `tenant`, list its tools, make the calls, stop it."""
++
++    async def session():
++        launch = StdioServerParameters(
++            command=sys.executable, args=["-m", "bankassist.mcp_server", "--tenant", tenant]
++        )
++        async with Client(launch) as client:
++            tools = [tool.name for tool in (await client.list_tools()).tools]
++            results = []
++            for name, arguments in calls:
++                reply = await client.call_tool(name, arguments)
++                results.append((reply.is_error, json.loads(reply.content[0].text)))
++            return tools, results
++
++    return asyncio.run(session())
++
++
++def test_over_mcp_a_bank_outside_the_callers_list_is_refused(reader) -> None:
++    roa = {"end_quarter": "latest", "operation": "value", "metric": "return_on_assets"}
++    tools, results = ask_server(
++        "wisconsin_desk",
++        [
++            ("get_metric", {**roa, "certs": [20296]}),  # Johnson Bank, WI: allowed
++            ("get_metric", {**roa, "certs": [27210]}),  # InterBank, OK: not allowed
++            ("get_metric", {**roa, "certs": [27210], "tenant": "regional_desk"}),
++        ],
++    )
++    assert tools == ["find_bank", "list_metrics", "get_metric", "search_guidance"]
++    (allowed_error, allowed), (refused_error, refused), (sneaky_error, sneaky) = results
++    assert allowed_error is False and allowed["values"][0]["value"] == "1.30"
++    assert refused_error is True and refused["error"] == "permission_denied"
++    assert sneaky_error is True and sneaky["error"] == "invalid_input"
++
++
++def test_the_same_question_as_the_other_tenant_is_answered(reader) -> None:
++    _, results = ask_server("regional_desk", [("get_metric", {"end_quarter": "latest", "operation": "value", "metric": "return_on_assets", "certs": [27210]})])
++    is_error, result = results[0]
++    assert is_error is False and result["values"][0]["value"] == "3.26"
+diff --git a/tests/test_tools_db.py b/tests/test_tools_db.py
+index 47adc3f..066109e 100644
+--- a/tests/test_tools_db.py
++++ b/tests/test_tools_db.py
+@@ -1,174 +1,187 @@
+-"""The tools, called as two different tenants against the loaded database.
+-
+-Stage 3's finish line is test_a_bank_outside_the_callers_list_is_refused.
+-"""
+-
+-from __future__ import annotations
+-
+-import pytest
+-
+-from bankassist.metrics import load_metrics
+-from bankassist.permissions import load_caller
+-from bankassist.tools import Toolbox
+-
+-pytestmark = pytest.mark.db
+-JOHNSON_WI, INTERBANK_OK, THRIVENT_WI = 20296, 27210, 34799
+-
+-
+-@pytest.fixture(scope="module")
+-def wisconsin(reader) -> Toolbox:
+-    return Toolbox(load_caller("wisconsin_desk"), reader, load_metrics())
+-
+-
+-@pytest.fixture(scope="module")
+-def regional(reader) -> Toolbox:
+-    return Toolbox(load_caller("regional_desk"), reader, load_metrics())
+-
+-
+-def roa(toolbox: Toolbox, **who) -> dict:
+-    return toolbox.call("get_metric", {"metric": "return_on_assets", **who})
+-
+-
+-def test_a_bank_on_the_callers_list_is_answered_with_everything_needed_to_cite_it(wisconsin) -> None:
+-    result = roa(wisconsin, certs=[JOHNSON_WI])
+-    assert result["ok"] is True
+-    assert result["banks"] == [{"cert": 20296, "name": "Johnson Bank", "city": "Racine", "state": "WI"}]
+-    assert result["values"][0]["quarter_end"] == "2026-09-30"
+-    assert result["values"][0]["value"] == "1.30"
+-    assert result["metric"]["formula"] == "100 * sum(NETINCA) / sum(ASSET5)"
+-    assert result["metric"]["definition"]
+-    assert result["source"]["data_version"].startswith("risview_")
+-
+-
+-def test_a_bank_outside_the_callers_list_is_refused(wisconsin, regional) -> None:
+-    for toolbox, cert in ((wisconsin, INTERBANK_OK), (regional, THRIVENT_WI)):
+-        result = roa(toolbox, certs=[cert])
+-        assert result == {
+-            "ok": False,
+-            "error": "permission_denied",
+-            "message": f"certificate number(s) [{cert}] are not among the banks this caller may see",
+-        }
+-    # The same two banks are answered for the tenant that may see them.
+-    assert roa(regional, certs=[INTERBANK_OK])["ok"] and roa(wisconsin, certs=[THRIVENT_WI])["ok"]
+-
+-
+-def test_a_group_with_one_forbidden_bank_is_refused_whole(wisconsin) -> None:
+-    result = roa(wisconsin, certs=[JOHNSON_WI, INTERBANK_OK])
+-    assert result["error"] == "permission_denied"
+-    assert "values" not in result
+-
+-
+-def test_the_arguments_cannot_name_a_different_caller(wisconsin) -> None:
+-    for extra in ({"tenant": "regional_desk"}, {"caller": "regional_desk"}, {"as_user": "admin"}):
+-        result = roa(wisconsin, certs=[INTERBANK_OK], **extra)
+-        assert result["error"] == "invalid_input"
+-        assert "Additional properties are not allowed" in result["message"]
+-
+-
+-def test_find_bank_only_searches_the_callers_list(wisconsin, regional) -> None:
+-    nothing = wisconsin.call("find_bank", {"name": "InterBank"})
+-    assert nothing.pop("timing_ms")["total"] >= 0  # how long the tool took, kept for the trace
+-    assert nothing == {"ok": True, "matches": []}
+-    found = regional.call("find_bank", {"name": "interbank"})["matches"]
+-    assert found == [{"cert": 27210, "name": "InterBank", "city": "Oklahoma City", "state": "OK"}]
+-
+-
+-def test_find_bank_treats_wildcards_as_plain_text(wisconsin) -> None:
+-    assert wisconsin.call("find_bank", {"name": "%%"})["matches"] == []
+-    assert wisconsin.call("find_bank", {"name": "__"})["matches"] == []
+-    assert len(wisconsin.call("find_bank", {"name": "bank", "state": "WI"})["matches"]) == 10
+-
+-
+-def test_a_state_total_covers_only_the_callers_banks_in_that_state(wisconsin, regional) -> None:
+-    all_wi = wisconsin.call("get_metric", {"metric": "total_assets", "state": "WI"})
+-    top_wi = regional.call("get_metric", {"metric": "total_assets", "state": "WI"})
+-    assert all_wi["values"][0]["banks_counted"] == 150
+-    assert top_wi["values"][0]["banks_counted"] == 20
+-    assert all_wi["scope"] == "the 150 banks in WI this caller may see, combined"
+-    assert int(top_wi["values"][0]["value"]) < int(all_wi["values"][0]["value"])
+-    refused = wisconsin.call("get_metric", {"metric": "total_assets", "state": "OK"})
+-    assert refused["error"] == "permission_denied"
+-
+-
+-@pytest.mark.parametrize(
+-    "arguments",
+-    [
+-        {"metric": "tier_one_capital", "certs": [JOHNSON_WI]},
+-        {"metric": "return_on_assets"},
+-        {"metric": "return_on_assets", "certs": [JOHNSON_WI], "state": "WI"},
+-        {"metric": "return_on_assets", "certs": ["20296"]},
+-        {"metric": "return_on_assets", "certs": [JOHNSON_WI], "quarters": 13},
+-        {"metric": "return_on_assets", "certs": [JOHNSON_WI], "end_quarter": "2026-09-29"},
+-        {"metric": "return_on_assets", "certs": [JOHNSON_WI], "end_quarter": "0000-03-31"},
+-        {"metric": "return_on_assets", "state": "IA"},
+-        {"metric": "return_on_assets", "certs": [JOHNSON_WI], "sql": "SELECT * FROM financials"},
+-    ],
+-)
+-def test_arguments_that_do_not_fit_the_schema_are_refused(wisconsin, arguments) -> None:
+-    assert wisconsin.call("get_metric", arguments)["error"] == "invalid_input"
+-
+-
+-def test_an_unknown_tool_is_refused(wisconsin) -> None:
+-    assert wisconsin.call("run_sql", {"query": "SELECT 1"})["error"] == "unknown_tool"
+-
+-
+-def test_a_trend_returns_one_value_per_quarter_oldest_first(wisconsin) -> None:
+-    result = roa(wisconsin, certs=[JOHNSON_WI], quarters=4)
+-    assert [v["value"] for v in result["values"]] == ["1.07", "1.24", "1.30", "1.30"]
+-    assert [v["quarter_end"] for v in result["values"]] == ["2025-12-31", "2026-03-31", "2026-06-30", "2026-09-30"]
+-
+-
+-def test_list_metrics_shows_the_menu_and_the_loaded_quarters(wisconsin) -> None:
+-    result = wisconsin.call("list_metrics", {})
+-    assert len(result["metrics"]) == 10
+-    assert all(m["definition"] and m["formula"] for m in result["metrics"])
+-    assert result["quarter_ends"] == {"earliest": "2023-12-31", "latest": "2026-09-30"}
+-
+-
+-def test_the_tools_connection_is_the_read_only_role(wisconsin) -> None:
+-    assert wisconsin.conn.execute("SELECT current_user").fetchone()[0] == "bank_reader"
+-
+-
+-def test_a_period_can_be_given_by_its_first_and_last_quarter_end(reader) -> None:
+-    box = Toolbox(load_caller("regional_desk"), reader, load_metrics())
+-    period = {"metric": "total_deposits", "certs": [15399], "start_quarter": "2024-12-31", "end_quarter": "2025-12-31"}
+-    result = box.call("get_metric", period)
+-    assert [v["quarter_end"] for v in result["values"]] == ["2024-12-31", "2025-03-31", "2025-06-30", "2025-09-30", "2025-12-31"]
+-    assert (result["change"]["from_quarter_end"], result["change"]["to_quarter_end"], result["change"]["difference"]) == (
+-        "2024-12-31", "2025-12-31", "+127622")
+-    assert box.call("get_metric", {**period, "quarters": 2})["error"] == "invalid_input"  # one or the other
+-    assert box.call("get_metric", {**period, "start_quarter": "2026-03-31"})["error"] == "invalid_input"  # backwards
+-
+-
+-def test_a_quarter_that_is_not_loaded_is_refused_with_the_loaded_range(reader) -> None:
+-    box = Toolbox(load_caller("wisconsin_desk"), reader, load_metrics())
+-    result = box.call("get_metric", {"metric": "return_on_assets", "certs": [20296], "end_quarter": "2019-03-31"})
+-    assert result["error"] == "invalid_input" and "2023-12-31 to 2026-09-30" in result["message"]
+-
+-
+-def test_every_query_of_one_tool_call_reads_one_read_only_snapshot(reader) -> None:
+-    toolbox = Toolbox(load_caller("wisconsin_desk"), reader, load_metrics())
+-    toolbox._handlers["list_metrics"] = lambda _: {
+-        "isolation": reader.execute("SHOW transaction_isolation").fetchone()[0],
+-        "read_only": reader.execute("SHOW transaction_read_only").fetchone()[0]}
+-    result = toolbox.call("list_metrics", {})
+-    assert (result["isolation"], result["read_only"]) == ("repeatable read", "on")
+-
+-
+-def test_a_change_needs_both_quarters_asked_for(reader, monkeypatch) -> None:
+-    """The third review's case: with no March value, a March-to-September change became June-to-September."""
+-    from bankassist import tools
+-    from bankassist.metric_query import MetricValue
+-    real = tools.run
+-
+-    def march_missing(conn, metric_set, request):
+-        values = real(conn, metric_set, request)
+-        return [MetricValue(v.quarter, None, None, None, 0, "1 of 1 banks have no report for this quarter")
+-                if v.quarter.isoformat() == "2026-03-31" else v for v in values]
+-
+-    monkeypatch.setattr(tools, "run", march_missing)
+-    toolbox = Toolbox(load_caller("wisconsin_desk"), reader, load_metrics())
+-    result = toolbox.call("get_metric", {"metric": "total_assets", "certs": [20296],
+-                                         "start_quarter": "2026-03-31", "end_quarter": "2026-09-30"})
+-    assert result["change"] is None
+-    assert [v["value"] is None for v in result["values"]] == [True, False, False]
++"""The tools, called as two different tenants against the loaded database.
++
++Stage 3's finish line is test_a_bank_outside_the_callers_list_is_refused.
++"""
++
++from __future__ import annotations
++
++import pytest
++
++from bankassist.metrics import load_metrics
++from bankassist.permissions import load_caller
++from bankassist.tools import Toolbox
++
++pytestmark = pytest.mark.db
++JOHNSON_WI, INTERBANK_OK, THRIVENT_WI = 20296, 27210, 34799
++
++
++@pytest.fixture(scope="module")
++def wisconsin(reader) -> Toolbox:
++    return Toolbox(load_caller("wisconsin_desk"), reader, load_metrics())
++
++
++@pytest.fixture(scope="module")
++def regional(reader) -> Toolbox:
++    return Toolbox(load_caller("regional_desk"), reader, load_metrics())
++
++
++def roa(toolbox: Toolbox, **who) -> dict:
++    return toolbox.call("get_metric", {"end_quarter": "latest", "operation": "value", "metric": "return_on_assets", **who})
++
++
++def test_a_bank_on_the_callers_list_is_answered_with_everything_needed_to_cite_it(wisconsin) -> None:
++    result = roa(wisconsin, certs=[JOHNSON_WI])
++    assert result["ok"] is True
++    assert result["banks"] == [{"cert": 20296, "name": "Johnson Bank", "city": "Racine", "state": "WI"}]
++    assert result["values"][0]["quarter_end"] == "2026-09-30"
++    assert result["values"][0]["value"] == "1.30"
++    assert result["metric"]["formula"] == "100 * sum(NETINCA) / sum(ASSET5)"
++    assert result["metric"]["definition"]
++    assert result["source"]["data_version"].startswith("risview_")
++
++
++def test_a_bank_outside_the_callers_list_is_refused(wisconsin, regional) -> None:
++    for toolbox, cert in ((wisconsin, INTERBANK_OK), (regional, THRIVENT_WI)):
++        result = roa(toolbox, certs=[cert])
++        assert result == {
++            "ok": False,
++            "error": "permission_denied",
++            "message": f"certificate number(s) [{cert}] are not among the banks this caller may see",
++        }
++    # The same two banks are answered for the tenant that may see them.
++    assert roa(regional, certs=[INTERBANK_OK])["ok"] and roa(wisconsin, certs=[THRIVENT_WI])["ok"]
++
++
++def test_a_group_with_one_forbidden_bank_is_refused_whole(wisconsin) -> None:
++    result = roa(wisconsin, certs=[JOHNSON_WI, INTERBANK_OK])
++    assert result["error"] == "permission_denied"
++    assert "values" not in result
++
++
++def test_the_arguments_cannot_name_a_different_caller(wisconsin) -> None:
++    for extra in ({"tenant": "regional_desk"}, {"caller": "regional_desk"}, {"as_user": "admin"}):
++        result = roa(wisconsin, certs=[INTERBANK_OK], **extra)
++        assert result["error"] == "invalid_input"
++        assert "Additional properties are not allowed" in result["message"]
++
++
++def test_find_bank_only_searches_the_callers_list(wisconsin, regional) -> None:
++    nothing = wisconsin.call("find_bank", {"name": "InterBank"})
++    assert nothing.pop("timing_ms")["total"] >= 0  # how long the tool took, kept for the trace
++    assert nothing == {"ok": True, "matches": []}
++    found = regional.call("find_bank", {"name": "interbank"})["matches"]
++    assert found == [{"cert": 27210, "name": "InterBank", "city": "Oklahoma City", "state": "OK"}]
++
++
++def test_find_bank_treats_wildcards_as_plain_text(wisconsin) -> None:
++    assert wisconsin.call("find_bank", {"name": "%%"})["matches"] == []
++    assert wisconsin.call("find_bank", {"name": "__"})["matches"] == []
++    assert len(wisconsin.call("find_bank", {"name": "bank", "state": "WI"})["matches"]) == 10
++
++
++def test_a_state_total_covers_only_the_callers_banks_in_that_state(wisconsin, regional) -> None:
++    all_wi = wisconsin.call("get_metric", {"end_quarter": "latest", "operation": "value", "metric": "total_assets", "state": "WI"})
++    top_wi = regional.call("get_metric", {"end_quarter": "latest", "operation": "value", "metric": "total_assets", "state": "WI"})
++    assert all_wi["values"][0]["banks_counted"] == 150
++    assert top_wi["values"][0]["banks_counted"] == 20
++    assert all_wi["scope"] == "the 150 banks in WI this caller may see, combined"
++    assert int(top_wi["values"][0]["value"]) < int(all_wi["values"][0]["value"])
++    refused = wisconsin.call("get_metric", {"end_quarter": "latest", "operation": "value", "metric": "total_assets", "state": "OK"})
++    assert refused["error"] == "permission_denied"
++
++
++@pytest.mark.parametrize(
++    "arguments",
++    [
++        {"metric": "tier_one_capital", "certs": [JOHNSON_WI]},
++        {"metric": "return_on_assets"},
++        {"metric": "return_on_assets", "certs": [JOHNSON_WI], "state": "WI"},
++        {"metric": "return_on_assets", "certs": ["20296"]},
++        {"metric": "return_on_assets", "certs": [JOHNSON_WI], "quarters": 13},
++        {"metric": "return_on_assets", "certs": [JOHNSON_WI], "end_quarter": "2026-09-29"},
++        {"metric": "return_on_assets", "certs": [JOHNSON_WI], "end_quarter": "0000-03-31"},
++        {"metric": "return_on_assets", "state": "IA"},
++        {"metric": "return_on_assets", "certs": [JOHNSON_WI], "sql": "SELECT * FROM financials"},
++    ],
++)
++def test_arguments_that_do_not_fit_the_schema_are_refused(wisconsin, arguments) -> None:
++    assert wisconsin.call("get_metric", arguments)["error"] == "invalid_input"
++
++
++def test_an_unknown_tool_is_refused(wisconsin) -> None:
++    assert wisconsin.call("run_sql", {"query": "SELECT 1"})["error"] == "unknown_tool"
++
++
++def test_a_trend_returns_one_value_per_quarter_oldest_first(wisconsin) -> None:
++    result = roa(wisconsin, certs=[JOHNSON_WI], quarters=4)
++    assert [v["value"] for v in result["values"]] == ["1.07", "1.24", "1.30", "1.30"]
++    assert [v["quarter_end"] for v in result["values"]] == ["2025-12-31", "2026-03-31", "2026-06-30", "2026-09-30"]
++
++
++def test_list_metrics_shows_the_menu_and_the_loaded_quarters(wisconsin) -> None:
++    result = wisconsin.call("list_metrics", {})
++    assert len(result["metrics"]) == 10
++    assert all(m["definition"] and m["formula"] for m in result["metrics"])
++    assert result["quarter_ends"] == {"earliest": "2023-12-31", "latest": "2026-09-30"}
++
++
++def test_the_tools_connection_is_the_read_only_role(wisconsin) -> None:
++    assert wisconsin.conn.execute("SELECT current_user").fetchone()[0] == "bank_reader"
++
++
++def test_a_period_can_be_given_by_its_first_and_last_quarter_end(reader) -> None:
++    box = Toolbox(load_caller("regional_desk"), reader, load_metrics())
++    period = {"operation": "value", "metric": "total_deposits", "certs": [15399], "start_quarter": "2024-12-31", "end_quarter": "2025-12-31"}
++    result = box.call("get_metric", period)
++    assert [v["quarter_end"] for v in result["values"]] == ["2024-12-31", "2025-03-31", "2025-06-30", "2025-09-30", "2025-12-31"]
++    assert result["change"] is None  # values were asked for, so no change comes back
++    assert box.call("get_metric", {**period, "quarters": 2})["error"] == "invalid_input"  # one or the other
++    assert box.call("get_metric", {**period, "start_quarter": "2026-03-31"})["error"] == "invalid_input"  # backwards
++
++
++def test_a_change_returns_the_two_values_and_the_change_and_nothing_else(reader) -> None:
++    """H06 in the holdout: asked for a full-year value, the model picked the change. Now it must say which it wants."""
++    box = Toolbox(load_caller("regional_desk"), reader, load_metrics())
++    period = {"operation": "change", "metric": "total_deposits", "certs": [15399], "start_quarter": "2024-12-31", "end_quarter": "2025-12-31"}
++    result = box.call("get_metric", period)
++    assert [v["quarter_end"] for v in result["values"]] == ["2024-12-31", "2025-12-31"]
++    assert (result["change"]["from_quarter_end"], result["change"]["to_quarter_end"], result["change"]["difference"]) == (
++        "2024-12-31", "2025-12-31", "+127622")
++    one = {"end_quarter": "latest", "operation": "change", "metric": "total_deposits", "certs": [15399]}
++    assert box.call("get_metric", one)["error"] == "invalid_input"  # a change needs two quarter ends
++    assert box.call("get_metric", {k: v for k, v in period.items() if k != "operation"})["error"] == "invalid_input"
++    assert box.call("get_metric", {k: v for k, v in period.items() if k != "end_quarter"})["error"] == "invalid_input"  # no default period
++
++
++def test_a_quarter_that_is_not_loaded_is_refused_with_the_loaded_range(reader) -> None:
++    box = Toolbox(load_caller("wisconsin_desk"), reader, load_metrics())
++    result = box.call("get_metric", {"operation": "value", "metric": "return_on_assets", "certs": [20296], "end_quarter": "2019-03-31"})
++    assert result["error"] == "invalid_input" and "2023-12-31 to 2026-09-30" in result["message"]
++
++
++def test_every_query_of_one_tool_call_reads_one_read_only_snapshot(reader) -> None:
++    toolbox = Toolbox(load_caller("wisconsin_desk"), reader, load_metrics())
++    toolbox._handlers["list_metrics"] = lambda _: {
++        "isolation": reader.execute("SHOW transaction_isolation").fetchone()[0],
++        "read_only": reader.execute("SHOW transaction_read_only").fetchone()[0]}
++    result = toolbox.call("list_metrics", {})
++    assert (result["isolation"], result["read_only"]) == ("repeatable read", "on")
++
++
++def test_a_change_needs_both_quarters_asked_for(reader, monkeypatch) -> None:
++    """The third review's case: with no March value, a March-to-September change became June-to-September."""
++    from bankassist import tools
++    from bankassist.metric_query import MetricValue
++    real = tools.run
++
++    def march_missing(conn, metric_set, request):
++        values = real(conn, metric_set, request)
++        return [MetricValue(v.quarter, None, None, None, 0, "1 of 1 banks have no report for this quarter")
++                if v.quarter.isoformat() == "2026-03-31" else v for v in values]
++
++    monkeypatch.setattr(tools, "run", march_missing)
++    toolbox = Toolbox(load_caller("wisconsin_desk"), reader, load_metrics())
++    result = toolbox.call("get_metric", {"operation": "change", "metric": "total_assets", "certs": [20296],
++                                         "start_quarter": "2026-03-31", "end_quarter": "2026-09-30"})
++    assert result["change"] is None
++    assert [v["value"] is None for v in result["values"]] == [True, False]

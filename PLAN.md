@@ -17,6 +17,7 @@ One stage at a time. Each stage ends with a stop, and the next starts only when 
 | 8 | Optional: rebuild the stage 4 loop in LangGraph | Done 2026-12-17 |
 | Review | Answer the independent review: runtime, evaluator, holdout | Done 2026-12-17 |
 | Review 2 | Quote documents; close evaluator blind spots; release minimum; data safeguards | Done 2026-12-17 |
+| Review 3 | Six edge cases closed; structured-request experiment measured, not adopted | Done 2026-12-17 |
 
 ## The independent review of 2026-12-17: what was found and what was done
 
@@ -49,6 +50,26 @@ Where Claude disagrees: nowhere. One addition the review asked for and the chang
 
 The release condition was not loosened after the third holdout run failed it on H06 (the model chose the wrong figure). That result is reported as it is.
 
+## The third independent review of 2026-12-17
+
+The reviewer confirmed the second review's fixes and the measured results, and found six edge cases. Each was reproduced on d8c9c0a against stored baseline answers (`scratchpad/probe3.py`, not kept) before it was fixed in 99019aa.
+
+| Finding | Reproduced? | What was done | Measured result |
+| --- | --- | --- | --- |
+| A made-up quotation before a genuine one with the same id passes | Yes | The grader checked quotations through a dict keyed by id, so the second hid the first. Every quotation is now checked on its own, and ids must match the listed passages one to one | Falsification added: 9 of 9 development, 5 of 5 holdout caught |
+| A changed URL, page or date under a passage passes | Yes, all three | `reference.py` renders the whole line (title, agency, date, pages, address) from the database; the answer's line must equal it | Three falsifications added: all caught |
+| Missing March data turns March-September into June-September | Yes, by reading `_change`: it took the first and last quarters that had values | A change is given only between the first and last quarter asked for, both present | Tested |
+| Two FDIC data versions in one load are stored under the last one | Yes, in `fetch.py` | The version of every page and every group of banks must be the same, or the load stops and stores nothing | Two tests |
+| Words after a bank's certificate pass | Yes: "(FDIC certificate 20296), the strongest bank in the state" | The words naming a figure's banks must be exactly the banks | Falsification added: 31 of 31, 14 of 14 caught |
+| A one-entry ranking crashes the evaluator | Yes: IndexError | A ranking needs two or more entries and one id each, or the line is unreadable | Falsification added: caught, no crash |
+| H06 answered the wrong question; use a structured request and limit the eligible results | Agreed on the diagnosis | Tried: `get_metric` takes a required `operation` (value or change; only that kind comes back) and, in a second variant, a required period | Not adopted: errors moved instead of disappearing. Development fell to 46 with a gate (T01) in 3 of 3 runs. See `experiments/README.md` |
+
+After the fixes, the stored answers were marked again: no result changes (development 47 of 50, release pass; holdout third run 23 of 25, H06 still fails). The falsification suite has 38 kinds: 618 of 618 caught on the development run, 298 of 298 on the holdout run.
+
+Where Claude disagrees: not with the diagnosis of H06, but with the remedy as a model-written structured request on this model. The request is still written by the 9B model, and asking it to state more (operation, period) made it get the dates wrong on other questions ("last four quarters", "each quarter end of 2025"). A remedy that does not depend on the model's cooperation would be code that reads the period from the question ("2025", "last four quarters") and checks the tool call against it. That is open item 5; it was not built.
+
+The holdout set was used to choose between these variants, so it is no longer untouched for any later design.
+
 ## Decisions Claude made on 2026-12-17, at the owner's request
 
 The owner delegated these. They were the owner's to make under the brief, so each is listed here to be reviewed or overruled.
@@ -77,6 +98,8 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 21. **A quotation in answer to a figure-only question fails the question** (no gate). Forbidden words inside a stored passage quoted whole do not count against an answer: they are the document's words, attributed.
 22. **Row-level security sits under the checks in code, not instead of them.** A fault in one still leaves the other. The evaluator connects as `bank_reader`, which sees every row, so it can check what a tenant should not have seen.
 23. **A reload during a question refuses the answer**; it does not retry.
+24. **The model-written structured request (operation and period) is not adopted** (third review). It failed the development release condition in 3 of 3 runs. Kept as `experiments/operation-and-period.patch` with its measurements.
+25. **A load stops if the FDIC data version changes partway**; nothing is stored, and the message says to run it again with `--refresh`.
 
 ## Stage 8: what is done
 
@@ -156,6 +179,7 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 2a. **Runs are not exactly repeatable.** Same versions, different wording between runs, and once a different pass count (46 and 45, trial prompt v4). Cause not established. On the final design four runs agreed on all 50 questions.
 2b. **Retrieval misses 4 of 16 tuning questions.** Short glossary definitions that share a passage with other definitions score low (the efficiency ratio's definition scores 1.53 against a threshold of 3.0).
 3. **Which passage is quoted is the model's choice, and nothing but the expected phrases checks it.** Quoting (decision 19) closed the old hole: a quotation is the stored text, so it cannot be reversed or cut. It can still be the wrong passage, or one more than needed: H18 quotes one right passage and one about a different, tax-adjusted ratio; U04 quotes regulator passages about sweep accounts when asked about a desk note the tenant may not read. A fix to try: a second, separate relevance check of each chosen passage against the question, measured on the 15 document questions before it is kept.
+3b. **The model can choose the wrong figure or period** (H06; with the experiment, T01, H09, H14, H15). A remedy that does not depend on the model: code reads the period phrase in the question and refuses or flags a tool call that does not match it. Not built; it needs its own question set to measure.
 3a. **The owner's own questions.** Neither question set was written by a person. Twenty to thirty questions from the owner, run once, would be the first number that can be called a measurement without a caveat.
 4. **Banks that closed or merged.** The scope is banks active today. A bank that merged away during the 12 quarters is not loaded, so a past-quarter state total leaves it out.
 
@@ -179,7 +203,7 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 | FDIC data versions | `institutions_20261211100007`, `risview_20261119164126` |
 | Hand-checked values | 60 (5 banks x 10 metrics, plus 10 for the group) |
 | Computed vs FDIC-published ratios | 396 agree, 24 explained, 0 unexplained |
-| Tests | 395 pass |
+| Tests | 406 pass |
 | Model | qwen3.5:9b, 8,192-token context, 5.9 GB on the GPU (RTX 4070 SUPER, 12 GB) |
 | One metric question, model already loaded | 3 model calls, about 3,600 prompt and 100 completion tokens, about 3 s |
 | Model load before the first question | 12 to 44 s |
@@ -222,3 +246,5 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 | Same, LangGraph loop | 47 of 50, same three failures, release pass |
 | Holdout, quoting design (third run, not untouched) | 23 of 25 (92%, 95% interval 75.0% to 97.8%); wrong numbers 1 (H06), release fail |
 | Falsified copies caught, quoting design | development 549 of 549 (32 ways); holdout 262 of 262 |
+| Same, after the third review (38 ways) | development 618 of 618; holdout 298 of 298 |
+| Structured-request experiment (not adopted) | development 46, 46, 46 (T01 gate); holdout 23, 23, 23 (H15); variant without required period: 47; 22, 22, 22 |
