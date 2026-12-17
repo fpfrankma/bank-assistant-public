@@ -10,7 +10,8 @@ A draft can hold two kinds of thing:
                     the passage must exist, the sentence must say something, it must contain
                     no number typed by the model, and a number id ({N3}) must belong to a cited passage.
 
-A sentence with neither is a claim from the model's memory. If the answer has
+A sentence with neither, or one that cites only passages that do not exist,
+is a claim from the model's memory. If the answer has
 document claims, such a sentence blocks the draft (no citation, no claim). If
 the answer is only figures, none of the model's words are shown, so there is
 nothing to block.
@@ -42,6 +43,8 @@ def read_draft(draft: str, book: FactBook) -> Reading:
     for sentence in sentences(tidy(draft)):
         figures = FIGURE_ID.findall(sentence)
         cited = CITATION.findall(sentence)
+        if cited and not any(pid in book.passages for pid in cited):
+            cited = []  # it points at no passage that exists, so it is the model's own words, like any uncited sentence
         if figures:
             unknown = [fid for fid in figures if fid not in book.facts]
             if unknown:

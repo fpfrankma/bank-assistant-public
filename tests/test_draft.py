@@ -50,6 +50,17 @@ def test_a_passage_id_copied_into_a_figure_answer_is_ignored_when_no_passage_exi
     assert read_draft("Return on assets was {F2} [P1].", book_of(TREND)).problems == []
 
 
+def test_a_conclusion_that_cites_a_passage_that_does_not_exist_is_discarded_like_any_other_prose() -> None:
+    draft = "InterBank had {F1}, while RCB Bank had {F2}. RCB Bank had the higher net interest margin [P1]."
+    lines = shown(draft, NIM_INTERBANK, NIM_RCB)
+    assert len(lines) == 3 and "from highest to lowest: InterBank" in lines[2]
+
+
+def test_next_to_real_claims_a_sentence_citing_a_passage_that_does_not_exist_blocks_the_draft() -> None:
+    reading = read_draft("A loan is nonaccrual after {N1} days [P1]. It is restored within a year [P7].", book_of(SEARCH_RESULT))
+    assert reading.problems == ["these sentences cite no passage: ['It is restored within a year [P7].']"]
+
+
 def test_a_document_claim_is_kept_and_its_number_is_put_back_by_code() -> None:
     lines = shown("A loan is nonaccrual after {N1} days in default [P1].", SEARCH_RESULT)
     assert lines == ["A loan is nonaccrual after 90 days in default [P1]."]
@@ -69,7 +80,7 @@ def test_a_passage_id_with_no_sentence_is_not_a_claim() -> None:
 
 def test_a_claim_must_cite_a_passage_that_exists_and_owns_the_numbers_it_uses() -> None:
     book = book_of(SEARCH_RESULT)
-    assert "these ids do not exist: ['P4']" in read_draft("Loans go nonaccrual [P4].", book).problems
+    assert "these ids do not exist: ['P4']" in read_draft("Loans go nonaccrual sooner [P1] [P4].", book).problems
     assert "these ids do not exist: ['N8']" in read_draft("After {N8} days [P1].", book).problems
 
 

@@ -10,7 +10,8 @@ import re
 CITATION = re.compile(r"\[(P\d+)\]")
 PASSAGE_NUMBER = re.compile(r"\{(N\d+)\}")
 FIGURE_ID = re.compile(r"[{\[](F\d+)[}\]]")  # {F1}, and [F1] because the model sometimes copies the answer's style
-SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"(\[{])|\n+")
+# A full stop after a single capital letter is an abbreviation ("U.S. GAAP"), not the end of a sentence.
+SENTENCE_END = re.compile(r"(?<=[.!?])(?<!\b[A-Z]\.)\s+(?=[A-Z\"(\[{])|\n+")
 MIN_WORDS = 4  # a shorter fragment ("Yes.") is read together with the sentence after it
 
 
