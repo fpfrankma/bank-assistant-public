@@ -66,7 +66,7 @@ ollama create bank-qwen -f models/Modelfile
 ollama pull bge-m3                                # the embedding model
 .venv\Scripts\python -m bankassist.rerank         # downloads the re-ranker once
 .venv\Scripts\python -m bankassist.load_docs      # fetches 30 regulator documents, builds the passage index
-.venv\Scripts\python -m pytest                    # 373 tests
+.venv\Scripts\python -m pytest                    # 374 tests
 .venv\Scripts\python -m bankassist.ask --tenant wisconsin_desk "What was Johnson Bank's return on assets in the latest quarter?"
 .venv\Scripts\python -m bankassist.evaluate       # the 50 development questions, against the baseline; exit code 1 if a hard gate fails
 .venv\Scripts\python -m bankassist.evaluate --set holdout
@@ -135,7 +135,7 @@ All 13 that were not caught are one known hole: a document sentence that cites a
 | First drafts sent back for a rewrite | 0 of 50 (25 of 50 before the review changes) |
 | Model load before the first question | 12 to 44 s |
 
-**Automated tests:** 373, including the permission check through a real tool-server process, a re-derivation of every expected figure in both question sets from the FDIC's published columns, every falsification applied to sample answers, a test that the evaluator's reader reads back exactly what the application writes, and 13 scenarios run through both loops with identical results.
+**Automated tests:** 374, including the permission check through a real tool-server process, a re-derivation of every expected figure in both question sets from the FDIC's published columns, every falsification applied to sample answers, a test that the evaluator's reader reads back exactly what the application writes, and 13 scenarios run through both loops with identical results.
 
 ## What still fails
 

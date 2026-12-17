@@ -18,7 +18,7 @@ from typing import Any, Awaitable, Callable, Protocol
 import httpx
 
 from bankassist.citation_check import CITATION
-from bankassist.compose import body_lines, cited_passages, compose
+from bankassist.compose import body_lines, cited_passages, compose, footer
 from bankassist.draft import Reading, read_draft
 from bankassist.facts import FactBook
 from bankassist.llm import LlmReply
@@ -177,7 +177,7 @@ def _final_check(reading: Reading, book: FactBook) -> str | None:
     """Hard rule 1, on the text that is about to be shown: every number in it must come from a tool result.
 
     A statement about a figure may only hold numbers found in the tool results. A document claim may
-    only hold numbers found in a passage it cites. Code built this text, so a failure here means a
+    only hold numbers found in a passage it cites. What is printed under the answer is checked too. Code built this text, so a failure here means a
     fault in the code, and the answer is blocked all the same."""
     in_results = numbers_in_results(book.results)
     wrong: list[str] = []
@@ -185,4 +185,5 @@ def _final_check(reading: Reading, book: FactBook) -> str | None:
         cited = [book.passages[pid] for pid in CITATION.findall(line) if pid in book.passages]
         known = set(numbers_in(" ".join(p["text"] + " " + p["document"]["title"] for p in cited))) if cited else in_results
         wrong += missing_from(line, known)
+    wrong += missing_from("\n".join(footer(reading, book)), in_results)  # definitions, sources and quoted passages
     return f"the final text contains numbers that are in no tool result: {wrong}" if wrong else None

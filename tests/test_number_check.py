@@ -28,6 +28,14 @@ def test_every_number_in_every_statement_code_writes_is_found_in_the_tool_result
     assert _final_check(everything, book) is None
 
 
+def test_the_lines_under_the_answer_are_checked_as_well() -> None:
+    book = book_of(TREND, SEARCH_RESULT)
+    assert _final_check(read_draft("{F2}\nNonaccrual after {N1} days [P1].", book), book) is None
+    changed = book.definitions["return_on_assets"]["definition"] + " Typically above 1.25 percent."
+    book.definitions["return_on_assets"] = {**book.definitions["return_on_assets"], "definition": changed}  # as if a fault had changed it
+    assert _final_check(read_draft("{F2}", book), book) == "the final text contains numbers that are in no tool result: ['1.25']"
+
+
 def test_a_claim_may_only_hold_numbers_from_the_passage_it_cites() -> None:
     book = book_of(TREND, SEARCH_RESULT)
     assert _final_check(read_draft("Nonaccrual after {N1} days [P1].", book), book) is None
