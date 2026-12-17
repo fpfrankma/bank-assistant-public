@@ -31,16 +31,14 @@ class Fact:
     quarters: tuple[str, ...] = ()  # one quarter end for a value; (from, to) for a change
 
     @property
-    def shown(self) -> str:
-        """The figure as printed in the answer."""
-        if self.value is None:
-            return "not available"
+    def amount(self) -> str:
+        """The figure's size with its unit and no sign: "1.30%", "$7,194,646 thousand", "3.64 percentage points"."""
+        digits = self.value.lstrip("+-")
         if self.unit == "percent":
-            return f"{self.value}%"
+            return f"{digits}%"
         if self.unit == "usd_thousands":
-            sign = self.value[0] if self.value[0] in "+-" else ""
-            return f"{sign}${int(self.value.lstrip('+-')):,} thousand"
-        return f"{self.value} {self.unit}"
+            return f"${int(digits):,} thousand"
+        return f"{digits} {self.unit}"
 
 
 @dataclass
@@ -135,11 +133,12 @@ class FactBook:
 
 
 def _who(result: dict[str, Any]) -> str:
+    """Who a figure is for, in words that can stand in a sentence. Every bank is named with its certificate number."""
     banks = result["banks"]
     if len(banks) == 1:
         bank = banks[0]
         return f"{bank['name']}, {bank['city']}, {bank['state']} (FDIC certificate {bank['cert']})"
     if banks:
-        names = "; ".join(f"{bank['name']} ({bank['cert']})" for bank in banks)
-        return f"{result['scope']}: {names}"
-    return result["scope"]
+        names = [f"{bank['name']} (FDIC certificate {bank['cert']})" for bank in banks]
+        return ", ".join(names[:-1]) + f" and {names[-1]} combined"
+    return result["scope"]  # a state: "the 150 banks in WI this caller may see, combined"

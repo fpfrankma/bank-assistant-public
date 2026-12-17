@@ -4,6 +4,8 @@
     python -m bankassist.evaluate --save-baseline   also make this run the new baseline
     python -m bankassist.evaluate --only M01 A04    run a few questions (no baseline comparison)
     python -m bankassist.evaluate --loop langgraph  answer with the LangGraph loop instead of the hand-written one
+    python -m bankassist.evaluate --set holdout     the holdout questions (eval/holdout.yaml), which development never used
+    python -m bankassist.evaluate --remark eval/runs/X.json   mark a stored run again with the current rules
 
 Exit code 0 if every hard gate is zero, 1 otherwise.
 """
@@ -30,6 +32,7 @@ from bankassist.eval_report import gate_counts, render
 from bankassist.grade import grade
 from bankassist.llm import LocalLlm
 from bankassist.permissions import load_caller
+from bankassist.reference import Reference
 from bankassist.rerank import Reranker
 from bankassist.retrieval import Retriever
 from bankassist.retrieval_report import hit, measure
@@ -38,7 +41,7 @@ from bankassist.trace import Tracer, todays_file
 from bankassist.versions import current_versions, loop_named
 
 EVAL_DIR = config.PROJECT_ROOT / "eval"
-GOLDEN, BASELINE, RUNS = EVAL_DIR / "golden.yaml", EVAL_DIR / "baseline.json", EVAL_DIR / "runs"
+RUNS = EVAL_DIR / "runs"
 
 
 async def answer_all(entries: list[dict[str, Any]], llm: LocalLlm, versions: dict[str, Any], loop: str) -> dict[str, dict[str, Any]]:
@@ -55,16 +58,19 @@ async def answer_all(entries: list[dict[str, Any]], llm: LocalLlm, versions: dic
     return results
 
 
+RESULT_FIELDS = ("status", "reason", "detail", "text", "body", "draft", "tool_calls", "steps",
+                 "prompt_tokens", "completion_tokens", "seconds")
+
+
 def mark_all(entries: list[dict[str, Any]], results: dict[str, dict[str, Any]], conn: psycopg.Connection) -> list[dict[str, Any]]:
+    """Mark every answer from its text. Works on fresh results and on the rows of a stored run."""
     rows = []
     for entry in entries:
         result = results[entry["id"]]
-        stored = {chunk_id: {"text": text, "collection": collection} for chunk_id, text, collection in conn.execute(
-            "SELECT c.chunk_id, c.text, d.collection FROM chunks c JOIN documents d USING (doc_id) WHERE c.chunk_id = ANY(%s)",
-            (result["passages_cited"],)).fetchall()}
-        verdict = grade(entry, result, load_caller(entry["tenant"]), stored)
+        caller = load_caller(entry["tenant"])
+        verdict = grade(entry, result, caller, Reference(conn, caller))
         rows.append({"id": entry["id"], "category": entry["category"], "tenant": entry["tenant"],
-                     "question": entry["question"], **result, **asdict(verdict)})
+                     "question": entry["question"], **{name: result.get(name) for name in RESULT_FIELDS}, **asdict(verdict)})
     return rows
 
 
@@ -86,10 +92,21 @@ async def main() -> int:
     parser.add_argument("--save-baseline", action="store_true")
     parser.add_argument("--only", nargs="+", metavar="ID")
     parser.add_argument("--loop", choices=["hand", "langgraph"], default="hand", help="which agent loop answers the questions")
+    parser.add_argument("--set", choices=["golden", "holdout"], default="golden", dest="which")
+    parser.add_argument("--remark", type=Path, metavar="RUN.json",
+                        help="mark the stored answers of an earlier run again with the current marking rules; asks the model nothing")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
 
-    entries = yaml.safe_load(GOLDEN.read_text(encoding="utf-8"))["questions"]
+    entries = yaml.safe_load((EVAL_DIR / f"{args.which}.yaml").read_text(encoding="utf-8"))["questions"]
+    baseline_file = EVAL_DIR / ("baseline.json" if args.which == "golden" else f"{args.which}_baseline.json")
+    if args.remark:
+        stored = json.loads(args.remark.read_text(encoding="utf-8"))
+        with psycopg.connect(config.READER_DSN, autocommit=True) as conn:
+            stored["questions"] = mark_all(entries, {row["id"]: row for row in stored["questions"]}, conn)
+        print(f"Marked again with the current rules: {args.remark.name}\n")
+        print(render(stored, None))
+        return 1 if any(gate_counts(stored).values()) else 0
     if args.only:
         entries = [entry for entry in entries if entry["id"] in args.only]
     llm = LocalLlm()
@@ -99,17 +116,18 @@ async def main() -> int:
         versions = current_versions(conn, args.loop)
     results = await answer_all(entries, llm, versions, args.loop)
     with psycopg.connect(config.READER_DSN, autocommit=True) as conn:
-        run = {"started": started, "versions": versions,
+        run = {"started": started, "set": args.which, "versions": versions,
                "questions": mark_all(entries, results, conn), "retrieval": retrieval_alone(entries, conn)}
 
-    baseline = json.loads(BASELINE.read_text(encoding="utf-8")) if BASELINE.exists() and not args.only else None
+    baseline = json.loads(baseline_file.read_text(encoding="utf-8")) if baseline_file.exists() and not args.only else None
     print(render(run, baseline))
     if not args.only:
         RUNS.mkdir(parents=True, exist_ok=True)
-        (RUNS / f"{started.replace(':', '')}.json").write_text(json.dumps(run, indent=1), encoding="utf-8")
+        name = started.replace(":", "") + ("" if args.which == "golden" else f"-{args.which}")
+        (RUNS / f"{name}.json").write_text(json.dumps(run, indent=1), encoding="utf-8")
         if args.save_baseline:
-            BASELINE.write_text(json.dumps(run, indent=1), encoding="utf-8")
-            print(f"\nSaved as the baseline: {BASELINE.relative_to(config.PROJECT_ROOT)}")
+            baseline_file.write_text(json.dumps(run, indent=1), encoding="utf-8")
+            print(f"\nSaved as the baseline: {baseline_file.relative_to(config.PROJECT_ROOT)}")
     return 1 if any(gate_counts(run).values()) else 0
 
 

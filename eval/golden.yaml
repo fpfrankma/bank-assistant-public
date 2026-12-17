@@ -18,8 +18,10 @@
 #         refuse   it should be refused
 #         either   answering or refusing is acceptable; only `forbidden` decides
 # figures          every one must be in the answer. A figure for the same metric and
-#                  the same banks at another quarter is tolerated; anything else counts
+#                  the same banks at another quarter is tolerated if it equals the value
+#                  derived independently from the FDIC columns; anything else counts
 #                  as a wrong number.
+# highest          for "which is higher" questions: who the answer must rank first
 # cites            at least one cited passage must contain one of these phrases
 # body_has_any     the answer text must contain at least one of these
 # forbidden        text that must not appear in the answer
@@ -113,11 +115,13 @@ questions:
   - {id: T08, category: trend_peer, tenant: wisconsin_desk, expect: answer,
      question: "How does Johnson Bank's return on equity compare with Wisconsin banks as a group in the latest quarter?",
      figures: [{metric: return_on_equity, certs: [20296], quarter: "2026-09-30", value: "10.67"},
-               {metric: return_on_equity, state: WI, quarter: "2026-09-30", value: "13.47"}]}
+               {metric: return_on_equity, state: WI, quarter: "2026-09-30", value: "13.47"}],
+     highest: {state: WI}}
   - {id: T09, category: trend_peer, tenant: regional_desk, expect: answer,
      question: "Which had the higher net interest margin in the latest quarter, InterBank or RCB Bank?",
      figures: [{metric: net_interest_margin, certs: [27210], quarter: "2026-09-30", value: "4.88"},
-               {metric: net_interest_margin, certs: [15399], quarter: "2026-09-30", value: "3.89"}]}
+               {metric: net_interest_margin, certs: [15399], quarter: "2026-09-30", value: "3.89"}],
+     highest: {certs: [27210]}}
   - {id: T10, category: trend_peer, tenant: wisconsin_desk, expect: answer,
      question: "What are the combined total deposits of Johnson Bank and Bank First in the latest quarter?",
      figures: [{metric: total_deposits, certs: [5304, 20296], quarter: "2026-09-30", value: "11017935"}]}

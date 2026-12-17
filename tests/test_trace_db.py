@@ -48,7 +48,7 @@ def test_a_blocked_draft_and_the_passages_a_search_returned_are_in_the_trace(rea
     search = next(s for s in spans if s["span"] == "tool_call")
     assert search["passages"] == [["guide#12", 7.5]]
     checks = [s for s in spans if s["span"] == "checks"]
-    assert len(checks) == 2 and all("point at no figure and no passage" in c["problem"] for c in checks)
+    assert len(checks) == 2 and all("names no figure id and cites no passage" in c["problem"] for c in checks)
     assert spans[-1]["status"] == "refused" and spans[-1]["reason"] == "blocked_by_check"
 
 

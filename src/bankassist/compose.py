@@ -1,57 +1,43 @@
-"""Build the final answer text from the model's draft and the fact book.
+"""Build the final answer text.
 
-The model's draft holds placeholders such as {F1} and citations such as [P1].
-Code puts the figures in, then appends, for every figure used, the metric,
-bank, quarter end, definition and data source, and for every passage cited,
-its full text, document, date, page and address. The model writes none of that.
+    1. one statement for each figure the model chose          (statements.py writes it)
+    2. which is higher, where chosen figures can be compared  (statements.py)
+    3. the model's document claims, with numbers put back     (checked in draft.py)
+    4. below the answer: each cited passage in full, the definition of each metric, the sources
+
+The only words of the model's that reach the user are the document claims in step 3.
 """
 
 from __future__ import annotations
 
-import re
-
-from bankassist.citation_check import PASSAGE_NUMBER, citations_in
+from bankassist.citation_check import CITATION, PASSAGE_NUMBER
+from bankassist.draft import Reading
 from bankassist.facts import FactBook
-from bankassist.number_check import PLACEHOLDER
+from bankassist.statements import rankings, statement
 
-# Words the model sometimes repeats after a placeholder, by the figure's unit.
-REPEATED_UNIT = {
-    "percent": r"(?:\s*%|\s+percent\b)?",
-    "percentage points": r"(?:\s+percentage points?\b)?",
-    "usd_thousands": r"(?:\s+thousand\b(?:\s+dollars\b)?)?",
-}
+FOOTER_HEADINGS = ("Passages", "Definitions", "Source")
 
 
-def placeholders_in(draft: str) -> list[str]:
-    """Fact ids the draft refers to, in order of first use."""
-    return list(dict.fromkeys(PLACEHOLDER.findall(draft)))
+def body_lines(reading: Reading, book: FactBook) -> list[str]:
+    """The answer itself, one statement or claim on each line."""
+    chosen = [book.facts[fact_id] for fact_id in reading.figure_ids]
+    claims = [PASSAGE_NUMBER.sub(lambda m: book.numbers[m.group(1)][1], claim) for claim in reading.claims]
+    return [statement(fact) for fact in chosen] + rankings(chosen) + claims
 
 
-def compose(draft: str, book: FactBook) -> str:
-    used = placeholders_in(draft)
-    # A sign typed before a placeholder is dropped: the figure carries its own.
-    body = re.sub(r"[+\-\u2212](?=\{F\d+\})", "", draft)
-    for fact_id in used:
-        # Drop a unit the model wrote after the placeholder; code adds the unit itself.
-        repeated = REPEATED_UNIT.get(book.facts[fact_id].unit, "")
-        body = re.sub(r"\{" + fact_id + r"\}" + repeated, "{" + fact_id + "}", body)
-    body = PLACEHOLDER.sub(lambda m: f"{book.facts[m.group(1)].shown} [{m.group(1)}]", body)
-    body = PASSAGE_NUMBER.sub(lambda m: book.numbers[m.group(1)][1], body)  # numbers quoted from a passage
-    return "\n".join([body] + footer(draft, book))
+def compose(reading: Reading, book: FactBook) -> str:
+    return "\n".join(body_lines(reading, book) + footer(reading, book))
 
 
-def footer(draft: str, book: FactBook) -> list[str]:
-    """Everything below the answer: what each figure is, what each cited passage says, and the sources."""
-    used, cited = placeholders_in(draft), citations_in(draft)
-    if not used and not cited:
-        return []
+def cited_passages(reading: Reading) -> list[str]:
+    """Passage ids the claims cite, in order of first use."""
+    return list(dict.fromkeys(pid for claim in reading.claims for pid in CITATION.findall(claim)))
+
+
+def footer(reading: Reading, book: FactBook) -> list[str]:
+    """Everything below the answer: what each cited passage says, each metric's definition, and the sources."""
     lines: list[str] = []
-    if used:
-        lines += ["", "Figures"]
-        for fact_id in used:
-            fact = book.facts[fact_id]
-            note = f" ({fact.note})" if fact.note else ""
-            lines.append(f"[{fact_id}] {fact.label}: {fact.shown}{note} | {fact.who} | {fact.when}")
+    cited = cited_passages(reading)
     if cited:
         lines += ["", "Passages"]
         for passage_id in cited:
@@ -60,9 +46,9 @@ def footer(draft: str, book: FactBook) -> list[str]:
             where = document["url"] or "local file, no public address"
             lines.append(f"[{passage_id}] {document['title']} | {document['agency']} | {document['published']} | {passage['pages']} | {where}")
             lines.append(f'    "{passage["text"]}"')
-    if used:
+    if reading.figure_ids:
         lines += ["", "Definitions"]
-        for name in dict.fromkeys(book.facts[fact_id].metric for fact_id in used):
+        for name in dict.fromkeys(book.facts[fact_id].metric for fact_id in reading.figure_ids):
             metric = book.definitions[name]
             lines.append(f"{metric['label']}: {metric['definition']} Formula: {metric['formula']}. Grain: {metric['grain']}.")
     return lines + ["", "Source"] + sorted(book.sources)

@@ -1,6 +1,6 @@
 """The golden set itself is checked against the stored FDIC data and documents.
 
-Each expected figure is re-derived by tests/golden_values.py, which reads the
+Each expected figure is re-derived by src/bankassist/independent.py, which reads the
 FDIC's published columns and does not use this project's metrics layer.
 """
 
@@ -14,7 +14,7 @@ import yaml
 
 from bankassist import config
 from bankassist.permissions import load_caller
-from golden_values import AMOUNTS, banks_in_state, figure
+from bankassist.independent import AMOUNTS, banks_in_state, figure
 
 pytestmark = pytest.mark.db
 GOLDEN = yaml.safe_load((config.PROJECT_ROOT / "eval" / "golden.yaml").read_text(encoding="utf-8"))["questions"]

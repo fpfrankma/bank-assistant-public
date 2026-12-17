@@ -33,7 +33,7 @@ def build_graph(llm: Llm, call_tool: ToolCaller, tool_specs: list[dict[str, Any]
     async def model(state: State) -> dict[str, Any]:
         run = state["run"]
         if run.result.steps >= max_steps:
-            run.refuse("step_limit", f"no answer within {max_steps} model calls")
+            run.refuse("step_limit", shown=f"No answer within {max_steps} model calls.")
             return {"reply": None}
         return {"reply": await model_step(run, llm, tool_specs)}
 

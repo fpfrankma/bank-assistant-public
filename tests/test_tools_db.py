@@ -84,7 +84,7 @@ def test_a_state_total_covers_only_the_callers_banks_in_that_state(wisconsin, re
     top_wi = regional.call("get_metric", {"metric": "total_assets", "state": "WI"})
     assert all_wi["values"][0]["banks_counted"] == 150
     assert top_wi["values"][0]["banks_counted"] == 20
-    assert all_wi["scope"] == "the 150 banks in WI this caller may see, total over total"
+    assert all_wi["scope"] == "the 150 banks in WI this caller may see, combined"
     assert int(top_wi["values"][0]["value"]) < int(all_wi["values"][0]["value"])
     refused = wisconsin.call("get_metric", {"metric": "total_assets", "state": "OK"})
     assert refused["error"] == "permission_denied"

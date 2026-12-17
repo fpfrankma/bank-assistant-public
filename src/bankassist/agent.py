@@ -3,10 +3,10 @@
 One question in, one result out. Each turn of the loop is one model call. The
 model either asks for tools, or writes a draft answer. The loop stops when:
 
-    - a draft passes the checks                -> answered
+    - a draft can be used                      -> answered
     - the model says it cannot answer          -> refused
     - a tool refuses on permission             -> refused, at once
-    - a second draft fails the checks          -> refused
+    - a second draft cannot be used either     -> refused
     - MAX_STEPS model calls have been made     -> refused
     - TIME_LIMIT_SECONDS have passed           -> refused
 
@@ -39,7 +39,7 @@ async def hand_written_loop(run: Run, llm: Llm, call_tool: ToolCaller, tool_spec
         else:
             draft_step(run, reply)
     if not run.finished:
-        run.refuse("step_limit", f"no answer within {max_steps} model calls")
+        run.refuse("step_limit", shown=f"No answer within {max_steps} model calls.")
 
 
 async def run_agent(
@@ -63,6 +63,6 @@ async def run_agent(
         span.update(status=result.status, reason=result.reason, detail=result.detail, model_calls=result.steps,
                     tool_calls=len(result.tool_calls), prompt_tokens=result.prompt_tokens,
                     completion_tokens=result.completion_tokens, figures=result.figures,
-                    passages_cited=result.passages_cited)
+                    passages=result.passages, draft=result.draft)
     result.request_id = tracer.request_id
     return result

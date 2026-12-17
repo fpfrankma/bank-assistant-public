@@ -33,3 +33,32 @@ TREND = metric_result(
     {"from_quarter_end": "2026-06-30", "to_quarter_end": "2026-09-30", "difference": "-0.23",
      "difference_unit": "percentage points", "percent_change": None},
 )
+
+NIM = {"name": "net_interest_margin", "label": "Net interest margin", "definition": "Net interest income over average earning assets.",
+       "formula": "100 * sum(NIMA) / sum(ERNAST5)", "unit": "percent", "grain": "one bank, year to date, annualized"}
+DEPOSITS = {"name": "total_deposits", "label": "Total deposits", "definition": "All deposits held.",
+            "formula": "sum(DEP)", "unit": "usd_thousands", "grain": "one bank, one quarter end"}
+INTERBANK = {"cert": 27210, "name": "InterBank", "city": "Oklahoma City", "state": "OK"}
+RCB = {"cert": 15399, "name": "RCB Bank", "city": "Claremore", "state": "OK"}
+NIM_INTERBANK = metric_result([value("2026-09-30", "4.88")], metric=NIM, banks=[INTERBANK])
+NIM_RCB = metric_result([value("2026-09-30", "3.89")], metric=NIM, banks=[RCB])
+NIM_OKLAHOMA = {**metric_result([value("2026-09-30", "4.11")], metric=NIM, banks=[]), "state": "OK",
+                "scope": "the 20 banks in OK this caller may see, combined"}
+DEPOSITS_GROWTH = {**metric_result(
+    [value("2024-12-31", "7396443"), value("2025-12-31", "8381558")],
+    {"from_quarter_end": "2024-12-31", "to_quarter_end": "2025-12-31", "difference": "+985115",
+     "difference_unit": "usd_thousands", "percent_change": "+13.32"},
+    metric=DEPOSITS, banks=[INTERBANK, RCB]), "scope": "2 banks combined"}
+PASSAGE = {"passage_id": "guide#12", "pages": "page 3", "score": 7.5,
+           "text": "An asset is in nonaccrual status if principal or interest has been in default for 90 days or more.",
+           "document": {"title": "Test Guidance", "agency": "FFIEC", "url": "https://example.gov/g.pdf", "published": "March 2025"}}
+SEARCH_RESULT = {"ok": True, "passages": [PASSAGE], "index_version": "11a0e3dd2b79"}
+
+
+def book_of(*results):
+    """A fact book holding these tool results, in order."""
+    from bankassist.facts import FactBook
+    book = FactBook()
+    for result in results:
+        book.add("search_guidance" if "passages" in result else "get_metric", result)
+    return book

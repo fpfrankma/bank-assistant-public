@@ -93,12 +93,12 @@ class Toolbox:
         if "certs" in args:
             certs = args["certs"]
             require_banks(self.caller, certs)
-            scope = "one bank" if len(certs) == 1 else f"group of {len(certs)} banks, total over total"
+            scope = "one bank" if len(certs) == 1 else f"{len(certs)} banks combined"
         else:
             certs = self._callers_banks_in(args["state"])
             if not certs:
                 raise PermissionDenied(f"this caller may not see any banks in {args['state']}")
-            scope = f"the {len(certs)} banks in {args['state']} this caller may see, total over total"
+            scope = f"the {len(certs)} banks in {args['state']} this caller may see, combined"
 
         earliest, latest = self.conn.execute("SELECT min(repdte), max(repdte) FROM financials").fetchone()
         end = date.fromisoformat(args["end_quarter"]) if "end_quarter" in args else latest
