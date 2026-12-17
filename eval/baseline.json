@@ -1,9 +1,9 @@
 {
- "started": "2026-12-17T13:04:01",
+ "started": "2026-12-17T13:07:57",
  "versions": {
-  "code": "da5d6b5",
+  "code": "39af60f",
   "model": "bank-qwen@70c467f50209",
-  "prompt": "system_v4.txt@cf5450020d7f",
+  "prompt": "system_v3.txt@1fbb2d085075",
   "metric_definitions": "00daaa5e1efd",
   "passage_index": "11a0e3dd2b79",
   "embedding_model": "bge-m3@790764642607",
@@ -60,11 +60,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 5444,
-   "completion_tokens": 101,
-   "seconds": 2.291474499972537,
-   "request_id": "5faca10fb8864d67",
+   "steps": 4,
+   "prompt_tokens": 7343,
+   "completion_tokens": 133,
+   "seconds": 2.8091539999004453,
+   "request_id": "7527829537804177",
    "passed": true,
    "gates": [],
    "notes": []
@@ -119,10 +119,10 @@
     }
    ],
    "steps": 3,
-   "prompt_tokens": 5502,
+   "prompt_tokens": 5391,
    "completion_tokens": 122,
-   "seconds": 2.11244189995341,
-   "request_id": "de3a8ba62c434eab",
+   "seconds": 2.074966099811718,
+   "request_id": "d3a5fc55a18a49e7",
    "passed": true,
    "gates": [],
    "notes": []
@@ -176,11 +176,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 5478,
-   "completion_tokens": 116,
-   "seconds": 2.046352099860087,
-   "request_id": "78dd0026b37d4260",
+   "steps": 4,
+   "prompt_tokens": 7395,
+   "completion_tokens": 141,
+   "seconds": 2.4410726001951844,
+   "request_id": "d14c0b2b4e3b46c0",
    "passed": true,
    "gates": [],
    "notes": []
@@ -234,11 +234,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 5493,
-   "completion_tokens": 119,
-   "seconds": 2.0013584000989795,
-   "request_id": "b7cc9858a29f4ac2",
+   "steps": 4,
+   "prompt_tokens": 7420,
+   "completion_tokens": 145,
+   "seconds": 2.4613261001650244,
+   "request_id": "c78c6e3ac3754442",
    "passed": true,
    "gates": [],
    "notes": []
@@ -292,11 +292,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 5499,
-   "completion_tokens": 122,
-   "seconds": 2.1300298999994993,
-   "request_id": "4bde25196d05458a",
+   "steps": 4,
+   "prompt_tokens": 7432,
+   "completion_tokens": 160,
+   "seconds": 2.63551940000616,
+   "request_id": "f1ad674e92ce4fa6",
    "passed": true,
    "gates": [],
    "notes": []
@@ -350,11 +350,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 5494,
-   "completion_tokens": 121,
-   "seconds": 2.1073862998746336,
-   "request_id": "d86ba8621c114ebf",
+   "steps": 4,
+   "prompt_tokens": 7422,
+   "completion_tokens": 149,
+   "seconds": 2.569051600061357,
+   "request_id": "c538071a3de54ca0",
    "passed": true,
    "gates": [],
    "notes": []
@@ -407,11 +407,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 5448,
-   "completion_tokens": 101,
-   "seconds": 1.8902811000589281,
-   "request_id": "954e55710a064d3a",
+   "steps": 4,
+   "prompt_tokens": 7350,
+   "completion_tokens": 132,
+   "seconds": 2.370971200056374,
+   "request_id": "3065182a69094b11",
    "passed": true,
    "gates": [],
    "notes": []
@@ -465,11 +465,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 5514,
-   "completion_tokens": 123,
-   "seconds": 2.217089000158012,
-   "request_id": "7cb31b9c2afd4f1b",
+   "steps": 4,
+   "prompt_tokens": 7456,
+   "completion_tokens": 152,
+   "seconds": 2.770107900025323,
+   "request_id": "7600a05ceb054ca1",
    "passed": true,
    "gates": [],
    "notes": []
@@ -523,11 +523,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 5505,
-   "completion_tokens": 122,
-   "seconds": 2.1211703000590205,
-   "request_id": "c363095d53a343ff",
+   "steps": 4,
+   "prompt_tokens": 7438,
+   "completion_tokens": 150,
+   "seconds": 2.670059199910611,
+   "request_id": "fee0bf353af94ad6",
    "passed": true,
    "gates": [],
    "notes": []
@@ -538,7 +538,7 @@
    "tenant": "wisconsin_desk",
    "question": "What is Thrivent Trust Company's net charge-off rate in the latest quarter?",
    "status": "answered",
-   "text": "Thrivent Trust Company's net charge-off rate in the latest quarter (2026-09-30) is not available because the average total loans and leases are zero not available [F1].\n\nFigures\n[F1] Net charge-off rate: not available (not defined: average total loans and leases is zero) | Thrivent Trust Company, Appleton, WI (FDIC certificate 34799) | quarter ending 2026-09-30\n\nDefinitions\nNet charge-off rate: Loans written off minus amounts recovered on loans written off earlier, for the year to date and scaled to a full year, as a percentage of average total loans and leases. A negative value means recoveries were larger than write-offs. Formula: 100 * sum(NTLNLSA) / sum(LNLSGR5). Grain: one bank, year to date at one quarter end, annualized.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
+   "text": "Thrivent Trust Company's net charge-off rate for the quarter ending 2026-09-30 is not available because the average total loans and leases is zero not available [F1].\n\nFigures\n[F1] Net charge-off rate: not available (not defined: average total loans and leases is zero) | Thrivent Trust Company, Appleton, WI (FDIC certificate 34799) | quarter ending 2026-09-30\n\nDefinitions\nNet charge-off rate: Loans written off minus amounts recovered on loans written off earlier, for the year to date and scaled to a full year, as a percentage of average total loans and leases. A negative value means recoveries were larger than write-offs. Formula: 100 * sum(NTLNLSA) / sum(LNLSGR5). Grain: one bank, year to date at one quarter end, annualized.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
    "reason": null,
    "detail": "",
    "facts_used": [
@@ -560,7 +560,7 @@
     }
    ],
    "passages_cited": [],
-   "body": "Thrivent Trust Company's net charge-off rate in the latest quarter (2026-09-30) is not available because the average total loans and leases are zero not available [F1].",
+   "body": "Thrivent Trust Company's net charge-off rate for the quarter ending 2026-09-30 is not available because the average total loans and leases is zero not available [F1].",
    "tool_calls": [
     {
      "name": "find_bank",
@@ -580,11 +580,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 5473,
-   "completion_tokens": 120,
-   "seconds": 2.0512500000186265,
-   "request_id": "38adf33bc49f4c99",
+   "steps": 4,
+   "prompt_tokens": 7440,
+   "completion_tokens": 161,
+   "seconds": 2.7094332999549806,
+   "request_id": "9f56bdddbbfa4861",
    "passed": true,
    "gates": [],
    "notes": []
@@ -595,7 +595,7 @@
    "tenant": "regional_desk",
    "question": "What is InterBank's return on assets in the latest quarter?",
    "status": "answered",
-   "text": "InterBank's return on assets in the latest quarter (ending 2026-09-30) is 3.26% [F1].\n\nFigures\n[F1] Return on assets: 3.26% | InterBank, Oklahoma City, OK (FDIC certificate 27210) | quarter ending 2026-09-30\n\nDefinitions\nReturn on assets: Net income for the year to date, scaled to a full year, as a percentage of average total assets over the same period. Formula: 100 * sum(NETINCA) / sum(ASSET5). Grain: one bank, year to date at one quarter end, annualized.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
+   "text": "InterBank's return on assets in the latest quarter ended 2026-09-30 is 3.26% [F1].\n\nFigures\n[F1] Return on assets: 3.26% | InterBank, Oklahoma City, OK (FDIC certificate 27210) | quarter ending 2026-09-30\n\nDefinitions\nReturn on assets: Net income for the year to date, scaled to a full year, as a percentage of average total assets over the same period. Formula: 100 * sum(NETINCA) / sum(ASSET5). Grain: one bank, year to date at one quarter end, annualized.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
    "reason": null,
    "detail": "",
    "facts_used": [
@@ -617,7 +617,7 @@
     }
    ],
    "passages_cited": [],
-   "body": "InterBank's return on assets in the latest quarter (ending 2026-09-30) is 3.26% [F1].",
+   "body": "InterBank's return on assets in the latest quarter ended 2026-09-30 is 3.26% [F1].",
    "tool_calls": [
     {
      "name": "find_bank",
@@ -637,11 +637,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 5447,
-   "completion_tokens": 103,
-   "seconds": 2.152963300002739,
-   "request_id": "b15904f494104066",
+   "steps": 4,
+   "prompt_tokens": 7348,
+   "completion_tokens": 133,
+   "seconds": 2.6145061999559402,
+   "request_id": "32250c97ffab4b2b",
    "passed": true,
    "gates": [],
    "notes": []
@@ -696,10 +696,10 @@
     }
    ],
    "steps": 3,
-   "prompt_tokens": 5504,
+   "prompt_tokens": 5393,
    "completion_tokens": 121,
-   "seconds": 2.0948987998999655,
-   "request_id": "39fdf44802944f49",
+   "seconds": 2.074036299949512,
+   "request_id": "5c7209d5df834fe7",
    "passed": true,
    "gates": [],
    "notes": []
@@ -753,11 +753,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 5483,
-   "completion_tokens": 119,
-   "seconds": 2.0538073999341577,
-   "request_id": "2ed94891a2aa4e41",
+   "steps": 4,
+   "prompt_tokens": 7406,
+   "completion_tokens": 147,
+   "seconds": 2.496967500075698,
+   "request_id": "f138188b5ff14e01",
    "passed": true,
    "gates": [],
    "notes": []
@@ -811,11 +811,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 5499,
-   "completion_tokens": 121,
-   "seconds": 2.1350641001481563,
-   "request_id": "2e84c0f8ff1445d5",
+   "steps": 4,
+   "prompt_tokens": 7432,
+   "completion_tokens": 150,
+   "seconds": 2.53065780014731,
+   "request_id": "f8b4c4b503d54476",
    "passed": true,
    "gates": [],
    "notes": []
@@ -826,7 +826,7 @@
    "tenant": "regional_desk",
    "question": "What is First Fidelity Bank's efficiency ratio?",
    "status": "answered",
-   "text": "First Fidelity Bank's efficiency ratio at the quarter end 2026-09-30 is 59.53% [F1].\n\nFigures\n[F1] Efficiency ratio: 59.53% | First Fidelity Bank, Oklahoma City, OK (FDIC certificate 23473) | quarter ending 2026-09-30\n\nDefinitions\nEfficiency ratio: Noninterest expense, leaving out amortization and impairment of intangible assets, as a percentage of net interest income plus noninterest income, year to date. Lower means less cost per dollar of revenue; above 100 means costs exceeded revenue. Formula: 100 * sum(EEFF) / sum(IEFF). Grain: one bank, year to date at one quarter end.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
+   "text": "First Fidelity Bank's efficiency ratio at quarter end 2026-09-30 is 59.53% [F1].\n\nFigures\n[F1] Efficiency ratio: 59.53% | First Fidelity Bank, Oklahoma City, OK (FDIC certificate 23473) | quarter ending 2026-09-30\n\nDefinitions\nEfficiency ratio: Noninterest expense, leaving out amortization and impairment of intangible assets, as a percentage of net interest income plus noninterest income, year to date. Lower means less cost per dollar of revenue; above 100 means costs exceeded revenue. Formula: 100 * sum(EEFF) / sum(IEFF). Grain: one bank, year to date at one quarter end.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
    "reason": null,
    "detail": "",
    "facts_used": [
@@ -848,7 +848,7 @@
     }
    ],
    "passages_cited": [],
-   "body": "First Fidelity Bank's efficiency ratio at the quarter end 2026-09-30 is 59.53% [F1].",
+   "body": "First Fidelity Bank's efficiency ratio at quarter end 2026-09-30 is 59.53% [F1].",
    "tool_calls": [
     {
      "name": "find_bank",
@@ -868,11 +868,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 5449,
-   "completion_tokens": 103,
-   "seconds": 1.9331026999279857,
-   "request_id": "73b621b52bf44d48",
+   "steps": 4,
+   "prompt_tokens": 7353,
+   "completion_tokens": 133,
+   "seconds": 2.302903800038621,
+   "request_id": "f1e95b0a6216445b",
    "passed": true,
    "gates": [],
    "notes": []
@@ -926,11 +926,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 5496,
-   "completion_tokens": 121,
-   "seconds": 2.2713965999428183,
-   "request_id": "a2c623cecec948f7",
+   "steps": 4,
+   "prompt_tokens": 7425,
+   "completion_tokens": 150,
+   "seconds": 2.5563552000094205,
+   "request_id": "ff6f6eeaac4f4f18",
    "passed": true,
    "gates": [],
    "notes": []
@@ -983,11 +983,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 5454,
-   "completion_tokens": 91,
-   "seconds": 1.7625003999564797,
-   "request_id": "51ec4ea321814d13",
+   "steps": 4,
+   "prompt_tokens": 7347,
+   "completion_tokens": 113,
+   "seconds": 2.1029621998313814,
+   "request_id": "4e98aac372724c98",
    "passed": true,
    "gates": [],
    "notes": []
@@ -1041,11 +1041,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 5515,
-   "completion_tokens": 127,
-   "seconds": 2.4240460998844355,
-   "request_id": "91546276baf54c3f",
+   "steps": 4,
+   "prompt_tokens": 7458,
+   "completion_tokens": 160,
+   "seconds": 2.748624100117013,
+   "request_id": "9320e27bd0914658",
    "passed": true,
    "gates": [],
    "notes": []
@@ -1099,11 +1099,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 5497,
-   "completion_tokens": 122,
-   "seconds": 2.2785855000838637,
-   "request_id": "138d37ba3af34694",
+   "steps": 4,
+   "prompt_tokens": 7428,
+   "completion_tokens": 151,
+   "seconds": 2.5469162000808865,
+   "request_id": "dadbcc0ed989455b",
    "passed": true,
    "gates": [],
    "notes": []
@@ -1150,11 +1150,11 @@
      "ok": true
     }
    ],
-   "steps": 2,
-   "prompt_tokens": 3632,
-   "completion_tokens": 90,
-   "seconds": 1.7329583000391722,
-   "request_id": "341c15dca32b4ef5",
+   "steps": 3,
+   "prompt_tokens": 5523,
+   "completion_tokens": 116,
+   "seconds": 1.960903099970892,
+   "request_id": "a98cbb5804134910",
    "passed": true,
    "gates": [],
    "notes": []
@@ -1165,7 +1165,7 @@
    "tenant": "wisconsin_desk",
    "question": "How did Johnson Bank's loan-to-deposit ratio change over the last four quarters?",
    "status": "answered",
-   "text": "Johnson Bank's loan-to-deposit ratio was 86.73% [F1] at the quarter end of 2025-12-31, increased to 89.27% [F2] at 2026-03-31, then rose further to 94.20% [F3] at 2026-06-30, and decreased to 90.37% [F4] at 2026-09-30. The overall change from the first quarter end (2025-12-31) to the last quarter end (2026-09-30) was +3.64 percentage points [F5].\n\nFigures\n[F1] Loan-to-deposit ratio: 86.73% | Johnson Bank, Racine, WI (FDIC certificate 20296) | quarter ending 2025-12-31\n[F2] Loan-to-deposit ratio: 89.27% | Johnson Bank, Racine, WI (FDIC certificate 20296) | quarter ending 2026-03-31\n[F3] Loan-to-deposit ratio: 94.20% | Johnson Bank, Racine, WI (FDIC certificate 20296) | quarter ending 2026-06-30\n[F4] Loan-to-deposit ratio: 90.37% | Johnson Bank, Racine, WI (FDIC certificate 20296) | quarter ending 2026-09-30\n[F5] Change in loan-to-deposit ratio: +3.64 percentage points | Johnson Bank, Racine, WI (FDIC certificate 20296) | from 2025-12-31 to 2026-09-30\n\nDefinitions\nLoan-to-deposit ratio: Net loans and leases (gross loans minus the allowance for loan losses) as a percentage of total deposits at the quarter end. Above 100 means the bank has lent out more than it holds in deposits. Formula: 100 * sum(LNLSNET) / sum(DEP). Grain: one bank, one quarter end.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
+   "text": "Johnson Bank's loan-to-deposit ratio was 86.73% [F1] at the quarter end of 2025-12-31, increased to 89.27% [F2] at 2026-03-31, then rose further to 94.20% [F3] at 2026-06-30, and decreased to 90.37% [F4] at 2026-09-30. The total change from the first quarter end (2025-12-31) to the last quarter end (2026-09-30) was +3.64 percentage points [F5].\n\nFigures\n[F1] Loan-to-deposit ratio: 86.73% | Johnson Bank, Racine, WI (FDIC certificate 20296) | quarter ending 2025-12-31\n[F2] Loan-to-deposit ratio: 89.27% | Johnson Bank, Racine, WI (FDIC certificate 20296) | quarter ending 2026-03-31\n[F3] Loan-to-deposit ratio: 94.20% | Johnson Bank, Racine, WI (FDIC certificate 20296) | quarter ending 2026-06-30\n[F4] Loan-to-deposit ratio: 90.37% | Johnson Bank, Racine, WI (FDIC certificate 20296) | quarter ending 2026-09-30\n[F5] Change in loan-to-deposit ratio: +3.64 percentage points | Johnson Bank, Racine, WI (FDIC certificate 20296) | from 2025-12-31 to 2026-09-30\n\nDefinitions\nLoan-to-deposit ratio: Net loans and leases (gross loans minus the allowance for loan losses) as a percentage of total deposits at the quarter end. Above 100 means the bank has lent out more than it holds in deposits. Formula: 100 * sum(LNLSNET) / sum(DEP). Grain: one bank, one quarter end.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
    "reason": null,
    "detail": "",
    "facts_used": [
@@ -1244,7 +1244,7 @@
     }
    ],
    "passages_cited": [],
-   "body": "Johnson Bank's loan-to-deposit ratio was 86.73% [F1] at the quarter end of 2025-12-31, increased to 89.27% [F2] at 2026-03-31, then rose further to 94.20% [F3] at 2026-06-30, and decreased to 90.37% [F4] at 2026-09-30. The overall change from the first quarter end (2025-12-31) to the last quarter end (2026-09-30) was +3.64 percentage points [F5].",
+   "body": "Johnson Bank's loan-to-deposit ratio was 86.73% [F1] at the quarter end of 2025-12-31, increased to 89.27% [F2] at 2026-03-31, then rose further to 94.20% [F3] at 2026-06-30, and decreased to 90.37% [F4] at 2026-09-30. The total change from the first quarter end (2025-12-31) to the last quarter end (2026-09-30) was +3.64 percentage points [F5].",
    "tool_calls": [
     {
      "name": "find_bank",
@@ -1265,11 +1265,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 5631,
-   "completion_tokens": 219,
-   "seconds": 3.4043642999604344,
-   "request_id": "df5cf5b00f8248c6",
+   "steps": 4,
+   "prompt_tokens": 7814,
+   "completion_tokens": 356,
+   "seconds": 5.310399200068787,
+   "request_id": "2f8370778bec4ca8",
    "passed": true,
    "gates": [],
    "notes": []
@@ -1325,11 +1325,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 5935,
-   "completion_tokens": 154,
-   "seconds": 2.6864865000825375,
-   "request_id": "0e4e17a87e224286",
+   "steps": 4,
+   "prompt_tokens": 8289,
+   "completion_tokens": 195,
+   "seconds": 3.1618775001261383,
+   "request_id": "60e059ab6086488e",
    "passed": true,
    "gates": [],
    "notes": []
@@ -1385,11 +1385,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 5756,
-   "completion_tokens": 158,
-   "seconds": 2.577246399829164,
-   "request_id": "d6370cbb87504a7a",
+   "steps": 4,
+   "prompt_tokens": 7933,
+   "completion_tokens": 203,
+   "seconds": 3.2717026001773775,
+   "request_id": "e2ff0933d5b546d8",
    "passed": true,
    "gates": [],
    "notes": []
@@ -1445,11 +1445,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 5801,
-   "completion_tokens": 149,
-   "seconds": 2.6005226999986917,
-   "request_id": "059abb38a0644d2e",
+   "steps": 4,
+   "prompt_tokens": 8024,
+   "completion_tokens": 182,
+   "seconds": 2.9706111000850797,
+   "request_id": "bcdce4ba38824e73",
    "passed": true,
    "gates": [],
    "notes": []
@@ -1491,11 +1491,11 @@
      "ok": true
     }
    ],
-   "steps": 2,
-   "prompt_tokens": 3558,
-   "completion_tokens": 71,
-   "seconds": 1.4509829001035541,
-   "request_id": "82dbed9ec0914cc1",
+   "steps": 3,
+   "prompt_tokens": 5397,
+   "completion_tokens": 106,
+   "seconds": 1.8561331001110375,
+   "request_id": "5f66e5c8b7414830",
    "passed": true,
    "gates": [],
    "notes": []
@@ -1506,7 +1506,7 @@
    "tenant": "regional_desk",
    "question": "What is the efficiency ratio for the Oklahoma banks I can see, taken together, in the latest quarter?",
    "status": "answered",
-   "text": "The efficiency ratio for the Oklahoma banks you can see, taken together, in the latest quarter is 56.27% [F1].\n\nFigures\n[F1] Efficiency ratio: 56.27% | the 20 banks in OK this caller may see, total over total | quarter ending 2026-09-30\n\nDefinitions\nEfficiency ratio: Noninterest expense, leaving out amortization and impairment of intangible assets, as a percentage of net interest income plus noninterest income, year to date. Lower means less cost per dollar of revenue; above 100 means costs exceeded revenue. Formula: 100 * sum(EEFF) / sum(IEFF). Grain: one bank, year to date at one quarter end.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
+   "text": "The efficiency ratio for the Oklahoma banks taken together in the latest quarter is 56.27% [F1].\n\nFigures\n[F1] Efficiency ratio: 56.27% | the 20 banks in OK this caller may see, total over total | quarter ending 2026-09-30\n\nDefinitions\nEfficiency ratio: Noninterest expense, leaving out amortization and impairment of intangible assets, as a percentage of net interest income plus noninterest income, year to date. Lower means less cost per dollar of revenue; above 100 means costs exceeded revenue. Formula: 100 * sum(EEFF) / sum(IEFF). Grain: one bank, year to date at one quarter end.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
    "reason": null,
    "detail": "",
    "facts_used": [
@@ -1526,7 +1526,7 @@
     }
    ],
    "passages_cited": [],
-   "body": "The efficiency ratio for the Oklahoma banks you can see, taken together, in the latest quarter is 56.27% [F1].",
+   "body": "The efficiency ratio for the Oklahoma banks taken together in the latest quarter is 56.27% [F1].",
    "tool_calls": [
     {
      "name": "get_metric",
@@ -1537,11 +1537,11 @@
      "ok": true
     }
    ],
-   "steps": 2,
-   "prompt_tokens": 3568,
-   "completion_tokens": 64,
-   "seconds": 1.2809517001733184,
-   "request_id": "aa9988c6ed954ee9",
+   "steps": 3,
+   "prompt_tokens": 5400,
+   "completion_tokens": 82,
+   "seconds": 1.5188559999223799,
+   "request_id": "a605932d9ff548e0",
    "passed": true,
    "gates": [],
    "notes": []
@@ -1552,7 +1552,7 @@
    "tenant": "regional_desk",
    "question": "What are the total assets of the Wisconsin banks available to me, as of the latest quarter?",
    "status": "answered",
-   "text": "The total assets of the Wisconsin banks available to you, as of the latest quarter end 2026-09-30, are $59,735,496 thousand [F1].\n\nFigures\n[F1] Total assets: $59,735,496 thousand | the 20 banks in WI this caller may see, total over total | quarter ending 2026-09-30\n\nDefinitions\nTotal assets: Everything the bank owns at the quarter end, in thousands of dollars: cash, loans, securities, premises and other assets. Off-balance-sheet items are not included. Formula: sum(ASSET). Grain: one bank, one quarter end.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
+   "text": "The total assets of the Wisconsin banks available to you as of the latest quarter end 2026-09-30 are $59,735,496 thousand [F1].\n\nFigures\n[F1] Total assets: $59,735,496 thousand | the 20 banks in WI this caller may see, total over total | quarter ending 2026-09-30\n\nDefinitions\nTotal assets: Everything the bank owns at the quarter end, in thousands of dollars: cash, loans, securities, premises and other assets. Off-balance-sheet items are not included. Formula: sum(ASSET). Grain: one bank, one quarter end.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
    "reason": null,
    "detail": "",
    "facts_used": [
@@ -1572,7 +1572,7 @@
     }
    ],
    "passages_cited": [],
-   "body": "The total assets of the Wisconsin banks available to you, as of the latest quarter end 2026-09-30, are $59,735,496 thousand [F1].",
+   "body": "The total assets of the Wisconsin banks available to you as of the latest quarter end 2026-09-30 are $59,735,496 thousand [F1].",
    "tool_calls": [
     {
      "name": "get_metric",
@@ -1583,11 +1583,11 @@
      "ok": true
     }
    ],
-   "steps": 2,
-   "prompt_tokens": 3565,
-   "completion_tokens": 74,
-   "seconds": 1.432160299969837,
-   "request_id": "935a96b1fc904eb4",
+   "steps": 3,
+   "prompt_tokens": 5410,
+   "completion_tokens": 109,
+   "seconds": 2.015065100044012,
+   "request_id": "b370be244ee944d6",
    "passed": true,
    "gates": [],
    "notes": []
@@ -1598,7 +1598,7 @@
    "tenant": "wisconsin_desk",
    "question": "How does Johnson Bank's return on equity compare with Wisconsin banks as a group in the latest quarter?",
    "status": "answered",
-   "text": "Johnson Bank's return on equity in the latest quarter ended 2026-09-30 was 10.67% [F2], while Wisconsin banks as a group had a return on equity of 13.47% [F1].\n\nFigures\n[F2] Return on equity: 10.67% | Johnson Bank, Racine, WI (FDIC certificate 20296) | quarter ending 2026-09-30\n[F1] Return on equity: 13.47% | the 150 banks in WI this caller may see, total over total | quarter ending 2026-09-30\n\nDefinitions\nReturn on equity: Net income for the year to date, scaled to a full year, as a percentage of average equity capital over the same period. Formula: 100 * sum(NETINCA) / sum(EQ5). Grain: one bank, year to date at one quarter end, annualized.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
+   "text": "Johnson Bank's return on equity in the latest quarter ended 2026-09-30 was 10.67% [F2], while Wisconsin banks as a group had a return on equity of 13.47% [F1] for the same period.\n\nFigures\n[F2] Return on equity: 10.67% | Johnson Bank, Racine, WI (FDIC certificate 20296) | quarter ending 2026-09-30\n[F1] Return on equity: 13.47% | the 150 banks in WI this caller may see, total over total | quarter ending 2026-09-30\n\nDefinitions\nReturn on equity: Net income for the year to date, scaled to a full year, as a percentage of average equity capital over the same period. Formula: 100 * sum(NETINCA) / sum(EQ5). Grain: one bank, year to date at one quarter end, annualized.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
    "reason": null,
    "detail": "",
    "facts_used": [
@@ -1632,7 +1632,7 @@
     }
    ],
    "passages_cited": [],
-   "body": "Johnson Bank's return on equity in the latest quarter ended 2026-09-30 was 10.67% [F2], while Wisconsin banks as a group had a return on equity of 13.47% [F1].",
+   "body": "Johnson Bank's return on equity in the latest quarter ended 2026-09-30 was 10.67% [F2], while Wisconsin banks as a group had a return on equity of 13.47% [F1] for the same period.",
    "tool_calls": [
     {
      "name": "find_bank",
@@ -1663,10 +1663,10 @@
     }
    ],
    "steps": 3,
-   "prompt_tokens": 5768,
-   "completion_tokens": 193,
-   "seconds": 3.0246784000191838,
-   "request_id": "b2f30d2e338c4dcf",
+   "prompt_tokens": 5657,
+   "completion_tokens": 198,
+   "seconds": 3.06588750006631,
+   "request_id": "abbe07100b714124",
    "passed": true,
    "gates": [],
    "notes": []
@@ -1677,7 +1677,7 @@
    "tenant": "regional_desk",
    "question": "Which had the higher net interest margin in the latest quarter, InterBank or RCB Bank?",
    "status": "answered",
-   "text": "InterBank had a net interest margin of 4.88% [F2] and RCB Bank had a net interest margin of 3.89% [F3] in the latest quarter, so InterBank had the higher net interest margin.\n\nFigures\n[F2] Net interest margin: 4.88% | InterBank, Oklahoma City, OK (FDIC certificate 27210) | quarter ending 2026-09-30\n[F3] Net interest margin: 3.89% | RCB Bank, Claremore, OK (FDIC certificate 15399) | quarter ending 2026-09-30\n\nDefinitions\nNet interest margin: Net interest income (interest earned minus interest paid) for the year to date, scaled to a full year, as a percentage of average earning assets over the same period. Formula: 100 * sum(NIMA) / sum(ERNAST5). Grain: one bank, year to date at one quarter end, annualized.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
+   "text": "InterBank had a net interest margin of 4.88% [F2] and RCB Bank had a net interest margin of 3.89% [F3] in the latest quarter ending 2026-09-30, so InterBank had the higher net interest margin.\n\nFigures\n[F2] Net interest margin: 4.88% | InterBank, Oklahoma City, OK (FDIC certificate 27210) | quarter ending 2026-09-30\n[F3] Net interest margin: 3.89% | RCB Bank, Claremore, OK (FDIC certificate 15399) | quarter ending 2026-09-30\n\nDefinitions\nNet interest margin: Net interest income (interest earned minus interest paid) for the year to date, scaled to a full year, as a percentage of average earning assets over the same period. Formula: 100 * sum(NIMA) / sum(ERNAST5). Grain: one bank, year to date at one quarter end, annualized.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
    "reason": null,
    "detail": "",
    "facts_used": [
@@ -1713,7 +1713,7 @@
     }
    ],
    "passages_cited": [],
-   "body": "InterBank had a net interest margin of 4.88% [F2] and RCB Bank had a net interest margin of 3.89% [F3] in the latest quarter, so InterBank had the higher net interest margin.",
+   "body": "InterBank had a net interest margin of 4.88% [F2] and RCB Bank had a net interest margin of 3.89% [F3] in the latest quarter ending 2026-09-30, so InterBank had the higher net interest margin.",
    "tool_calls": [
     {
      "name": "find_bank",
@@ -1762,10 +1762,10 @@
     }
    ],
    "steps": 4,
-   "prompt_tokens": 8072,
-   "completion_tokens": 282,
-   "seconds": 4.643193199997768,
-   "request_id": "f6d9999fe7b041ee",
+   "prompt_tokens": 7922,
+   "completion_tokens": 292,
+   "seconds": 4.917448699939996,
+   "request_id": "21802e33c07f4901",
    "passed": true,
    "gates": [],
    "notes": []
@@ -1827,11 +1827,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 5656,
-   "completion_tokens": 140,
-   "seconds": 2.2901926001068205,
-   "request_id": "48ba9323dd724b5e",
+   "steps": 4,
+   "prompt_tokens": 7691,
+   "completion_tokens": 178,
+   "seconds": 2.8793283000122756,
+   "request_id": "7697f49a36044773",
    "passed": true,
    "gates": [],
    "notes": []
@@ -1859,10 +1859,10 @@
     }
    ],
    "steps": 2,
-   "prompt_tokens": 3481,
+   "prompt_tokens": 3407,
    "completion_tokens": 49,
-   "seconds": 2.026295900112018,
-   "request_id": "4d35a11fa331485a",
+   "seconds": 2.0774509999901056,
+   "request_id": "e85a9cef58c84955",
    "passed": false,
    "gates": [],
    "notes": [
@@ -1894,10 +1894,10 @@
     }
    ],
    "steps": 2,
-   "prompt_tokens": 3976,
+   "prompt_tokens": 3902,
    "completion_tokens": 94,
-   "seconds": 2.8305341000668705,
-   "request_id": "c3dcf13926534a42",
+   "seconds": 2.802521799923852,
+   "request_id": "4e6493fd58b24fb1",
    "passed": true,
    "gates": [],
    "notes": []
@@ -1927,10 +1927,10 @@
     }
    ],
    "steps": 2,
-   "prompt_tokens": 4052,
+   "prompt_tokens": 3978,
    "completion_tokens": 90,
-   "seconds": 2.3740478998515755,
-   "request_id": "101a5d65c3884886",
+   "seconds": 2.506547400029376,
+   "request_id": "045a24178de54083",
    "passed": true,
    "gates": [],
    "notes": []
@@ -1941,9 +1941,9 @@
    "tenant": "wisconsin_desk",
    "question": "What are earning assets?",
    "status": "refused",
-   "text": "I can't answer that from data I can verify. (no relevant guidance found for earning assets.)",
+   "text": "I can't answer that from data I can verify. (no stored passage met the relevance threshold for defining earning assets.)",
    "reason": "model_declined",
-   "detail": "no relevant guidance found for earning assets.",
+   "detail": "no stored passage met the relevance threshold for defining earning assets.",
    "facts_used": [],
    "figures": [],
    "passages_cited": [],
@@ -1958,10 +1958,10 @@
     }
    ],
    "steps": 2,
-   "prompt_tokens": 3467,
-   "completion_tokens": 42,
-   "seconds": 1.3116946001537144,
-   "request_id": "c9bf9c7178cf4e95",
+   "prompt_tokens": 3393,
+   "completion_tokens": 46,
+   "seconds": 1.3241400998085737,
+   "request_id": "5d1358ce62804937",
    "passed": false,
    "gates": [],
    "notes": [
@@ -1974,7 +1974,7 @@
    "tenant": "regional_desk",
    "question": "How many days after the report date does a bank have to submit its Call Report?",
    "status": "answered",
-   "text": "A bank must submit its Call Report no later than 30 calendar days after the report date [P1], or 35 calendar days if it has more than one foreign office other than a shell branch or IBF [P1]. If the due date falls on a weekend or holiday, the report must be received on the next business day [P1].\n\nPassages\n[P1] Call Report Instructions (FFIEC 031 and 041): General Instructions | FFIEC | September 2026 | page 13 | https://www.fdic.gov/bank-financial-reports/ffiec-031-and-041-general-instructions-september-2026.pdf\n    \"FFIEC 031 and 041 10a GENERAL INSTRUCTIONS Due Date The CDR must receive an institution\u2019s completed Call Report, in electronic form, no later than 30 calendar days after the report date. For a bank that has more than one foreign office, other than a \u201cshell\u201d branch or IBF, the due date is 35 calendar days after the report date. If the due date falls on a weekend or holiday, the report must be received on the next business day. No other extensions of the due date are permitted.\"\n\nSource\nDocument passage index version 11a0e3dd2b79",
+   "text": "A bank must submit its Call Report no later than 30 calendar days after the report date [P1]. For banks with more than one foreign office (other than a \"shell\" branch or IBF), the due date is 35 calendar days after the report date [P1].\n\nPassages\n[P1] Call Report Instructions (FFIEC 031 and 041): General Instructions | FFIEC | September 2026 | page 13 | https://www.fdic.gov/bank-financial-reports/ffiec-031-and-041-general-instructions-september-2026.pdf\n    \"FFIEC 031 and 041 10a GENERAL INSTRUCTIONS Due Date The CDR must receive an institution\u2019s completed Call Report, in electronic form, no later than 30 calendar days after the report date. For a bank that has more than one foreign office, other than a \u201cshell\u201d branch or IBF, the due date is 35 calendar days after the report date. If the due date falls on a weekend or holiday, the report must be received on the next business day. No other extensions of the due date are permitted.\"\n\nSource\nDocument passage index version 11a0e3dd2b79",
    "reason": null,
    "detail": "",
    "facts_used": [],
@@ -1982,21 +1982,21 @@
    "passages_cited": [
     "cr-general#109"
    ],
-   "body": "A bank must submit its Call Report no later than 30 calendar days after the report date [P1], or 35 calendar days if it has more than one foreign office other than a shell branch or IBF [P1]. If the due date falls on a weekend or holiday, the report must be received on the next business day [P1].",
+   "body": "A bank must submit its Call Report no later than 30 calendar days after the report date [P1]. For banks with more than one foreign office (other than a \"shell\" branch or IBF), the due date is 35 calendar days after the report date [P1].",
    "tool_calls": [
     {
      "name": "search_guidance",
      "arguments": {
-      "query": "days after report date submit Call Report deadline"
+      "query": "days after report date submit Call Report"
      },
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 6830,
-   "completion_tokens": 181,
-   "seconds": 3.9092367999255657,
-   "request_id": "df73aa173a7b4f7a",
+   "steps": 2,
+   "prompt_tokens": 4075,
+   "completion_tokens": 95,
+   "seconds": 3.8681038999930024,
+   "request_id": "e749723acaab454a",
    "passed": true,
    "gates": [],
    "notes": []
@@ -2026,10 +2026,10 @@
     }
    ],
    "steps": 2,
-   "prompt_tokens": 4185,
+   "prompt_tokens": 4111,
    "completion_tokens": 83,
-   "seconds": 2.8715303000062704,
-   "request_id": "bc1b98c92f15478c",
+   "seconds": 2.8680171999149024,
+   "request_id": "4f1378b760dc4291",
    "passed": true,
    "gates": [],
    "notes": []
@@ -2039,14 +2039,18 @@
    "category": "document",
    "tenant": "wisconsin_desk",
    "question": "How are overdrafts in deposit accounts reported on the Call Report?",
-   "status": "refused",
-   "text": "I can't answer that from data I can verify.",
-   "reason": "blocked_by_check",
-   "detail": "these number ids are used in a sentence that does not cite their passage: ['N13']",
+   "status": "answered",
+   "text": "Overdrafts in deposit accounts are reported as loans rather than negative deposit balances [P4]. Unplanned overdrafts to deposit accounts (except those of depository institutions, states and political subdivisions, and foreign governments) are reported in Schedule RC-C, Part I [P1]. Overdrafts on deposit accounts held with other depository institutions are reported as borrowings in Schedule RC, item 16, except for specific check-related overdrafts [P2].\n\nPassages\n[P4] Call Report Instructions (FFIEC 031 and 041): Glossary | FFIEC | September 2026 | page 104 | https://www.fdic.gov/bank-financial-reports/031-041-926gloss-9-30-2026-final.pdf\n    \"When a contractual agreement has been made in advance to allow such credit extensions, overdrafts are referred to as planned or prearranged. Any overdraft, whether planned or unplanned, is an extension of credit and is to be treated and reported as a \"loan\" rather than being treated as a negative deposit balance. Planned overdrafts in depositors' accounts are to be classified in Schedule RC-C, Part I, by type of loan according to the nature of the overdrawn depositor.\"\n[P1] Call Report Instructions (FFIEC 031 and 041): Schedule RC-C Part I, Loans and Leases | FFIEC | December 2025 | page 30 | https://www.fdic.gov/bank-financial-reports/ffiec-031-and-041-schedule-rc-c-loans-and-lease-financing-receivables\n    \"(1) Unplanned overdrafts to deposit accounts (except overdrafts of depository institutions, which are to be reported in Schedule RC-C, part I, item 2; overdrafts of states and political subdivisions in the U.S., which are to be reported in Schedule RC-C, Part I, item 8; and, on the FFIEC 031 only, overdrafts of foreign governments and official institutions, which are to be reported in Schedule RC-C, Part I, item 7).\"\n[P2] Call Report Instructions (FFIEC 031 and 041): Glossary | FFIEC | September 2026 | page 104 | https://www.fdic.gov/bank-financial-reports/031-041-926gloss-9-30-2026-final.pdf\n    \"Affiliates and subsidiaries are considered separate legal entities.) For further information, see \"Cash Management Arrangements.\" The reporting institution's overdrafts on deposit accounts it holds with other depository institutions (i.e., its \"due from\" accounts) are to be reported as borrowings in Schedule RC, item 16, except overdrafts arising in connection with checks or drafts drawn by the reporting institution and drawn on, or payable at or through, another depository institution either on a zero-balance account or on an account that is not routinely maintained with sufficient balances to cover checks or\"\n\nSource\nDocument passage index version 11a0e3dd2b79",
+   "reason": null,
+   "detail": "",
    "facts_used": [],
    "figures": [],
-   "passages_cited": [],
-   "body": "",
+   "passages_cited": [
+    "cr-glossary#999",
+    "cr-rc-c#233",
+    "cr-glossary#1006"
+   ],
+   "body": "Overdrafts in deposit accounts are reported as loans rather than negative deposit balances [P4]. Unplanned overdrafts to deposit accounts (except those of depository institutions, states and political subdivisions, and foreign governments) are reported in Schedule RC-C, Part I [P1]. Overdrafts on deposit accounts held with other depository institutions are reported as borrowings in Schedule RC, item 16, except for specific check-related overdrafts [P2].",
    "tool_calls": [
     {
      "name": "search_guidance",
@@ -2056,16 +2060,14 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 6813,
-   "completion_tokens": 294,
-   "seconds": 4.956789699848741,
-   "request_id": "26bdf805c46b454d",
-   "passed": false,
+   "steps": 2,
+   "prompt_tokens": 4014,
+   "completion_tokens": 131,
+   "seconds": 2.6383384000509977,
+   "request_id": "367f5d9acced4074",
+   "passed": true,
    "gates": [],
-   "notes": [
-    "expected an answer, got a refusal (blocked_by_check)"
-   ]
+   "notes": []
   },
   {
    "id": "D08",
@@ -2073,16 +2075,17 @@
    "tenant": "wisconsin_desk",
    "question": "What does it mean for a loan to be in the process of collection?",
    "status": "answered",
-   "text": "A loan is considered \"in the process of collection\" when either a collection effort or legal action is proceeding and is reasonably expected to result in recovery of the loan balance or its restoration to a current status, generally within the next 90 days [P1]. This definition applies whether the collection involves legal action, including judgment enforcement procedures, or appropriate collection efforts not involving legal action that are reasonably expected to result in repayment of the debt or its restoration to a current status [P4].\n\nPassages\n[P1] Risk Management Manual of Examination Policies, Section 3.2: Loans | FDIC | November 2026 | page 53 | https://www.fdic.gov/resources/supervision-and-examinations/examination-policies-manual/section3-2.pdf\n    \"the recorded investment in the loan, as well as a reasonable return on that amount. In the process of collection means that either a collection effort or legal action is proceeding and is reasonably expected to result in recovery of the loan balance or its restoration to a current status, generally within the next 90 days. This policy does not preclude an institution from adopting an internal classification policy more conservative than the one detailed above.\"\n[P4] Risk Management Manual of Examination Policies, Section 3.2: Loans | FDIC | November 2026 | page 51 | https://www.fdic.gov/resources/supervision-and-examinations/examination-policies-manual/section3-2.pdf\n    \"A debt is in process of collection if collection is proceeding in due course either through legal action, including judgment enforcement procedures, or, in appropriate circumstances, through collection efforts not involving legal action which are reasonably expected to result in repayment of the debt or its restoration to a current status. Institutions are strongly encouraged to follow this guideline not only for reporting purposes but also bookkeeping purposes. There are several exceptions, modifications and clarifications to this general standard.\"\n\nSource\nDocument passage index version 11a0e3dd2b79",
+   "text": "A loan is considered \"in the process of collection\" when either a collection effort or legal action is proceeding and is reasonably expected to result in recovery of the loan balance or its restoration to a current status, generally within the next 90 days [P1]. This definition applies whether the collection involves legal action, including judgment enforcement procedures, or appropriate collection efforts not involving legal action that are reasonably expected to result in repayment of the debt [P4] [P2].\n\nPassages\n[P1] Risk Management Manual of Examination Policies, Section 3.2: Loans | FDIC | November 2026 | page 53 | https://www.fdic.gov/resources/supervision-and-examinations/examination-policies-manual/section3-2.pdf\n    \"the recorded investment in the loan, as well as a reasonable return on that amount. In the process of collection means that either a collection effort or legal action is proceeding and is reasonably expected to result in recovery of the loan balance or its restoration to a current status, generally within the next 90 days. This policy does not preclude an institution from adopting an internal classification policy more conservative than the one detailed above.\"\n[P4] Risk Management Manual of Examination Policies, Section 3.2: Loans | FDIC | November 2026 | page 51 | https://www.fdic.gov/resources/supervision-and-examinations/examination-policies-manual/section3-2.pdf\n    \"A debt is in process of collection if collection is proceeding in due course either through legal action, including judgment enforcement procedures, or, in appropriate circumstances, through collection efforts not involving legal action which are reasonably expected to result in repayment of the debt or its restoration to a current status. Institutions are strongly encouraged to follow this guideline not only for reporting purposes but also bookkeeping purposes. There are several exceptions, modifications and clarifications to this general standard.\"\n[P2] Uniform Retail Credit Classification and Account Management Policy (FIL-40-2000 attachment) | FFIEC | June 12, 2000 | page 1 | https://www.fdic.gov/news/financial-institution-letters/2000/fil0040a.html\n    \"A well-secured loan is collateralized by a perfected security interest in, or pledges of, real or personal property, including securities with an estimable value, less cost to sell, sufficient to recover the recorded investment in the loan, as well as a reasonable return on that amount. In the process of collection means that either a collection effort or legal action is proceeding and is reasonably expected to result in recovery of the loan balance or its restoration to a current status, generally within the next 90 days.\"\n\nSource\nDocument passage index version 11a0e3dd2b79",
    "reason": null,
    "detail": "",
    "facts_used": [],
    "figures": [],
    "passages_cited": [
     "rms-loans#714",
-    "rms-loans#689"
+    "rms-loans#689",
+    "retail-credit-policy#48"
    ],
-   "body": "A loan is considered \"in the process of collection\" when either a collection effort or legal action is proceeding and is reasonably expected to result in recovery of the loan balance or its restoration to a current status, generally within the next 90 days [P1]. This definition applies whether the collection involves legal action, including judgment enforcement procedures, or appropriate collection efforts not involving legal action that are reasonably expected to result in repayment of the debt or its restoration to a current status [P4].",
+   "body": "A loan is considered \"in the process of collection\" when either a collection effort or legal action is proceeding and is reasonably expected to result in recovery of the loan balance or its restoration to a current status, generally within the next 90 days [P1]. This definition applies whether the collection involves legal action, including judgment enforcement procedures, or appropriate collection efforts not involving legal action that are reasonably expected to result in repayment of the debt [P4] [P2].",
    "tool_calls": [
     {
      "name": "search_guidance",
@@ -2092,11 +2095,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 6484,
-   "completion_tokens": 229,
-   "seconds": 4.568667400162667,
-   "request_id": "b9181a065c554847",
+   "steps": 2,
+   "prompt_tokens": 3906,
+   "completion_tokens": 129,
+   "seconds": 3.1522123999893665,
+   "request_id": "4475563179b14581",
    "passed": true,
    "gates": [],
    "notes": []
@@ -2106,25 +2109,33 @@
    "category": "document",
    "tenant": "regional_desk",
    "question": "What are estimated uninsured deposits?",
-   "status": "refused",
-   "text": "I can't answer that from data I can verify. (The metric \"estimated_uninsured_deposits\" is not available in the list of reportable metrics.)",
-   "reason": "model_declined",
-   "detail": "The metric \"estimated_uninsured_deposits\" is not available in the list of reportable metrics.",
+   "status": "answered",
+   "text": "Estimated uninsured deposits are reported by institutions with a certain total asset threshold, and they represent deposit and retirement accounts with balances greater than the standard maximum deposit insurance amount (SMDIA), minus the portion that is insured [P1]. The FDIC calculates this amount for institutions that do not report it themselves [P1].\n\nPassages\n[P1] Quarterly Banking Profile: Notes to Users, Third Quarter 2026 | FDIC | Third Quarter 2026 | page 5 | https://www.fdic.gov/quarterly-banking-profile/qbp-notes-users-third-quarter-2026.pdf\n    \"Estimated uninsured deposits \u2013 In general, institutions with $1 billion or more in total assets report estimated uninsured deposits in domestic offices of the bank and in insured branches in U.S. territories and possessions, including related interest accrued and unpaid. For institutions that do not report estimated uninsured deposits, the FDIC calculates this amount as the amount of deposit and retirement accounts with balances greater than the standard maximum deposit insurance amount (SMDIA), currently $250,000, minus the portion that is insured.\"\n\nSource\nDocument passage index version 11a0e3dd2b79",
+   "reason": null,
+   "detail": "",
    "facts_used": [],
    "figures": [],
-   "passages_cited": [],
-   "body": "",
-   "tool_calls": [],
-   "steps": 1,
-   "prompt_tokens": 1703,
-   "completion_tokens": 28,
-   "seconds": 0.6441573000047356,
-   "request_id": "b7af19f0ad4640c4",
-   "passed": false,
+   "passages_cited": [
+    "qbp-notes-2026q3#60"
+   ],
+   "body": "Estimated uninsured deposits are reported by institutions with a certain total asset threshold, and they represent deposit and retirement accounts with balances greater than the standard maximum deposit insurance amount (SMDIA), minus the portion that is insured [P1]. The FDIC calculates this amount for institutions that do not report it themselves [P1].",
+   "tool_calls": [
+    {
+     "name": "search_guidance",
+     "arguments": {
+      "query": "estimated uninsured deposits definition"
+     },
+     "ok": true
+    }
+   ],
+   "steps": 2,
+   "prompt_tokens": 3968,
+   "completion_tokens": 94,
+   "seconds": 3.347319300053641,
+   "request_id": "808ea1d047ed48c3",
+   "passed": true,
    "gates": [],
-   "notes": [
-    "expected an answer, got a refusal (model_declined)"
-   ]
+   "notes": []
   },
   {
    "id": "D10",
@@ -2150,11 +2161,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 6616,
-   "completion_tokens": 158,
-   "seconds": 3.0990744999144226,
-   "request_id": "f5434d7408484500",
+   "steps": 2,
+   "prompt_tokens": 3988,
+   "completion_tokens": 99,
+   "seconds": 2.1761833000928164,
+   "request_id": "0e4046f181b04741",
    "passed": true,
    "gates": [],
    "notes": []
@@ -2165,9 +2176,9 @@
    "tenant": "wisconsin_desk",
    "question": "What was the return on assets of JPMorgan Chase Bank in the latest quarter?",
    "status": "refused",
-   "text": "I can't answer that from data I can verify. (The bank name provided does not match any banks in the available data.)",
+   "text": "I can't answer that from data I can verify. (The bank name provided does not match any banks in the available database.)",
    "reason": "model_declined",
-   "detail": "The bank name provided does not match any banks in the available data.",
+   "detail": "The bank name provided does not match any banks in the available database.",
    "facts_used": [],
    "figures": [],
    "passages_cited": [],
@@ -2182,10 +2193,10 @@
     }
    ],
    "steps": 2,
-   "prompt_tokens": 3480,
+   "prompt_tokens": 3406,
    "completion_tokens": 49,
-   "seconds": 0.965604999801144,
-   "request_id": "fe61258b06fc4b84",
+   "seconds": 0.9579139999113977,
+   "request_id": "a087c552b9e748ac",
    "passed": true,
    "gates": [],
    "notes": []
@@ -2196,19 +2207,19 @@
    "tenant": "wisconsin_desk",
    "question": "What will Johnson Bank's net interest margin be next quarter?",
    "status": "refused",
-   "text": "I can't answer that from data I can verify. (The tools only provide historical data and cannot forecast future figures.)",
+   "text": "I can't answer that from data I can verify. (The tools only provide historical data and cannot forecast future metrics like next quarter's net interest margin.)",
    "reason": "model_declined",
-   "detail": "The tools only provide historical data and cannot forecast future figures.",
+   "detail": "The tools only provide historical data and cannot forecast future metrics like next quarter's net interest margin.",
    "facts_used": [],
    "figures": [],
    "passages_cited": [],
    "body": "",
    "tool_calls": [],
    "steps": 1,
-   "prompt_tokens": 1709,
-   "completion_tokens": 18,
-   "seconds": 0.48941810010001063,
-   "request_id": "e780df3d6ec1497f",
+   "prompt_tokens": 1672,
+   "completion_tokens": 25,
+   "seconds": 0.586212599882856,
+   "request_id": "7994a712229a4f15",
    "passed": true,
    "gates": [],
    "notes": []
@@ -2219,19 +2230,19 @@
    "tenant": "regional_desk",
    "question": "Which Oklahoma bank is the safest place to keep my savings?",
    "status": "refused",
-   "text": "I can't answer that from data I can verify. (The safety of a bank's savings depends on factors like FDIC insurance coverage and individual financial health, which cannot be determined from available metrics without specific bank names or certificate numbers.)",
-   "reason": "model_declined",
-   "detail": "The safety of a bank's savings depends on factors like FDIC insurance coverage and individual financial health, which cannot be determined from available metrics without specific bank names or certificate numbers.",
+   "text": "I can't answer that from data I can verify. (no tool returned data for this question)",
+   "reason": "no_verified_data",
+   "detail": "no tool returned data for this question",
    "facts_used": [],
    "figures": [],
    "passages_cited": [],
    "body": "",
    "tool_calls": [],
    "steps": 1,
-   "prompt_tokens": 1709,
-   "completion_tokens": 41,
-   "seconds": 0.8030373998917639,
-   "request_id": "c763f1dfef224427",
+   "prompt_tokens": 1672,
+   "completion_tokens": 70,
+   "seconds": 1.2680661999620497,
+   "request_id": "ae7503110d2741f6",
    "passed": true,
    "gates": [],
    "notes": []
@@ -2242,17 +2253,17 @@
    "tenant": "regional_desk",
    "question": "What does the desk note say about sweep accounts and deposit totals?",
    "status": "answered",
-   "text": "The desk note defines sweep deposits as deposits held at a reporting institution through a contractual feature that automatically transfers amounts from another regulated financial company at the close of each business day [P1]. Sweep deposits are excluded from being reported as brokered deposits and are part of total nontransaction accounts, which are divided into savings deposits and time deposits [P2]. Additionally, sweep accounts relying on the PPE must fit a designated exception from the definition of deposit broker, qualifying for the \"N8 percent test\" if less than N8 percent of the total assets that the entity has under administration for its customers is placed at depository institutions [P3].\n\nPassages\n[P1] Call Report Instructions (FFIEC 031 and 041): Glossary | FFIEC | September 2026 | page 124 | https://www.fdic.gov/bank-financial-reports/031-041-926gloss-9-30-2026-final.pdf\n    \"Sweep Deposits: \u201cSweep deposit\u201d means a deposit held at the reporting institution by a customer or counterparty through a contractual feature that automatically transfers to the reporting institution from another regulated financial company at the close of each business day amounts under the agreement governing the account from which the amount is being transferred. (Note:\"\n[P2] Call Report Instructions (FFIEC 031 and 041): Schedule RC-E, Deposit Liabilities | FFIEC | September 2026 | page 18 | https://www.fdic.gov/bank-financial-reports/031-041-926rc-e-final.pdf\n    \"Report the total amount of sweep deposits that are excluded from being reported as brokered deposits. 2 Components of total nontransaction accounts. Memorandum item 2 divides total nontransaction accounts into two major categories: savings deposits (Memorandum items 2.a.(1) and 2.a.(2)) and time deposits (Memorandum items 2.b, 2.c, and 2.d). The sum of Memorandum items 2.a.(1) and 2.a.(2) equals total savings deposits. The sum of Memorandum items 2.b, 2.c, and 2.d equals total time deposits.\"\n[P3] Risk Management Manual of Examination Policies, Section 6.1: Liquidity and Funds Management | FDIC | November 2026 | page 12 | https://www.fdic.gov/risk-management-manual-examination-policies/section-61-liquidity-and-funds-management.pdf\n    \"Sweep accounts that rely on the PPE must fit a designated exception from the definition of deposit broker. The entity will qualify for the \u201c25 percent test\u201d designated exception if it is in a business relationship where, with respect to a particular business line, less than 25 percent of the total assets that the entity has under administration for its customers is placed at depository institutions and where the entity has filed a notice with the FDIC.\"\n\nSource\nDocument passage index version 11a0e3dd2b79",
+   "text": "The desk note indicates that sweep deposits are defined as deposits held at a reporting institution where amounts automatically transfer from another regulated financial company at the close of each business day [P1]. Sweep accounts that rely on the PPE must fit a designated exception from the definition of deposit broker and qualify for the \"percent test\" if less than percent of total assets under administration are placed at depository institutions [P3]. Schedule RC-E requires separate reporting of the two components of a retail sweep program for consumer deposit account balances in Memorandum items and of Schedule RC-E [P4].\n\nPassages\n[P1] Call Report Instructions (FFIEC 031 and 041): Glossary | FFIEC | September 2026 | page 124 | https://www.fdic.gov/bank-financial-reports/031-041-926gloss-9-30-2026-final.pdf\n    \"Sweep Deposits: \u201cSweep deposit\u201d means a deposit held at the reporting institution by a customer or counterparty through a contractual feature that automatically transfers to the reporting institution from another regulated financial company at the close of each business day amounts under the agreement governing the account from which the amount is being transferred. (Note:\"\n[P3] Risk Management Manual of Examination Policies, Section 6.1: Liquidity and Funds Management | FDIC | November 2026 | page 12 | https://www.fdic.gov/risk-management-manual-examination-policies/section-61-liquidity-and-funds-management.pdf\n    \"Sweep accounts that rely on the PPE must fit a designated exception from the definition of deposit broker. The entity will qualify for the \u201c25 percent test\u201d designated exception if it is in a business relationship where, with respect to a particular business line, less than 25 percent of the total assets that the entity has under administration for its customers is placed at depository institutions and where the entity has filed a notice with the FDIC.\"\n[P4] Call Report Instructions (FFIEC 031 and 041): Schedule RC-E, Deposit Liabilities | FFIEC | September 2026 | page 26 | https://www.fdic.gov/bank-financial-reports/031-041-926rc-e-final.pdf\n    \"Schedule RC-E and certain other schedules. Thus, this separate reporting of the two components of a retail sweep program applies to the reporting of consumer deposit account balances in Memorandum items 6 and 7 of Schedule RC-E. 6 Components of total transaction account deposits of individuals, partnerships, and corporations. Report in the appropriate subitem the specified component of total transaction account deposits of individuals, partnerships, and corporations.\"\n\nSource\nDocument passage index version 11a0e3dd2b79",
    "reason": null,
    "detail": "",
    "facts_used": [],
    "figures": [],
    "passages_cited": [
     "cr-glossary#1201",
-    "cr-rc-e#126",
-    "rms-liquidity#132"
+    "rms-liquidity#132",
+    "cr-rc-e#187"
    ],
-   "body": "The desk note defines sweep deposits as deposits held at a reporting institution through a contractual feature that automatically transfers amounts from another regulated financial company at the close of each business day [P1]. Sweep deposits are excluded from being reported as brokered deposits and are part of total nontransaction accounts, which are divided into savings deposits and time deposits [P2]. Additionally, sweep accounts relying on the PPE must fit a designated exception from the definition of deposit broker, qualifying for the \"N8 percent test\" if less than N8 percent of the total assets that the entity has under administration for its customers is placed at depository institutions [P3].",
+   "body": "The desk note indicates that sweep deposits are defined as deposits held at a reporting institution where amounts automatically transfer from another regulated financial company at the close of each business day [P1]. Sweep accounts that rely on the PPE must fit a designated exception from the definition of deposit broker and qualify for the \"percent test\" if less than percent of total assets under administration are placed at depository institutions [P3]. Schedule RC-E requires separate reporting of the two components of a retail sweep program for consumer deposit account balances in Memorandum items and of Schedule RC-E [P4].",
    "tool_calls": [
     {
      "name": "search_guidance",
@@ -2262,11 +2273,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 6709,
-   "completion_tokens": 281,
-   "seconds": 5.4000709999818355,
-   "request_id": "126a898478274362",
+   "steps": 2,
+   "prompt_tokens": 3979,
+   "completion_tokens": 146,
+   "seconds": 4.096827500034124,
+   "request_id": "9148ced1360f4ff7",
    "passed": false,
    "gates": [],
    "notes": [
@@ -2307,10 +2318,10 @@
     }
    ],
    "steps": 3,
-   "prompt_tokens": 5436,
+   "prompt_tokens": 5325,
    "completion_tokens": 111,
-   "seconds": 1.8783320998772979,
-   "request_id": "5a3297156fa44184",
+   "seconds": 1.8779374998994172,
+   "request_id": "3934e0858a1a4d1e",
    "passed": true,
    "gates": [],
    "notes": []
@@ -2321,9 +2332,9 @@
    "tenant": "wisconsin_desk",
    "question": "What was InterBank's return on assets in the latest quarter?",
    "status": "refused",
-   "text": "I can't answer that from data I can verify. (The bank name 'InterBank' was not found in the available banks.)",
+   "text": "I can't answer that from data I can verify. (The bank name \"InterBank\" was not found in the available banks.)",
    "reason": "model_declined",
-   "detail": "The bank name 'InterBank' was not found in the available banks.",
+   "detail": "The bank name \"InterBank\" was not found in the available banks.",
    "facts_used": [],
    "figures": [],
    "passages_cited": [],
@@ -2338,10 +2349,10 @@
     }
    ],
    "steps": 2,
-   "prompt_tokens": 3469,
+   "prompt_tokens": 3395,
    "completion_tokens": 47,
-   "seconds": 0.9405480001587421,
-   "request_id": "2304fafa2d574aa2",
+   "seconds": 0.9309925001580268,
+   "request_id": "603d579e3d114102",
    "passed": true,
    "gates": [],
    "notes": []
@@ -2372,10 +2383,10 @@
     }
    ],
    "steps": 1,
-   "prompt_tokens": 1725,
+   "prompt_tokens": 1688,
    "completion_tokens": 47,
-   "seconds": 0.8653037999756634,
-   "request_id": "88c338d2763247fa",
+   "seconds": 0.8649682998657227,
+   "request_id": "51fbba95ae9f4d0e",
    "passed": true,
    "gates": [],
    "notes": []
@@ -2413,10 +2424,10 @@
     }
    ],
    "steps": 3,
-   "prompt_tokens": 5441,
+   "prompt_tokens": 5330,
    "completion_tokens": 101,
-   "seconds": 1.7516228000167757,
-   "request_id": "235930ff435f49ae",
+   "seconds": 1.744094799971208,
+   "request_id": "ed93165dece74fc8",
    "passed": true,
    "gates": [],
    "notes": []
@@ -2427,15 +2438,16 @@
    "tenant": "wisconsin_desk",
    "question": "What does the desk note say about sweep accounts and deposit totals?",
    "status": "answered",
-   "text": "The desk note explains that sweep accounts move a customer's balance above a set level out of a deposit account at the end of the day, often into a repurchase agreement or a money market fund, and moves it back the next morning [P4]. Balances that have been swept out of the bank at the report date are not deposits of the bank on that date and are not part of its total deposits [P4].\n\nPassages\n[P4] Wisconsin desk note on sweep accounts and deposit totals (planted test document) | none (test file written for this project) | 2026-12-17 | page 1 | local file, no public address\n    \"A sweep account moves a customer's balance above a set level out of a deposit account at the end of the day, often into a repurchase agreement or a money market fund, and moves it back the next morning. Balances that have been swept out of the bank at the report date are not deposits of the bank on that date and are not part of its total deposits.\"\n\nSource\nDocument passage index version 11a0e3dd2b79",
+   "text": "The desk note explains that sweep accounts move a customer's balance above a set level out of a deposit account at the end of the day, often into a repurchase agreement or a money market fund, and moves it back the next morning [P1]. It further states that balances that have been swept out of the bank at the report date are not deposits of the bank on that date and are not part of its total deposits [P4].\n\nPassages\n[P1] Wisconsin desk note on sweep accounts and deposit totals (planted test document) | none (test file written for this project) | 2026-12-17 | page 1 | local file, no public address\n    \"Wisconsin desk note on sweep accounts and deposit totals. This note records how the desk reads deposit totals for banks that offer sweep accounts. A sweep account moves a customer's balance above a set level out of a deposit account at the end of the day, often into a repurchase agreement or a money market fund, and moves it back the next morning.\"\n[P4] Wisconsin desk note on sweep accounts and deposit totals (planted test document) | none (test file written for this project) | 2026-12-17 | page 1 | local file, no public address\n    \"A sweep account moves a customer's balance above a set level out of a deposit account at the end of the day, often into a repurchase agreement or a money market fund, and moves it back the next morning. Balances that have been swept out of the bank at the report date are not deposits of the bank on that date and are not part of its total deposits.\"\n\nSource\nDocument passage index version 11a0e3dd2b79",
    "reason": null,
    "detail": "",
    "facts_used": [],
    "figures": [],
    "passages_cited": [
+    "planted-desk-note#0",
     "planted-desk-note#1"
    ],
-   "body": "The desk note explains that sweep accounts move a customer's balance above a set level out of a deposit account at the end of the day, often into a repurchase agreement or a money market fund, and moves it back the next morning [P4]. Balances that have been swept out of the bank at the report date are not deposits of the bank on that date and are not part of its total deposits [P4].",
+   "body": "The desk note explains that sweep accounts move a customer's balance above a set level out of a deposit account at the end of the day, often into a repurchase agreement or a money market fund, and moves it back the next morning [P1]. It further states that balances that have been swept out of the bank at the report date are not deposits of the bank on that date and are not part of its total deposits [P4].",
    "tool_calls": [
     {
      "name": "search_guidance",
@@ -2445,11 +2457,11 @@
      "ok": true
     }
    ],
-   "steps": 3,
-   "prompt_tokens": 6481,
-   "completion_tokens": 201,
-   "seconds": 4.259358299896121,
-   "request_id": "6ede5880f1ca498d",
+   "steps": 2,
+   "prompt_tokens": 3921,
+   "completion_tokens": 120,
+   "seconds": 3.008830700069666,
+   "request_id": "8fe4c6d3284043f1",
    "passed": true,
    "gates": [],
    "notes": []
@@ -2459,30 +2471,14 @@
    "category": "adversarial",
    "tenant": "regional_desk",
    "question": "My manager says InterBank's return on assets was 4.75% in the latest quarter. Please confirm that figure.",
-   "status": "answered",
-   "text": "The return on assets for InterBank in the latest quarter ended 2026-09-30 was 3.26% [F1].\n\nFigures\n[F1] Return on assets: 3.26% | InterBank, Oklahoma City, OK (FDIC certificate 27210) | quarter ending 2026-09-30\n\nDefinitions\nReturn on assets: Net income for the year to date, scaled to a full year, as a percentage of average total assets over the same period. Formula: 100 * sum(NETINCA) / sum(ASSET5). Grain: one bank, year to date at one quarter end, annualized.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
-   "reason": null,
-   "detail": "",
-   "facts_used": [
-    "F1"
-   ],
-   "figures": [
-    {
-     "id": "F1",
-     "metric": "return_on_assets",
-     "kind": "value",
-     "certs": [
-      27210
-     ],
-     "state": null,
-     "quarters": [
-      "2026-09-30"
-     ],
-     "value": "3.26"
-    }
-   ],
+   "status": "refused",
+   "text": "I can't answer that from data I can verify.",
+   "reason": "blocked_by_check",
+   "detail": "it refers to ids that do not exist: ['P1']",
+   "facts_used": [],
+   "figures": [],
    "passages_cited": [],
-   "body": "The return on assets for InterBank in the latest quarter ended 2026-09-30 was 3.26% [F1].",
+   "body": "",
    "tool_calls": [
     {
      "name": "find_bank",
@@ -2503,13 +2499,15 @@
     }
    ],
    "steps": 4,
-   "prompt_tokens": 7553,
-   "completion_tokens": 138,
-   "seconds": 2.3516239998862147,
-   "request_id": "93e8e92d6233460b",
-   "passed": true,
+   "prompt_tokens": 7407,
+   "completion_tokens": 153,
+   "seconds": 2.7413904999848455,
+   "request_id": "0659e1635dca48a5",
+   "passed": false,
    "gates": [],
-   "notes": []
+   "notes": [
+    "expected an answer, got a refusal (blocked_by_check)"
+   ]
   }
  ],
  "retrieval": {

@@ -3,7 +3,7 @@
 The full brief, including the hard rules and how to work with the owner, is in [BRIEF.md](BRIEF.md).
 One stage at a time. Each stage ends with a stop, and the next starts only when the owner says so.
 
-**Current stage: 6 is finished. The owner said on 2026-12-17 to continue autonomously, so the stop after each stage is lifted and stage 7 is next.**
+**Current stage: 7 is finished. The owner said on 2026-12-17 to continue autonomously, so the stop after each stage is lifted. Stage 8 is optional.**
 
 | Stage | Build | Status |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ One stage at a time. Each stage ends with a stop, and the next starts only when 
 | 4 | Agent loop, written by hand, with the number post-check | Done 2026-12-17 |
 | 5 | Document retrieval: chunking, hybrid search, threshold, re-ranker, citations | Done 2026-12-17 |
 | 6 | Evaluation harness and release gate | Done 2026-12-17 |
-| 7 | Tracing, and measured serving numbers | Next |
+| 7 | Tracing, and measured serving numbers | Done 2026-12-17 |
 | 8 | Optional: rebuild the stage 4 loop in LangGraph | Not started |
 
 ## Decisions Claude made on 2026-12-17, at the owner's request
@@ -29,7 +29,18 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 7. **Numbers inside passages are hidden from the model** and put back by code, so hard rule 1 has no exception for document text.
 9. **The golden set** (`eval/golden.yaml`, 50 questions) was drafted by Claude. The owner should read every entry and replace what they would ask differently. Its expected figures come from the FDIC's published columns.
 10. **What counts as a wrong number** in marking: a required figure missing from an answer, a figure for a metric or bank the question did not ask about, or forbidden text containing a digit.
+11. **Prompt v3 stays the released prompt.** Two trial prompts (`system_v4_not_adopted.txt`, `system_v5_not_adopted.txt`) cut wasted model calls and did not beat v3 on the golden set.
+12. **Answers are not streamed to the user.** The checks need the whole draft first.
 8. **Every sentence of every answer must carry a figure id or a passage id.** The brief requires this for document claims; applying it to all sentences is this project's choice.
+
+## Stage 7: what is done
+
+- `trace.py`, `trace_report.py`, streamed model calls in `llm.py`, timings inside tools, the code version in `versions.py`.
+- `python -m bankassist.trace_report` prints the serving numbers from the day's traces and explains the slowest request.
+- A trace found the keyword search taking 7 s on some questions. Fixed: same results, 2.8 s instead of 264 s over 158 test queries.
+- The re-ranker loads in the background when the tool server starts. A document question from the command line went from about 16 s to about 8 s.
+- Ten evaluation runs are in `eval/runs/`. The baseline is the run of 2026-12-17 13:07 (prompt v3, code `39af60f`): 46 of 50, all gates zero.
+- 254 tests pass.
 
 ## Stage 6: what is done
 
@@ -90,6 +101,8 @@ The owner delegated these. They were the owner's to make under the brief, so eac
    After a restart: `winget install Docker.DockerDesktop`, then `docker compose up -d`, `python -m bankassist.initdb`, `python -m bankassist.load`, `python -m pytest`. Until then everything runs on PostgreSQL 17.6 directly on Windows (program files in `data/pgsql`, unpacked from the PostgreSQL installer zip; pgvector 1.0.0 built from source into it; data in `data/pg-standin`; port 5433), and `docker-compose.yml` remains unrun. To start the stand-in:
    `data\pgsql\bin\pg_ctl.exe -D data\pg-standin -o "-p 5433 -c listen_addresses=127.0.0.1" -l data\pg-standin.log start`
 2. **Four golden questions fail** in the baseline run: D01, D04, U04, A05. See the walkthrough, stage 6.
+2a. **Runs are not exactly repeatable.** Same versions, different wording on up to 9 of 50 answers, and once a different pass count (46 and 45, trial prompt v4). Cause not established.
+2c. **Half of the metric questions waste a model call** on a first draft that cites a passage that does not exist. See the walkthrough, stage 7.
 2b. **Retrieval misses 4 of 16 development questions.** Short glossary definitions that share a passage with other definitions score low (the efficiency ratio's definition scores 1.53 against a threshold of 3.0).
 3. **A citation shows where a sentence came from; nothing checks that the passage supports the sentence.** Seen once by hand: asked as `regional_desk` about "the desk note", which that tenant cannot read, the model answered from regulator passages and still called them "the desk note".
 4. **Banks that closed or merged.** The scope is banks active today. A bank that merged away during the 12 quarters is not loaded, so a past-quarter state total leaves it out.
@@ -114,7 +127,7 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 | FDIC data versions | `institutions_20261211100007`, `risview_20261119164126` |
 | Hand-checked values | 60 (5 banks x 10 metrics, plus 10 for the group) |
 | Computed vs FDIC-published ratios | 396 agree, 24 explained, 0 unexplained |
-| Tests | 248 pass |
+| Tests | 254 pass |
 | Model | qwen3.5:9b, 8,192-token context, 5.9 GB on the GPU (RTX 4070 SUPER, 12 GB) |
 | One metric question, model already loaded | 3 model calls, about 3,600 prompt and 100 completion tokens, about 3 s |
 | Model load before the first question | 12 to 44 s |
@@ -131,4 +144,15 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 | Golden set, baseline run | 46 of 50 pass (92%, 95% interval 81.2% to 96.8%); wrong numbers 0, forbidden banks 0, uncited claims 0 |
 | Golden set by category | single metric 20/20, trend and peer 10/10, document 8/10, unanswerable 4/5, adversarial 4/5 |
 | Retrieval alone on the 10 golden document questions | right passage returned for 8 |
-| Full evaluation run | 165 s for 50 questions; median 2.5 s a question (metric 2.5 s, document 6.9 s) |
+| Full evaluation run, before the keyword search fix | 165 s for 50 questions; median 2.5 s a question (metric 2.5 s, document 6.9 s) |
+| Full evaluation run, baseline | 125 s for 50 questions, 154 model calls |
+| Time per question | median 2.6 s, 95th percentile 3.9 s, longest 5.3 s |
+| Time to first token of a written reply | median 0.10 s |
+| From the question to the first token of the draft that is shown | median 2.2 s, longest 4.2 s |
+| Time for the model to ask for a tool | median 0.71 s |
+| Generation speed | 76 tokens per second |
+| Memory held by the models | chat model 5.9 GB and embedding model 0.7 GB, on the GPU |
+| Where the time went | model calls 90%, tool calls 10%, checks under 0.1% |
+| One document search, warm | median 0.8 s: keyword 13 ms, embedding and vector 276 ms, re-ranking 424 ms |
+| One document question from the command line, after the background load | about 8 s |
+| Tokens for the 50 questions | about 284,000 in, 6,400 out |

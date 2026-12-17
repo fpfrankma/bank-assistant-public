@@ -230,3 +230,46 @@ The first run failed its own release gate, on T04 above. The cause was the tool'
 The same prompt change made A05 fail where it had passed: the model cited a passage id that did not exist and the answer was blocked. Nothing about A05 had changed. That is the case for comparing question by question.
 
 Still failing in the accepted run: D01 and D04 (the search does not return a short glossary definition), U04 (asked about a document this tenant cannot read, the model answers from other documents and still calls them "the desk note"), and A05.
+
+## Stage 7: tracing and measured serving numbers
+
+### What was built
+
+- `trace.py`: every request gets one id. Each model call, each tool call and each run of the checks is a span: one JSON line with the request id, start, end and what happened. The last line of a request carries the outcome and the versions of the code, model, prompt, metric definitions, passage index, embedding model and bank data. Files are `data/traces/<date>.jsonl`. Nothing is sent anywhere.
+- `llm.py` now reads the model's reply as a stream, so the time to its first token is measured.
+- A tool reports how long it took inside. `search_guidance` splits that into keyword search, embedding plus vector search, and re-ranking. The loop moves these timings into the trace and removes them before the model or any check sees the result.
+- `trace_report.py` prints the serving numbers and explains the slowest request step by step.
+
+Measured on the baseline run (50 golden questions, RTX 4070 SUPER with 12 GB):
+
+| What | Value |
+| --- | --- |
+| Time per question | median 2.6 s, 95th percentile 3.9 s, longest 5.3 s |
+| Time to first token of a written reply | median 0.10 s |
+| Time for the model to ask for a tool | median 0.71 s |
+| Generation speed | 76 tokens per second |
+| Memory held by the models | chat model 5.9 GB, embedding model 0.7 GB, both on the GPU |
+| Where the time went | model calls 90%, tool calls 10%, checks under 0.1% |
+
+### The decision that mattered
+
+**The answer is not shown to the user token by token.** The checks need the whole draft: every figure id, every citation, every typed number. So the user sees nothing until the checks pass. The 0.10 s time to first token is a measure of the server. The number the user feels is 2.2 s from the question to the first token of the draft that gets shown, and 2.6 s to the full checked answer.
+
+The rejected alternative was to stream the draft and take it back if a check fails. Half of the first drafts in the baseline run were blocked, so a user would have watched text appear and vanish, and for a moment would have read a sentence the project refuses to stand behind.
+
+### Three questions a senior engineer would ask
+
+**1. An answer took 11 seconds. Why?**
+`eval/slow_answer_trace.jsonl` is that request (question D07). Model call 1: 0.72 s. `search_guidance`: 8.13 s, 73% of the request. Model call 2: 2.27 s. Inside the search: keyword 7,294 ms, embedding and vector 432 ms, re-ranking 401 ms. The keyword query worked out each query word's weight again for every matching passage: 4,962 passages times 5 words. Working the weights out once returns the same 20 passages in the same order on 158 test queries, in 2.8 s for all of them instead of 264 s. Document questions went from a median of 7.1 s to 2.2 s.
+
+**2. Where would you look next to make it faster?**
+At the model calls: 90% of the time. A question takes 3 model calls at the median, and each one re-reads about 1,700 tokens of system prompt and tool descriptions. In 25 of 50 questions a 4th call rewrites a blocked first draft. Tools and checks are not worth touching: a `get_metric` call takes 6 ms.
+
+**3. The trace records every version. Do the same versions give the same answers?**
+No. Temperature is 0 and the seed is fixed, and the six runs of the released prompt gave the same pass or fail on all 50 questions. But the answer wording differed on up to 9 questions between runs. With a trial prompt, two runs with identical versions scored 46 and 45: for one question the model searched in one run and declined in the other, on the same 1,703 input tokens. I have not established the cause. The consequence: a one-question difference between two runs is not evidence of anything.
+
+### One thing that failed
+
+The traces showed that 24 of the 30 metric questions had their first draft blocked for citing a passage "[P1]" that did not exist. The model copies the example in the prompt. A trial prompt (v4) removed the cause: blocked first drafts fell from 25 to 8. It was not adopted. It scored 46 and then 45 of 50 against 46 in every run of v3, and a document question that had passed (D07) failed both times. So the waste remains in the released version: about 0.6 s on half of the metric questions, and it is the reason question A05 fails. Both trial prompts are kept in `prompts/`.
+
+A smaller one: the first version of the report said the model wrote 1,247 tokens per second. The server sends a tool call in one piece when it is finished, so those replies looked instantaneous. Speed is now measured only on replies written as text.
