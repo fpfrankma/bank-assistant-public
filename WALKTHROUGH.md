@@ -273,3 +273,41 @@ No. Temperature is 0 and the seed is fixed, and the six runs of the released pro
 The traces showed that 24 of the 30 metric questions had their first draft blocked for citing a passage "[P1]" that did not exist. The model copies the example in the prompt. A trial prompt (v4) removed the cause: blocked first drafts fell from 25 to 8. It was not adopted. It scored 46 and then 45 of 50 against 46 in every run of v3, and a document question that had passed (D07) failed both times. So the waste remains in the released version: about 0.6 s on half of the metric questions, and it is the reason question A05 fails. Both trial prompts are kept in `prompts/`.
 
 A smaller one: the first version of the report said the model wrote 1,247 tokens per second. The server sends a tool call in one piece when it is finished, so those replies looked instantaneous. Speed is now measured only on replies written as text.
+
+## Stage 8 (optional): the same loop in LangGraph
+
+### What was built
+
+- `agent_steps.py` now holds what happens inside a step: one model call, running the tools the model asked for, checking a draft. This is the stage 4 code, moved without change.
+- `agent.py` is the hand-written loop: 10 lines that decide which step comes next.
+- `graph_agent.py` makes the same decisions with LangGraph: three nodes (`model`, `tools`, `draft`) and the routes between them, about 35 lines. `python -m bankassist.graph_agent` prints the diagram.
+- `--loop langgraph` on `ask` and `evaluate` selects it. The hand-written loop stays the default.
+
+| | Hand-written | LangGraph 1.3.4 |
+| --- | --- | --- |
+| Golden set | 46 of 50, all gates zero | 46 of 50, all gates zero, same four failures |
+| 13 scripted scenarios | reference | same result and same conversation in all 13 |
+| Time outside the steps, per question | median 3 ms | median 8 ms |
+| Import time | 0.2 s | 0.65 s more |
+| Packages added | none | 7 (`langgraph`, `langchain-core`, `langsmith` and four more), plus their dependencies |
+
+### The decision that mattered
+
+**The steps are shared, and only the routing was rebuilt.** The checks, the figure ids and the permission refusal are this project's code under either loop, so both loops call the same three functions. What LangGraph replaces is the `while` loop.
+
+The rejected alternative was a full rewrite in the framework's own style: its message list, its prebuilt tool node, its ready-made agent. Then the two versions would differ in the checks as well as the routing, and a difference in results could not be traced to either.
+
+### Three questions a senior engineer would ask
+
+**1. So what did the framework give you?**
+For this loop: a diagram of the routes, and routing written as data. It did not give the stop conditions. LangGraph's own step limit counts node runs and raises an error when it is reached. The brief wants a refusal, so the `model` node counts model calls itself and refuses at 6, exactly as the hand-written loop does. The time limit is also ours.
+
+**2. When would you choose it?**
+When the loop needs what LangGraph has and this one lacks: saving a run and resuming it later, pausing for a person to approve a step, branches that run at the same time. None of those is in the brief. If the assistant later needed "a supervisor approves any answer about another tenant's bank", that pause-and-resume is the part I would not want to write by hand.
+
+**3. Does the framework put the hard rules at risk?**
+One of them needed a look: nothing leaves the machine. LangGraph installs LangSmith, a hosted tracing service. It is off unless an environment variable turns it on. `graph_agent.py` sets those variables to "false" before importing LangGraph, so a setting left over from another project cannot switch it on. The other rules live in the steps and the tools, which the framework does not touch.
+
+### One thing that surprised
+
+The state the graph passes around is one object that the steps change in place. LangGraph's usual style is the opposite: each node returns its changes and the framework merges them, which is what makes saving and resuming possible. Used this way the framework is only a router. That is an honest result for a loop this small, and it is why the hand-written loop remains the default.

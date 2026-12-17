@@ -3,7 +3,7 @@
 The full brief, including the hard rules and how to work with the owner, is in [BRIEF.md](BRIEF.md).
 One stage at a time. Each stage ends with a stop, and the next starts only when the owner says so.
 
-**Current stage: 7 is finished. The owner said on 2026-12-17 to continue autonomously, so the stop after each stage is lifted. Stage 8 is optional.**
+**All eight stages are finished (2026-12-17).** The owner said on 2026-12-17 to continue autonomously, so the stop after each stage was lifted. What is left is the owner's: read the decisions below, rewrite the metric definitions and the golden set in their own words, and get Docker running.
 
 | Stage | Build | Status |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ One stage at a time. Each stage ends with a stop, and the next starts only when 
 | 5 | Document retrieval: chunking, hybrid search, threshold, re-ranker, citations | Done 2026-12-17 |
 | 6 | Evaluation harness and release gate | Done 2026-12-17 |
 | 7 | Tracing, and measured serving numbers | Done 2026-12-17 |
-| 8 | Optional: rebuild the stage 4 loop in LangGraph | Not started |
+| 8 | Optional: rebuild the stage 4 loop in LangGraph | Done 2026-12-17 |
 
 ## Decisions Claude made on 2026-12-17, at the owner's request
 
@@ -31,7 +31,15 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 10. **What counts as a wrong number** in marking: a required figure missing from an answer, a figure for a metric or bank the question did not ask about, or forbidden text containing a digit.
 11. **Prompt v3 stays the released prompt.** Two trial prompts (`system_v4_not_adopted.txt`, `system_v5_not_adopted.txt`) cut wasted model calls and did not beat v3 on the golden set.
 12. **Answers are not streamed to the user.** The checks need the whole draft first.
+13. **The hand-written loop stays the default.** The LangGraph loop gives the same results and is selected with `--loop langgraph`.
 8. **Every sentence of every answer must carry a figure id or a passage id.** The brief requires this for document claims; applying it to all sentences is this project's choice.
+
+## Stage 8: what is done
+
+- `agent_steps.py` (the steps, moved out of `agent.py` unchanged), `agent.py` (hand-written routing), `graph_agent.py` (LangGraph routing).
+- Both loops: 46 of 50 on the golden set with the same four failures, all gates zero. Thirteen scripted scenarios give identical results and conversations.
+- LangGraph is a development dependency only (`pip install -e ".[dev]"`).
+- 269 tests pass.
 
 ## Stage 7: what is done
 
@@ -39,7 +47,7 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 - `python -m bankassist.trace_report` prints the serving numbers from the day's traces and explains the slowest request.
 - A trace found the keyword search taking 7 s on some questions. Fixed: same results, 2.8 s instead of 264 s over 158 test queries.
 - The re-ranker loads in the background when the tool server starts. A document question from the command line went from about 16 s to about 8 s.
-- Ten evaluation runs are in `eval/runs/`. The baseline is the run of 2026-12-17 13:07 (prompt v3, code `39af60f`): 46 of 50, all gates zero.
+- The evaluation runs are in `eval/runs/`. The baseline is now the run of 2026-12-17 13:15 (prompt v3, hand-written loop, code `c2c527e`): 46 of 50, all gates zero.
 - 254 tests pass.
 
 ## Stage 6: what is done
@@ -127,7 +135,7 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 | FDIC data versions | `institutions_20261211100007`, `risview_20261119164126` |
 | Hand-checked values | 60 (5 banks x 10 metrics, plus 10 for the group) |
 | Computed vs FDIC-published ratios | 396 agree, 24 explained, 0 unexplained |
-| Tests | 254 pass |
+| Tests | 269 pass |
 | Model | qwen3.5:9b, 8,192-token context, 5.9 GB on the GPU (RTX 4070 SUPER, 12 GB) |
 | One metric question, model already loaded | 3 model calls, about 3,600 prompt and 100 completion tokens, about 3 s |
 | Model load before the first question | 12 to 44 s |
@@ -156,3 +164,5 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 | One document search, warm | median 0.8 s: keyword 13 ms, embedding and vector 276 ms, re-ranking 424 ms |
 | One document question from the command line, after the background load | about 8 s |
 | Tokens for the 50 questions | about 284,000 in, 6,400 out |
+| Golden set through the LangGraph loop | 46 of 50, same four failures, all gates zero |
+| Time outside the steps, per question | hand-written 3 ms, LangGraph 8 ms (medians) |
