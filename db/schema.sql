@@ -104,3 +104,19 @@ CREATE TABLE IF NOT EXISTS index_state (
     chunks            integer     NOT NULL,
     built_at          timestamptz NOT NULL
 );
+
+-- ---------------------------------------------------------------------------
+-- Who may see what, inside the database. Filled from tenants.yaml by initdb.py,
+-- which also creates one role per tenant and the row-level security policies.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS tenant_banks (
+    db_role text    NOT NULL,   -- e.g. bank_tenant_wisconsin_desk
+    cert    integer NOT NULL,
+    PRIMARY KEY (db_role, cert)
+);
+
+CREATE TABLE IF NOT EXISTS tenant_collections (
+    db_role    text NOT NULL,
+    collection text NOT NULL,
+    PRIMARY KEY (db_role, collection)
+);

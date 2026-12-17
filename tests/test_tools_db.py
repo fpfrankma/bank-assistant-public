@@ -144,3 +144,12 @@ def test_a_quarter_that_is_not_loaded_is_refused_with_the_loaded_range(reader) -
     box = Toolbox(load_caller("wisconsin_desk"), reader, load_metrics())
     result = box.call("get_metric", {"metric": "return_on_assets", "certs": [20296], "end_quarter": "2019-03-31"})
     assert result["error"] == "invalid_input" and "2023-12-31 to 2026-09-30" in result["message"]
+
+
+def test_every_query_of_one_tool_call_reads_one_read_only_snapshot(reader) -> None:
+    toolbox = Toolbox(load_caller("wisconsin_desk"), reader, load_metrics())
+    toolbox._handlers["list_metrics"] = lambda _: {
+        "isolation": reader.execute("SHOW transaction_isolation").fetchone()[0],
+        "read_only": reader.execute("SHOW transaction_read_only").fetchone()[0]}
+    result = toolbox.call("list_metrics", {})
+    assert (result["isolation"], result["read_only"]) == ("repeatable read", "on")

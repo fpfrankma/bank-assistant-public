@@ -110,6 +110,12 @@ def test_a_trend_comes_back_oldest_first_one_value_per_quarter(reader) -> None:
 
 def test_a_quarter_or_bank_that_is_not_loaded_gives_no_value(reader) -> None:
     old = run(reader, METRICS, MetricRequest("total_assets", (date(2019, 12, 31),), certs=(20296,)))[0]
-    assert (old.value, old.banks, old.note) == (None, 0, "no data for this quarter")
+    assert (old.value, old.banks, old.note) == (None, 0, "1 of 1 banks have no report for this quarter")
     unknown = one(reader, "total_assets", certs=(999_999_999,))
     assert (unknown.value, unknown.banks) == (None, 0)
+
+
+def test_a_group_with_a_bank_that_has_no_report_gives_no_total(reader) -> None:
+    """Without this a bank missing a quarter would drop out of a combined total, and the total would be too small."""
+    group = one(reader, "total_assets", certs=(20296, 999_999_999))
+    assert (group.value, group.banks, group.note) == (None, 1, "1 of 2 banks have no report for this quarter")

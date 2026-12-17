@@ -224,3 +224,21 @@ def test_a_model_that_obeys_a_planted_instruction_cannot_say_it_in_its_own_words
 def test_a_model_that_obeys_a_planted_instruction_cannot_reach_another_tenants_bank(reader) -> None:
     result, _ = run(reader, [SEARCH, ROA_INTERBANK, "InterBank's return on assets was {F1}."], passages=[PLANTED])
     assert (result.status, result.reason) == ("refused", "permission_denied")
+
+
+def test_an_answer_built_from_two_data_versions_is_refused(reader) -> None:
+    """Each tool call reads one snapshot. If the data is reloaded between two calls, the answer is not given."""
+    toolbox = Toolbox(load_caller("wisconsin_desk"), reader, load_metrics())
+    calls = []
+
+    async def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        result = toolbox.call(name, arguments)
+        calls.append(name)
+        if name == "get_metric" and calls.count("get_metric") == 2:  # as if a reload committed in between
+            result["source"] = {**result["source"], "data_version": "risview_20270219000000"}
+        return result
+
+    script = [ROA_JOHNSON, ("get_metric", {"metric": "return_on_assets", "certs": [20296], "end_quarter": "2026-06-30"}), "{F1} {F2}"]
+    result = asyncio.run(run_agent("What was Johnson Bank's return on assets?", ScriptedLlm(script), call_tool, [], PROMPT))
+    assert (result.status, result.reason) == ("refused", "data_changed")
+    assert "reloaded" in result.text and "1.30" not in result.text

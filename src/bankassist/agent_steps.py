@@ -145,6 +145,13 @@ def draft_step(run: Run, reply: LlmReply) -> None:
     if not book.any_data:
         run.refuse("no_verified_data", "no tool returned data for this question")
         return
+    # Each tool call reads one snapshot. Across tool calls, a reload in between could still mix two versions.
+    data = {r["source"]["data_version"] for r in book.results if "source" in r}
+    index = {r["index_version"] for r in book.results if "index_version" in r}
+    if len(data) > 1 or len(index) > 1:
+        run.refuse("data_changed", f"versions seen in one answer: {sorted(data | index)}",
+                   shown="The data was reloaded while this question was being answered. Ask again.")
+        return
 
     with run.tracer.span("checks") as span:
         reading = read_draft(draft, book)

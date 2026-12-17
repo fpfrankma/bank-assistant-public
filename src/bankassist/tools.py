@@ -57,7 +57,12 @@ class Toolbox:
             return _refusal("invalid_input", problem.message)
         began = time.monotonic()
         try:
-            result = {"ok": True, **self._handlers[name](arguments)}
+            # Every query of one tool call reads the same snapshot, so a reload that commits halfway
+            # through cannot mix two data versions in one result.
+            with self.conn.transaction():
+                if self.conn.autocommit:  # outside a test's own transaction, where it cannot be set
+                    self.conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+                result = {"ok": True, **self._handlers[name](arguments)}
             # For the trace only. The agent loop removes it before the model or any check sees the result.
             result["timing_ms"] = {"total": round((time.monotonic() - began) * 1000, 1)}
             if name == "search_guidance":

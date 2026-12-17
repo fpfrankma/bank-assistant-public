@@ -29,7 +29,7 @@ def dsns() -> tuple[str, str]:
     admin.execute(f"CREATE DATABASE {TEST_DB}")
     owner = conninfo.make_conninfo(config.OWNER_DSN, dbname=TEST_DB)
     reader = conninfo.make_conninfo(config.READER_DSN, dbname=TEST_DB)
-    initdb.init_db(owner, config.READER_PASSWORD)
+    initdb.init_db(owner, config.READER_PASSWORD, config.TENANT_PASSWORD)
     yield owner, reader
     admin.execute(f"DROP DATABASE IF EXISTS {TEST_DB} WITH (FORCE)")
     admin.close()

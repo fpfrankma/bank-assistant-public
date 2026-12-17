@@ -33,6 +33,18 @@ READER_DSN = os.environ.get(
     "BANK_READER_DSN", "postgresql://bank_reader:bank_reader@localhost:5433/bank"
 )
 READER_PASSWORD = os.environ.get("BANK_READER_PASSWORD", "bank_reader")
+# The tool server connects as its tenant's own role. The database itself then
+# returns only that tenant's banks and documents (row-level security, initdb.py).
+TENANT_PASSWORD = os.environ.get("BANK_TENANT_PASSWORD", "bank_tenant")
+
+
+def tenant_role(tenant: str) -> str:
+    return f"bank_tenant_{tenant}"
+
+
+def tenant_dsn(tenant: str) -> str:
+    from psycopg import conninfo
+    return conninfo.make_conninfo(READER_DSN, user=tenant_role(tenant), password=TENANT_PASSWORD)
 
 # --- Model ------------------------------------------------------------------
 # An OpenAI-compatible endpoint on this machine. Ollama today; vLLM later by

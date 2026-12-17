@@ -42,6 +42,9 @@ def _round(value: Decimal, places: str) -> Decimal:
 
 def figure(conn, metric: str, certs: list[int], quarter: str) -> Decimal | None:
     """The value of one metric for these banks at one quarter end, or None if it is not defined."""
+    present = conn.execute("SELECT count(*) FROM financials WHERE cert = ANY(%s) AND repdte = %s", (certs, quarter)).fetchone()[0]
+    if present < len(set(certs)):
+        return None  # a bank with no report for the quarter: no total
     if metric in AMOUNTS:
         total = conn.execute(
             f"SELECT sum({PUBLISHED[metric]}) FROM financials WHERE cert = ANY(%s) AND repdte = %s", (certs, quarter)

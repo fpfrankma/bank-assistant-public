@@ -49,7 +49,9 @@ def build_server(toolbox: Toolbox) -> Server:
 
 async def serve(tenant: str) -> None:
     caller = load_caller(tenant)  # stops here if the tenant is not defined
-    with psycopg.connect(config.READER_DSN, autocommit=True) as conn:
+    # The tenant's own role: the database returns only this tenant's banks and documents,
+    # under the checks in code. A fault in one still leaves the other.
+    with psycopg.connect(config.tenant_dsn(tenant), autocommit=True) as conn:
         reranker = Reranker()
         reranker.load_in_background()  # 6 to 9 s; done while the model is still deciding which tool to call
         retriever = Retriever(conn, Embedder(), reranker)
