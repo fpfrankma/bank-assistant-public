@@ -27,10 +27,10 @@ def test_only_the_chosen_figures_are_stated() -> None:
     assert "[F1]" not in final and "[F3]" not in final
 
 
-def test_a_cited_passage_is_printed_in_full_with_where_it_came_from() -> None:
+def test_a_chosen_passage_is_quoted_whole_with_where_it_came_from_below() -> None:
     final = answer("A loan is nonaccrual after {N1} days in default [P1].", SEARCH_RESULT)
+    assert final.splitlines()[0] == '"An asset is in nonaccrual status if principal or interest has been in default for 90 days or more." [P1]'
     assert "[P1] Test Guidance | FFIEC | March 2025 | page 3 | https://example.gov/g.pdf" in final
-    assert '    "An asset is in nonaccrual status if principal or interest has been in default for 90 days or more."' in final
     assert "Definitions" not in final
 
 

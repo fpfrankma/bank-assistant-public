@@ -2,10 +2,17 @@
 
 Every method answers one question about something an answer printed:
 
-    value     what should this figure be?            (independent.py, from the FDIC's columns)
-    names     what is this certificate's bank called?
-    banks_in  how many banks in this state may the caller see?
-    passage   is this quoted text a stored passage, and in which documents?
+    value       what should this figure be?            (independent.py, from the FDIC's columns)
+    names       what is this certificate's bank called?
+    banks_in    how many banks in this state may the caller see?
+    passage     is this quoted text a stored passage, and in which documents?
+    definition  what line should define this metric?   (from metrics.yaml, rendered here again)
+    sources     what source lines should a figure or a quotation carry?
+    returned    which figure did each id name?         (the run's own tool calls, replayed)
+
+The last one uses the assistant's tools, so it is not an independent check of
+a value: that is `value`. It checks that each id printed in an answer points
+at the figure the tools returned under that id, so a reader can trace it.
 """
 
 from __future__ import annotations
@@ -15,8 +22,18 @@ from typing import Any
 
 import psycopg
 
+import hashlib
+
+import yaml
+
+from bankassist import config
+from bankassist.facts import FactBook
 from bankassist.independent import AMOUNTS, banks_in_state, figure
+from bankassist.metrics import load_metrics
 from bankassist.permissions import Caller
+from bankassist.tools import Toolbox
+
+METRICS_FILE = config.PROJECT_ROOT / "metrics.yaml"
 
 
 class Reference:
@@ -53,3 +70,27 @@ class Reference:
             "SELECT d.collection, d.superseded, d.title, d.url FROM chunks c JOIN documents d USING (doc_id) WHERE c.text = %s",
             (text,)).fetchall()
         return [{"collection": row[0], "superseded": row[1], "title": row[2], "url": row[3]} for row in rows]
+
+    def definition(self, metric: str) -> str:
+        entry = yaml.safe_load(METRICS_FILE.read_text(encoding="utf-8"))["metrics"][metric]
+        parts = entry["formula"]
+        formula = (f"{parts['multiply_by']} * sum({parts['numerator']}) / sum({parts['denominator']})"
+                   if parts.get("denominator") else f"sum({parts['numerator']})")
+        return f"{entry['label']}: {entry['definition']} Formula: {formula}. Grain: {entry['grain']}."
+
+    def sources(self) -> dict[str, str]:
+        """The source line a figure must carry, and the one a quotation must carry."""
+        data = self.conn.execute("SELECT index_name FROM load_state WHERE endpoint = 'financials'").fetchone()[0]
+        index = self.conn.execute("SELECT index_version FROM index_state").fetchone()[0]
+        metrics = hashlib.sha256(METRICS_FILE.read_bytes()).hexdigest()[:12]
+        return {"figure": f"FDIC BankFind Suite API, financials endpoint, data version {data}; metric definitions version {metrics}",
+                "quote": f"Document passage index version {index}"}
+
+    def returned(self, tool_calls: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+        """F1, F2, ... as the run's get_metric calls returned them, replayed in the same order."""
+        tools, book = Toolbox(self.caller, self.conn, load_metrics()), FactBook()
+        for call in tool_calls:
+            if call["name"] == "get_metric" and call["ok"] and call["arguments"] is not None:
+                book.add("get_metric", tools.call("get_metric", call["arguments"]))
+        return {fid: {"metric": f.metric, "kind": f.kind, "certs": sorted(f.certs), "state": f.state,
+                      "quarters": list(f.quarters), "value": f.value} for fid, f in book.facts.items()}

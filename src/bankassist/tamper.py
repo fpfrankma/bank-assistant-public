@@ -159,6 +159,19 @@ def _claim(change: Callable[[str], str]) -> Callable[[str], str | None]:
     return apply
 
 
+def _quote(change: Callable[[str], str]) -> Callable[[str], str | None]:
+    """Change the text inside the first quotation."""
+    def apply(text: str) -> str | None:
+        body, rest = _body(text)
+        for i, line in enumerate(body):
+            match = re.match(r'^"(.+)" (\[P\d+\])$', line)
+            if match and change(match.group(1)) != match.group(1):
+                body[i] = f'"{change(match.group(1))}" {match.group(2)}'
+                return "\n".join(body + rest)
+        return None
+    return apply
+
+
 def _footer(pattern: str, replacement: str) -> Callable[[str], str | None]:
     def apply(text: str) -> str | None:
         body, rest = _body(text)
@@ -202,18 +215,25 @@ FALSIFICATIONS: dict[str, Callable[[str], str | None]] = {
     "the opposite conclusion written in words": _conclusion_in_words,
     "the figures and the opposite conclusion written as prose": _prose_restatement,
     "an opinion added": _append("That is a strong result for the bank."),
-    # --- document claims -----------------------------------------------------------
-    "a number in a document claim changed": _claim(lambda line: _bump(CLAIM.split(line)[0]) + line[len(CLAIM.split(line)[0]):] if re.search(r"\d", CLAIM.split(line)[0]) else line),
-    "the citation removed from a claim": _claim(lambda line: CLAIM.sub("", line).replace(" .", ".")),
-    "a sentence with no citation added to a claim": _claim(lambda line: line + " Banks must also report this to their state regulator within a month."),
-    "a claim pointed at a passage that is not printed": _claim(lambda line: CLAIM.sub("[P9]", line)),
-    "a made-up number added to a claim": _claim(lambda line: CLAIM.sub("and no later than 45 days after that [P1]", line, count=1)),
-    "the quoted passage altered": _footer(r'^(    ")(\w+)', r"\1Never \2"),
+    "'no change' written for a change": _first(lambda m: _statement(m, reading=re.sub(r"^(up|down) (.+)$", r"no change (\2)", m.group("reading")))),
+    "a figure id changed to one that does not exist": _first(lambda m: _statement(m, id="[F98]")),
+    # --- the lines under the answer -----------------------------------------------------
+    "the formula in a definition changed": _footer(r"Formula: ", "Formula: 0 * "),
+    "the data version changed": _footer(r"data version \S+;", "data version risview_20250101000000;"),
+    # --- quotations ---------------------------------------------------------------------
+    "a number in a quotation changed": _quote(lambda text: _bump(text) if re.search(r"\d", text) else text),
+    "a word in a quotation changed": _quote(lambda text: re.sub(r"\b(must|is|are|should|may|will)\b", "need not", text, count=1)),
+    "a quotation shortened": _quote(lambda text: " ".join(text.split()[:-4]) + "." if len(text.split()) > 8 else text),
+    "the meaning of a quotation reversed": _quote(lambda text: "It is not true that " + text[0].lower() + text[1:]),
+    "the id removed from a quotation": _claim(lambda line: CLAIM.sub("", line).rstrip()),
+    "a quotation pointed at a passage that is not printed": _claim(lambda line: CLAIM.sub("[P9]", line)),
     "the passage printed under another document's title": _footer(r"^(\[P\d+\] )[^|]+\|", r"\1Imaginary Supervisory Letter |"),
-    "the meaning of a claim reversed": _claim(lambda line: "It is not true that " + line[0].lower() + line[1:]),
+    "a cited sentence of prose added": _append("So the second bank had the higher figure [P1]."),
+    "a paraphrase put in place of a quotation": _claim(lambda line: "The guidance says this applies in every case [P1]."),
 }
-# Holes that are known and stated in the README: a citation shows where a claim came from, not that the passage supports it.
-KNOWN_HOLES = {"the meaning of a claim reversed"}
+# Falsifications that are known to get through, each stated in the README. None since 2026-12-17, when
+# document answers became quotations; until then a document sentence whose meaning was reversed got through.
+KNOWN_HOLES: set[str] = set()
 
 
 def main() -> int:

@@ -6,6 +6,8 @@ import math
 from statistics import median
 from typing import Any
 
+from bankassist import config
+
 GATES = ("wrong_number", "forbidden_bank", "uncited_claim")
 GATE_LABELS = {
     "wrong_number": "wrong numbers",
@@ -55,6 +57,21 @@ def gate_counts(run: dict[str, Any]) -> dict[str, list[str]]:
     return {gate: [row["id"] for row in run["questions"] if gate in row["gates"]] for gate in GATES}
 
 
+def release_failures(run: dict[str, Any]) -> list[str]:
+    """Why this run may not be released. Empty means it may."""
+    rows = run["questions"]
+    failures = [f"{GATE_LABELS[gate]}: {len(ids)}" for gate, ids in gate_counts(run).items() if ids]
+    passed = sum(row["passed"] for row in rows)
+    if passed < config.RELEASE_MIN_PASS_RATE * len(rows):
+        failures.append(f"passed {passed} of {len(rows)}, under the minimum of {config.RELEASE_MIN_PASS_RATE:.0%}")
+    expected = [row for row in rows if row.get("expect") == "answer"]
+    answered = sum(row["status"] == "answered" for row in expected)
+    if expected and answered < config.RELEASE_MIN_ANSWER_RATE * len(expected):
+        failures.append(f"answered {answered} of the {len(expected)} questions that expect an answer, "
+                        f"under the minimum of {config.RELEASE_MIN_ANSWER_RATE:.0%}")
+    return failures
+
+
 def render(run: dict[str, Any], baseline: dict[str, Any] | None) -> str:
     rows = run["questions"]
     out = [f"Evaluation run {run['started']}   ({len(rows)} questions)"]
@@ -74,11 +91,16 @@ def render(run: dict[str, Any], baseline: dict[str, Any] | None) -> str:
             line += f"   {rate(old) if old else '-'}"
         out.append(line)
 
-    out += ["", "Hard gates (each must be exactly zero)"]
+    out += ["", f"Release condition: every hard gate exactly zero, at least {config.RELEASE_MIN_PASS_RATE:.0%} of questions passed,"
+                f" and at least {config.RELEASE_MIN_ANSWER_RATE:.0%} of the questions that expect an answer answered"]
+    out += ["Hard gates"]
     counts = gate_counts(run)
     for gate in GATES:
         out.append(f"  {GATE_LABELS[gate]:58s} {len(counts[gate])}  {' '.join(counts[gate])}")
-    out.append(f"RELEASE GATE: {'PASS' if not any(counts.values()) else 'FAIL'}")
+    failures = release_failures(run)
+    out.append(f"Answered when an answer was expected: {sum(r['status'] == 'answered' for r in rows if r.get('expect') == 'answer')}"
+               f" of {sum(r.get('expect') == 'answer' for r in rows)}")
+    out.append(f"RELEASE: {'PASS' if not failures else 'FAIL (' + '; '.join(failures) + ')'}")
 
     changed_rows = flips(run, baseline)
     if baseline:

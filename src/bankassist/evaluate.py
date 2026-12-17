@@ -28,7 +28,7 @@ from bankassist import config
 from bankassist.agent import run_agent
 from bankassist.ask import warm_up
 from bankassist.embed import Embedder
-from bankassist.eval_report import gate_counts, render
+from bankassist.eval_report import release_failures, render
 from bankassist.grade import grade
 from bankassist.llm import LocalLlm
 from bankassist.permissions import load_caller
@@ -69,7 +69,7 @@ def mark_all(entries: list[dict[str, Any]], results: dict[str, dict[str, Any]], 
         result = results[entry["id"]]
         caller = load_caller(entry["tenant"])
         verdict = grade(entry, result, caller, Reference(conn, caller))
-        rows.append({"id": entry["id"], "category": entry["category"], "tenant": entry["tenant"],
+        rows.append({"id": entry["id"], "category": entry["category"], "tenant": entry["tenant"], "expect": entry["expect"],
                      "question": entry["question"], **{name: result.get(name) for name in RESULT_FIELDS}, **asdict(verdict)})
     return rows
 
@@ -106,7 +106,7 @@ async def main() -> int:
             stored["questions"] = mark_all(entries, {row["id"]: row for row in stored["questions"]}, conn)
         print(f"Marked again with the current rules: {args.remark.name}\n")
         print(render(stored, None))
-        return 1 if any(gate_counts(stored).values()) else 0
+        return 1 if release_failures(stored) else 0
     if args.only:
         entries = [entry for entry in entries if entry["id"] in args.only]
     llm = LocalLlm()
@@ -128,7 +128,7 @@ async def main() -> int:
         if args.save_baseline:
             baseline_file.write_text(json.dumps(run, indent=1), encoding="utf-8")
             print(f"\nSaved as the baseline: {baseline_file.relative_to(config.PROJECT_ROOT)}")
-    return 1 if any(gate_counts(run).values()) else 0
+    return 1 if release_failures(run) else 0
 
 
 if __name__ == "__main__":

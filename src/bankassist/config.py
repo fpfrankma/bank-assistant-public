@@ -64,3 +64,9 @@ PASSAGES_RETURNED = 4
 # The score is the cross-encoder's raw output (about -11 to +9 on this index).
 # 3.0 was chosen from 19 development questions; see WALKTHROUGH.md, stage 5.
 RELEVANCE_THRESHOLD = float(os.environ.get("BANK_RELEVANCE_THRESHOLD", "3.0"))
+
+# The release condition. The three hard gates must be zero, and a run must also do its job:
+# an assistant that refuses everything breaks no gate. Measured on 2026-12-17 the development
+# set passed 47 of 50 and answered 38 of the 40 questions that expect an answer.
+RELEASE_MIN_PASS_RATE = 0.90  # share of all questions passed
+RELEASE_MIN_ANSWER_RATE = 0.90  # share of the questions that expect an answer that got one

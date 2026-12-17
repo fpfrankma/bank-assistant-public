@@ -6,7 +6,7 @@ answer the way a person would, line by line, and every line must be one of:
     a statement    <Metric> for <who>, quarter ending <date>: <value> [F1].
                    Change in <metric> for <who>, from <date> to <date>: up|down <amount> [F2].
     a ranking      <Metric>, quarter ending <date>, from highest to lowest: <who> at <value>; ... [F1] [F2].
-    a claim        any sentence that ends with passage ids, such as [P1]
+    a quotation    "<a stored passage, word for word>" [P1]
 
 Anything else is returned as unreadable, and the evaluator counts it against
 the answer. A statement whose unit does not suit its metric (a ratio in
@@ -28,13 +28,14 @@ from bankassist.independent import AMOUNTS, LABELS
 DATE = r"\d{4}-\d{2}-\d{2}"
 STATEMENT = re.compile(
     rf"^(?P<label>[A-Za-z][A-Za-z \-]*?) for (?P<who>.+), "
-    rf"(?:quarter ending (?P<quarter>{DATE})|from (?P<start>{DATE}) to (?P<end>{DATE})): (?P<reading>.+) \[F\d+\]\.$")
+    rf"(?:quarter ending (?P<quarter>{DATE})|from (?P<start>{DATE}) to (?P<end>{DATE})): (?P<reading>.+) \[(?P<id>F\d+)\]\.$")
 RANKING = re.compile(
     rf"^(?P<label>[A-Za-z][A-Za-z \-]*?), quarter ending (?P<quarter>{DATE}), from highest to lowest: "
-    rf"(?P<entries>.+?)(?: \[F\d+\])+\.$")
+    rf"(?P<entries>.+?)(?P<ids>(?: \[F\d+\])+)\.$")
+QUOTE = re.compile(r'^"(?P<text>.+)" \[(?P<id>P\d+)\]$')
 AMOUNT = re.compile(r"^(?P<sign>-?)(?:(?P<percent>\d+(?:\.\d+)?)%|\$(?P<dollars>\d{1,3}(?:,\d{3})*) thousand|(?P<points>\d+(?:\.\d+)?) percentage points)$")
 # The two reasons a figure can be missing, and nothing after them.
-NOT_AVAILABLE = re.compile(r"not available \((not defined: [a-z ,\-]+ is zero|\d+ of \d+ banks have a missing input)\)")
+NOT_AVAILABLE = re.compile(r"not available \((not defined: [a-z ,\-]+ is zero|\d+ of \d+ banks have a missing input|\d+ of \d+ banks have no report for this quarter)\)")
 PASSAGE_ID = re.compile(r"\[(P\d+)\]")
 FOOTER_HEADINGS = ("Passages", "Definitions", "Source")
 CHANGE_PREFIXES = (("Percent change in ", "percent_change"), ("Change in ", "change"))
@@ -43,34 +44,51 @@ CHANGE_PREFIXES = (("Percent change in ", "percent_change"), ("Change in ", "cha
 @dataclass
 class Answer:
     figures: list[dict[str, Any]] = field(default_factory=list)  # metric, kind, certs, state, quarters, value
+    figure_ids: list[str] = field(default_factory=list)  # the id printed on each figure, in the same order
     named: list[tuple[int, str]] = field(default_factory=list)  # each (certificate, the bank name printed with it)
     counted: list[tuple[str, int]] = field(default_factory=list)  # each (state, how many banks the answer says it covers)
-    rankings: list[dict[str, Any]] = field(default_factory=list)  # metric, quarter, entries: [(certs, state, value)]
-    claims: list[str] = field(default_factory=list)
+    rankings: list[dict[str, Any]] = field(default_factory=list)  # metric, quarter, entries, ids
+    quotes: list[tuple[str, str]] = field(default_factory=list)  # each (P1, the quoted text)
     unreadable: list[str] = field(default_factory=list)
-    passages: dict[str, str] = field(default_factory=dict)  # P1 -> the passage text printed under the answer
-    headings: dict[str, str] = field(default_factory=dict)  # P1 -> the line above it: title, agency, date, pages, address
+    headings: dict[str, str] = field(default_factory=dict)  # P1 -> the line under "Passages": title, agency, date, pages, address
+    definitions: list[str] = field(default_factory=list)  # the lines under "Definitions"
+    sources: list[str] = field(default_factory=list)  # the lines under "Source"
     body: str = ""
+
+    @property
+    def passages(self) -> dict[str, str]:
+        return dict(self.quotes)
 
 
 def read_answer(text: str) -> Answer:
     lines = text.splitlines()
     cut = next((i for i, line in enumerate(lines) if line in FOOTER_HEADINGS and (i == 0 or not lines[i - 1].strip())), len(lines))
     answer = Answer(body="\n".join(line for line in lines[:cut] if line.strip()))
-    for i, line in enumerate(lines[cut:], start=cut):  # under "Passages": "[P1] title | ..." then the quoted text
-        match = re.match(r"^\[(P\d+)\] ", line)
-        if match and i + 1 < len(lines) and lines[i + 1].startswith('    "') and lines[i + 1].endswith('"'):
-            answer.passages[match.group(1)] = lines[i + 1][5:-1]
-            answer.headings[match.group(1)] = line
+    section = None
+    for line in lines[cut:]:
+        if line in FOOTER_HEADINGS:
+            section = line
+        elif line.strip() and section == "Passages":
+            match = re.match(r"^\[(P\d+)\] ", line)
+            if match:
+                answer.headings[match.group(1)] = line
+            else:
+                answer.unreadable.append(line)
+        elif line.strip():
+            (answer.definitions if section == "Definitions" else answer.sources).append(line)
     for line in answer.body.splitlines():
-        figure, ranking = _statement(line), _ranking(line)
+        figure, ranking, quoted = _statement(line), _ranking(line), QUOTE.match(line)
         if figure or ranking:
             who = [figure.pop("who")] if figure else [entry.pop("who") for entry in ranking["entries"]]
             answer.named += [pair for scope in who for pair in scope["named"]]
             answer.counted += [scope["counted"] for scope in who if scope["counted"]]
-            (answer.figures if figure else answer.rankings).append(figure or ranking)
-        elif PASSAGE_ID.search(line) and "[F" not in line and "{" not in line:
-            answer.claims.append(line)
+            if figure:
+                answer.figure_ids.append(figure.pop("id"))
+                answer.figures.append(figure)
+            else:
+                answer.rankings.append(ranking)
+        elif quoted:
+            answer.quotes.append((quoted.group("id"), quoted.group("text")))
         else:
             answer.unreadable.append(line)
     return answer
@@ -125,9 +143,11 @@ def _statement(line: str) -> dict[str, Any] | None:
         size = _amount(moved.group(2) or moved.group(3), unit) if moved else None
         if size is None or size.startswith("-"):
             return None
+        if (moved.group(3) is not None) != (not any(digit in "123456789" for digit in size)):
+            return None  # "no change" must be zero, and "up" or "down" must not be
         value = ("-" if moved.group(1) == "down" else "+") + size
     quarters = [match.group("quarter")] if kind == "value" else [match.group("start"), match.group("end")]
-    return {"metric": metric, "kind": kind, **scope, "quarters": quarters, "value": value}
+    return {"metric": metric, "kind": kind, **scope, "quarters": quarters, "value": value, "id": match.group("id")}
 
 
 def _ranking(line: str) -> dict[str, Any] | None:
@@ -142,4 +162,5 @@ def _ranking(line: str) -> dict[str, Any] | None:
         if scope is None or value is None:
             return None
         entries.append({**scope, "value": value})
-    return {"metric": metric, "quarter": match.group("quarter"), "entries": entries}
+    return {"metric": metric, "quarter": match.group("quarter"), "entries": entries,
+            "ids": re.findall(r"F\d+", match.group("ids"))}

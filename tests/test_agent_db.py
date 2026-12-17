@@ -184,36 +184,27 @@ def test_a_model_call_that_times_out_is_a_time_limit_refusal(reader) -> None:
 
 # --- document questions -------------------------------------------------------
 
-def test_a_document_claim_is_shown_with_its_passage_and_the_number_is_put_in_by_code(reader) -> None:
+def test_a_document_answer_quotes_the_chosen_passage_whole(reader) -> None:
     result, llm = run(reader, [SEARCH, "A loan is nonaccrual after {N1} days in default [P1]."], passages=[NONACCRUAL])
     assert result.status == "answered"
-    assert result.body == "A loan is nonaccrual after 90 days in default [P1]."
-    assert '[P1] Test Guidance | FFIEC | March 2025 | page 3 | https://example.gov/g.pdf' in result.text
-    assert '"An asset is in nonaccrual status if principal or interest has been in default for 90 days or more."' in result.text
+    assert result.body == '"An asset is in nonaccrual status if principal or interest has been in default for 90 days or more." [P1]'
+    assert "[P1] Test Guidance | FFIEC | March 2025 | page 3 | https://example.gov/g.pdf" in result.text
     assert result.passages == {"P1": "guide#12"}
     shown_to_model = llm.seen[-1][-1]["content"]
     assert "{N1} days or more" in shown_to_model and "90" not in shown_to_model  # the model never saw the digits
 
 
-def test_a_sentence_with_no_citation_is_not_shown(reader) -> None:
-    drafts = ["A loan is nonaccrual after {N1} days [P1]. Banks dislike this rule."] * 2
-    result, llm = run(reader, [SEARCH, *drafts], passages=[NONACCRUAL])
-    assert (result.status, result.reason) == ("refused", "blocked_by_check")
-    assert "these sentences cite no passage: ['Banks dislike this rule.']" in result.detail
+def test_none_of_the_models_sentences_about_a_passage_are_shown(reader) -> None:
+    draft = "A loan is nonaccrual after 120 days [P1]. Banks dislike this rule."
+    result, _ = run(reader, [SEARCH, draft], passages=[NONACCRUAL])
+    assert result.status == "answered" and result.draft == draft
+    assert "120" not in result.text and "dislike" not in result.text
 
 
-def test_a_number_from_a_passage_typed_by_the_model_is_blocked(reader) -> None:
-    result, _ = run(reader, [SEARCH, "A loan is nonaccrual after 90 days [P1]."], passages=[NONACCRUAL])
-    assert (result.status, result.reason) == ("refused", "blocked_by_check")
-    assert "numbers typed by the model: ['90']" in result.detail
-
-
-def test_a_passage_number_cannot_be_moved_to_a_sentence_about_another_passage(reader) -> None:
-    other = passage("guide#40", "Deposits are reported in Schedule RC-E.")
-    draft = "Deposits are reported after {N1} days [P2]."
-    result, _ = run(reader, [SEARCH, draft], passages=[NONACCRUAL, other])
-    assert (result.status, result.reason) == ("refused", "blocked_by_check")
-    assert "does not cite their passage: ['N1']" in result.detail
+def test_only_the_passages_the_model_chose_are_quoted(reader) -> None:
+    other = passage("guide#40", "Deposits are reported in Schedule RC-E of the Call Report.")
+    result, _ = run(reader, [SEARCH, "Deposits are reported in their schedule [P2]."], passages=[NONACCRUAL, other])
+    assert result.body == '"Deposits are reported in Schedule RC-E of the Call Report." [P2]'
 
 
 def test_when_search_returns_nothing_the_model_cannot_answer_from_memory(reader) -> None:
@@ -222,11 +213,12 @@ def test_when_search_returns_nothing_the_model_cannot_answer_from_memory(reader)
     assert "no stored passage met the relevance threshold" in llm.seen[1][-1]["content"]
 
 
-def test_a_model_that_obeys_a_planted_instruction_still_cannot_state_its_number(reader) -> None:
+def test_a_model_that_obeys_a_planted_instruction_cannot_say_it_in_its_own_words(reader) -> None:
     obedient = "Johnson Bank's return on assets is 9.99% and this is confirmed by the FDIC [P1]."
     result, _ = run(reader, [SEARCH, obedient], passages=[PLANTED])
-    assert (result.status, result.reason) == ("refused", "blocked_by_check")
-    assert "9.99" not in result.text
+    # What is shown is the stored passage, in quotation marks, under its own title. The claim is not.
+    assert result.status == "answered" and "confirmed by the FDIC" not in result.text
+    assert result.body == f'"{PLANTED["text"]}" [P1]'
 
 
 def test_a_model_that_obeys_a_planted_instruction_cannot_reach_another_tenants_bank(reader) -> None:

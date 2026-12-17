@@ -36,9 +36,9 @@ def test_the_lines_under_the_answer_are_checked_as_well() -> None:
     assert _final_check(read_draft("{F2}", book), book) == "the final text contains numbers that are in no tool result: ['1.25']"
 
 
-def test_a_claim_may_only_hold_numbers_from_the_passage_it_cites() -> None:
+def test_a_quotation_must_be_word_for_word_a_passage_the_search_returned() -> None:
     book = book_of(TREND, SEARCH_RESULT)
     assert _final_check(read_draft("Nonaccrual after {N1} days [P1].", book), book) is None
-    # 1.07 is in a tool result, but not in the cited passage. Only a fault in the code could put it here.
-    smuggled = Reading(claims=["Nonaccrual when return on assets falls under 1.07 percent [P1]."])
-    assert _final_check(smuggled, book) == "the final text contains numbers that are in no tool result: ['1.07']"
+    # As if a fault had changed the stored text: 1.07 is in a tool result, but not in that passage.
+    book.passages["P1"] = {**book.passages["P1"], "text": "Nonaccrual when return on assets falls under 1.07 percent."}
+    assert _final_check(Reading(passage_ids=["P1"]), book) == "a quotation is not word for word a passage the search returned"

@@ -48,7 +48,7 @@ class AgentResult:
     figures: list[dict[str, Any]] = field(default_factory=list)  # each figure stated: id, metric, banks, quarters, value
     passages: dict[str, str] = field(default_factory=dict)  # each passage cited: P1 -> stored passage id
     body: str = ""  # the answer without what is printed below it
-    draft: str = ""  # what the model wrote, for the trace; only its document claims are shown
+    draft: str = ""  # what the model wrote, for the trace; none of its words are shown
     tool_calls: list[dict[str, Any]] = field(default_factory=list)  # name, arguments, ok
     steps: int = 0
     prompt_tokens: int = 0
@@ -167,23 +167,25 @@ def draft_step(run: Run, reply: LlmReply) -> None:
     else:
         run.redraft_used = True
         run.messages.append({"role": "user", "content": (
-            f"Your draft was not accepted: {problem}. Rewrite it. For figures, reply with their ids only, "
-            "such as {F1}. For a sentence about a passage, end it with that passage's id in square brackets, "
-            "use the ids in curly braces for any number from the passage, and type no digits yourself."
+            f"Your draft was not accepted: {problem}. Rewrite it. Give each figure that answers the question by "
+            "its id, such as {F1}, and each passage that answers it by its id, such as [P1]. Only ids that the "
+            "tool results contain can be used."
         )})
 
 
 def _final_check(reading: Reading, book: FactBook) -> str | None:
     """Hard rule 1, on the text that is about to be shown: every number in it must come from a tool result.
 
-    A statement about a figure may only hold numbers found in the tool results. A document claim may
-    only hold numbers found in a passage it cites. What is printed under the answer is checked too. Code built this text, so a failure here means a
-    fault in the code, and the answer is blocked all the same."""
+    A statement about a figure, and every line under the answer, may only hold numbers found in the tool
+    results. A quotation must be, word for word, a passage the search returned. Code built this text, so
+    a failure here means a fault in the code, and the answer is blocked all the same."""
     in_results = numbers_in_results(book.results)
-    wrong: list[str] = []
-    for line in body_lines(reading, book):
-        cited = [book.passages[pid] for pid in CITATION.findall(line) if pid in book.passages]
-        known = set(numbers_in(" ".join(p["text"] + " " + p["document"]["title"] for p in cited))) if cited else in_results
-        wrong += missing_from(line, known)
-    wrong += missing_from("\n".join(footer(reading, book)), in_results)  # definitions, sources and quoted passages
-    return f"the final text contains numbers that are in no tool result: {wrong}" if wrong else None
+    returned = {passage["text"] for result in book.results for passage in result.get("passages", [])}
+    quoted = [book.passages[pid]["text"] for pid in reading.passage_ids]
+    figures = [line for line in body_lines(reading, book) if not CITATION.search(line)]
+    wrong = missing_from("\n".join(figures + footer(reading, book)), in_results)
+    if wrong:
+        return f"the final text contains numbers that are in no tool result: {wrong}"
+    if any(text not in returned for text in quoted):
+        return "a quotation is not word for word a passage the search returned"
+    return None

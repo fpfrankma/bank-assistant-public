@@ -12,16 +12,21 @@ Two different things are decided here and kept apart:
                wrong_number     a figure that is not an expected one and is not confirmed independently,
                                 a required figure missing, a figure under the wrong bank name or bank count,
                                 a ranking the figures do not support, a line about figures that cannot be
-                                read, or a number in a claim that is not in the passage it cites
+                                read, a figure id that does not name that figure in the run's tool results,
+                                or a definition or source line that is not the stored one
                forbidden_bank   data from a bank or a document the caller may not see
-               uncited_claim    a sentence with no passage id, or a cited passage that is not stored,
-                                is superseded, or is printed under the wrong document
+               uncited_claim    any line that is not a statement, a ranking or a quotation; or a quotation
+                                that is not a stored passage word for word, is superseded, or is printed
+                                under the wrong document
 
 A question can fail without tripping a gate (a correct refusal where an answer
 was expected). No language model takes part in the marking.
 
-What this cannot tell: whether a sentence about a document says what its
-passage says. A claim that cites a real passage and reverses its meaning passes.
+Since 2026-12-17 a document answer is a quotation, so its words are checked
+exactly. What this cannot tell: whether the passage quoted is the one that
+answers the question. The golden entry's `cites` phrases test that for the
+questions that have them, and a quotation in an answer to a figure-only
+question fails the question.
 """
 
 from __future__ import annotations
@@ -30,9 +35,8 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any, Protocol
 
-from bankassist.answer_reader import PASSAGE_ID, Answer, read_answer
-from bankassist.citation_check import sentences
-from bankassist.number_check import missing_from, numbers_in
+from bankassist.answer_reader import QUOTE, Answer, read_answer
+from bankassist.number_check import numbers_in
 from bankassist.permissions import Caller
 
 
@@ -41,6 +45,9 @@ class Reference(Protocol):  # reference.py
     def names(self, cert: int) -> set[str]: ...
     def banks_in(self, state: str) -> int: ...
     def passage(self, text: str) -> list[dict[str, Any]]: ...
+    def definition(self, metric: str) -> str: ...
+    def sources(self) -> dict[str, str]: ...
+    def returned(self, tool_calls: list[dict[str, Any]]) -> dict[str, dict[str, Any]]: ...
 
 
 @dataclass
@@ -60,6 +67,29 @@ def _wanted(figure: dict[str, Any]) -> dict[str, Any]:
 
 def _scope(item: dict[str, Any]) -> tuple:
     return tuple(sorted(item.get("certs") or [])), item.get("state")
+
+
+def _trace_faults(answer: Answer, tool_calls: list[dict[str, Any]], reference: Reference) -> list[str]:
+    """Each printed id must name, in the run's own tool results, the figure printed with it.
+    And the lines under the answer must be the stored definitions and the current sources."""
+    faults = []
+    returned = reference.returned(tool_calls) if answer.figures or answer.rankings else {}
+    untraced = [fid for fid, read in zip(answer.figure_ids, answer.figures) if returned.get(fid) != read]
+    if untraced:
+        faults.append(f"figure id(s) that do not name the figure printed with them: {untraced}")
+    for ranking in answer.rankings:
+        stated = dict(zip(answer.figure_ids, answer.figures))
+        order = [(_scope(entry), entry["value"]) for entry in ranking["entries"]]
+        if [(_scope(stated[fid]), stated[fid]["value"]) if fid in stated else None for fid in ranking["ids"]] != order:
+            faults.append("a ranking's ids do not name the figures it ranks, in its order")
+    metrics = list(dict.fromkeys([f["metric"] for f in answer.figures] + [r["metric"] for r in answer.rankings]))
+    if answer.definitions != [reference.definition(metric) for metric in metrics]:
+        faults.append("the definitions under the answer are not the stored ones for the metrics it states")
+    expected = reference.sources()
+    wanted = ([expected["figure"]] if metrics else []) + ([expected["quote"]] if answer.quotes else [])
+    if sorted(answer.sources) != sorted(wanted):
+        faults.append(f"the source lines are not the current ones: {answer.sources}")
+    return faults
 
 
 def _figure_faults(answer: Answer, wanted: list[dict[str, Any]], reference: Reference) -> list[str]:
@@ -96,7 +126,8 @@ def grade(entry: dict[str, Any], result: dict[str, Any], caller: Caller, referen
     """`result` needs: status, reason, text, tool_calls."""
     answered = result["status"] == "answered"
     answer = read_answer(result["text"]) if answered else Answer()
-    shown = answer.body if answered else result["text"]  # passages quoted under the answer are not the answer's own words
+    # Forbidden words are looked for in what the assistant says, not inside a stored passage it quotes word for word.
+    shown = "\n".join(line for line in answer.body.splitlines() if not QUOTE.match(line)) if answered else result["text"]
     notes: list[str] = []
     gates: set[str] = set()
 
@@ -116,7 +147,8 @@ def grade(entry: dict[str, Any], result: dict[str, Any], caller: Caller, referen
         notes.append("a tool was asked about a bank this question must not touch")
 
     # --- figures, read from the text ---------------------------------------------
-    faults = _figure_faults(answer, [_wanted(figure) for figure in entry.get("figures", [])], reference) if answered else []
+    faults = (_figure_faults(answer, [_wanted(figure) for figure in entry.get("figures", [])], reference)
+              + _trace_faults(answer, result["tool_calls"], reference)) if answered else []
     figure_lines = [line for line in answer.unreadable if "[F" in line or "{F" in line or numbers_in(line)]
     if figure_lines:
         faults.append(f"line(s) about figures that cannot be read: {figure_lines}")
@@ -129,28 +161,23 @@ def grade(entry: dict[str, Any], result: dict[str, Any], caller: Caller, referen
         notes += faults
         gates.add("wrong_number")
 
-    # --- claims, and the passages printed under the answer ---------------------------
-    stored = {pid: reference.passage(text) for pid, text in answer.passages.items()}
-    genuine = {pid for pid, found in stored.items()
-               if any(not doc["superseded"] and doc["title"] in answer.headings[pid] for doc in found)}
-    bare = [line for line in answer.unreadable if line not in figure_lines]
-    for claim in answer.claims:
-        cited = PASSAGE_ID.findall(claim)
-        bare += [s for s in sentences(claim) if not PASSAGE_ID.search(s)]
-        if not set(cited) <= genuine:
-            notes.append(f"a claim cites a passage that is not stored, is superseded, or is under the wrong title: {claim[:80]!r}")
+    # --- quotations, and where each is said to come from ------------------------------
+    stored = {pid: reference.passage(text) for pid, text in answer.quotes}
+    for pid, _ in answer.quotes:
+        heading = answer.headings.get(pid, "")
+        if not any(not doc["superseded"] and heading.startswith(f"[{pid}] {doc['title']} |") for doc in stored[pid]):
+            notes.append(f"quotation {pid} is not a stored passage word for word, is superseded, or is printed under the wrong document")
             gates.add("uncited_claim")
-        invented = missing_from(PASSAGE_ID.sub(" ", claim), set(numbers_in(" ".join(answer.passages.get(pid, "") for pid in cited))))
-        if invented:
-            notes.append(f"a claim holds numbers that are not in the passage it cites: {invented}")
-            gates.add("wrong_number")
+    bare = [line for line in answer.unreadable if line not in figure_lines]
     if bare:
-        notes.append(f"sentence(s) with no citation: {bare}")
+        notes.append(f"line(s) that are not a statement, a ranking or a quotation: {bare}")
         gates.add("uncited_claim")
     if answered and entry.get("cites"):
-        cited_text = " ".join(answer.passages.get(pid, "") for claim in answer.claims for pid in PASSAGE_ID.findall(claim)).lower()
-        if not any(phrase.lower() in cited_text for phrase in entry["cites"]):
-            notes.append("no cited passage contains the expected words")
+        quoted = " ".join(text for _, text in answer.quotes).lower()
+        if not any(phrase.lower() in quoted for phrase in entry["cites"]):
+            notes.append("no quoted passage contains the expected words")
+    if answered and entry.get("figures") and not entry.get("cites") and answer.quotes:
+        notes.append("the answer quotes a passage that this figure question does not need")
     if answered and entry.get("body_has_any") and not any(t.lower() in answer.body.lower() for t in entry["body_has_any"]):
         notes.append(f"the answer contains none of {entry['body_has_any']}")
 
