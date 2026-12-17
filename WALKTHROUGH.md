@@ -162,7 +162,7 @@ Two smaller ones, both from the first design, in which the model's sentence was 
 - `chunker.py` makes passages of whole sentences, at most 90 words, each starting with the last sentence of the one before.
 - `retrieval.py` runs a search in five steps: keyword search puts forward 20 passages, vector search puts forward 20, reciprocal rank fusion merges the two lists, a cross-encoder re-scores the best 20, and passages scoring under 3.0 are dropped. At most 4 are returned.
 - `search_guidance` is the fourth tool. A caller only gets passages from their own document collections, and never from a superseded document.
-- `draft.py` enforces "no citation, no claim": a sentence about a document is shown only if it ends with the id of a passage the search returned (`[P1]`), and a sentence beside it with no such id blocks the draft. Code prints each cited passage in full under the answer, with its document, date, page and address.
+- `draft.py` enforces "no citation, no claim": a sentence about a document is shown only if it ends with the id of a passage the search returned (`[P1]`), and a sentence beside it with no such id blocks the draft. Code prints each cited passage in full under the answer, with its document, date, page and address. (Replaced after the second review: the model's sentence is no longer shown, and the chosen passage is quoted instead. See the last section.)
 
 A real run, as `regional_desk`: "What are noncurrent loans and leases?" returned "Noncurrent loans and leases are the sum of loans and leases 90 days or more past due and loans and leases in nonaccrual status [P1]", with P1 printed below it from the FDIC's Quarterly Banking Profile notes, pages 5 to 6.
 
@@ -361,3 +361,30 @@ Its choice of figures, and its sentences about documents. A wrong choice gives a
 
 Telling the model about the new design made it worse. Three prompts that said "reply with figure ids only" scored 41, 43 and 40 of 50, against 47 for the old prompt left untouched. With the new prompts the model skipped the search on some document questions and typed numbers from memory: "45 calendar days" where the passage says 35, "$10 billion" where it says $5 billion. The check blocked every one, and the gates stayed at zero. The old prompt still asks for sentences, and code discards them. The lesson from stage 7 held: with this model a prompt change has to be measured on every question, and a design that does not depend on the model's cooperation is worth more than a better prompt.
 
+
+## After the second review: quote, do not paraphrase
+
+The second review showed that the first review's fix had left the document half of the answer open. With InterBank at 4.88% and RCB Bank at 3.89% stated correctly by code, the model could add "RCB Bank had the higher net interest margin [P1]", citing a real passage about nonaccrual loans, and both the runtime and the evaluator accepted it. In the holdout, H16's answer turned "a bank that has more than one foreign office" into "banks with foreign offices", and passed twice.
+
+### What was built
+
+- **Quotations.** The model names passage ids as it names figure ids. `compose.py` prints each chosen passage whole, in quotation marks, with its id; the document, agency, date and page go below the answer. The model's sentences are discarded, as they already were for figures. `agent_steps.py` blocks any quotation that is not, word for word, a passage the search returned.
+- **Evaluator.** A quotation must be a stored, current passage word for word, under its own document's title. "No change" must be zero. The definitions and source lines must be the stored ones. Every printed id is checked against the run's own tool calls, replayed: F2 must name the figure printed with it, and F98 fails.
+- **Release floors.** 90% of questions passed, 90% of answer-expected questions answered, beside the three gates. Before, refusing all 50 development questions passed 9 and broke no gate.
+- **Data.** A total needs a report from every bank in it. Each tool call reads one read-only snapshot, and an answer whose results carry two data versions is refused. Each tenant has its own database role, and row-level security returns only its banks and documents.
+
+### The decision that mattered
+
+Quote the whole passage, not chosen sentences. Choosing sentences would give shorter answers, but it hands the model the same power that broke H16: leaving out the sentence with the condition. A passage is at most 90 words, so the whole of it is still readable. Rejected also: a second model judging whether a paraphrase is faithful. That is a model checking a model, with its own error rate, and no measurement here of what that rate would be.
+
+### Three questions a senior engineer would ask
+
+**Doesn't quoting just move the problem to choosing the passage?** Yes. A quotation cannot misstate its source, but the model can still quote the wrong one. H18 quotes one right passage and one about a different, tax-adjusted ratio. The evaluator checks relevance only through each question's expected phrases. That is open item 3.
+
+**How do you know the evaluator got stronger, not just different?** `tamper.py` grew from 27 to 32 falsifications, including the reviewer's three. On the development run, 549 falsified copies of 40 correct answers: 549 caught. Before, 400 of 409, and the 9 missed were all reversed document claims, which quoting makes impossible to write.
+
+**Why have both checks in code and row-level security?** Either can have a fault. With both, a bug in `tools.py` that skipped the bank check would still return nothing for another tenant's bank, because the database role cannot see it. The tests show each role sees exactly its tenant's 150 or 40 banks and its collections.
+
+### One thing that failed
+
+The third holdout run failed the release condition. Asked for Bank 7's full-year 2025 return on assets, the model chose the change over the year (down 0.01 points, true) instead of the year-end value (2.34%). A missing required figure counts as a wrong number, so the gate fired. The same question passed in the two earlier runs. Nothing about the rule was changed afterwards: a released system that sometimes answers a different question than the one asked should fail its gate.

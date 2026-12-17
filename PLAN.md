@@ -3,7 +3,7 @@
 The full brief, including the hard rules and how to work with the owner, is in [BRIEF.md](BRIEF.md).
 One stage at a time. Each stage ends with a stop, and the next starts only when the owner says so.
 
-**All eight stages are finished (2026-12-17), and the findings of the independent review of 2026-12-17 are answered** (section below). The owner said on 2026-12-17 to continue autonomously, so the stop after each stage was lifted. What is left is the owner's: read the decisions below, decide the one open design question (open item 3), rewrite the metric definitions and write their own questions, and get Docker running.
+**All eight stages are finished (2026-12-17), and the findings of both independent reviews of 2026-12-17 are answered** (sections below). The owner said on 2026-12-17 to continue autonomously, so the stop after each stage was lifted. What is left is the owner's: read the decisions below, rewrite the metric definitions, write their own questions, and get Docker running. The quote-or-paraphrase question (old open item 3) was settled by the second review: document answers are quotations.
 
 | Stage | Build | Status |
 | --- | --- | --- |
@@ -16,6 +16,7 @@ One stage at a time. Each stage ends with a stop, and the next starts only when 
 | 7 | Tracing, and measured serving numbers | Done 2026-12-17 |
 | 8 | Optional: rebuild the stage 4 loop in LangGraph | Done 2026-12-17 |
 | Review | Answer the independent review: runtime, evaluator, holdout | Done 2026-12-17 |
+| Review 2 | Quote documents; close evaluator blind spots; release minimum; data safeguards | Done 2026-12-17 |
 
 ## The independent review of 2026-12-17: what was found and what was done
 
@@ -28,6 +29,25 @@ Only the review's three findings, as the owner summarised them, reached Claude; 
 | The 92% is a development baseline; use independent holdout questions | Agreed | `eval/holdout.yaml`, 25 questions by a separate agent that did not see the system. Run once before any change | 22 of 25 (95% interval 70.0% to 95.8%), gates zero. Two of the three failures were code defects, since fixed; rerun 24 of 25 |
 
 Where Claude disagrees with the review: nowhere on the findings. One limit on the third: the holdout was written by an agent, so it is independent of this system and not of language models. The owner's own questions are still needed before any number here is called accuracy.
+
+## The second independent review of 2026-12-17
+
+The review was read in full. It refers to a script, `bank_review_checks.py`, that was not available here, so each finding was reproduced independently on commit 8966e33 (`scratchpad/probe2.py`, not kept in the repository).
+
+| Finding | Reproduced? | What was done | Measured result |
+| --- | --- | --- | --- |
+| Correct figures, then a cited model sentence contradicting them ("RCB Bank had the higher net interest margin [P1]"), passed runtime and evaluator | Yes, by reading the code: a claim was checked only for its citation and its numbers. Claude's own probe first got a gate only because it used a wrong document title | Document answers are quotations: the model chooses passage ids, code prints each passage whole (`draft.py`, `compose.py`). No model words are shown | The reviewer's draft now shows the figures and the quoted passage; its sentence is dropped (`test_draft.py`). Falsification "a cited sentence of prose added": 40 of 40 caught |
+| Evaluator passed "no change (16.88%)", a formula changed to `0 * sum(DEP)`, and a figure id changed to F98 | Yes, all three | The reader accepts "no change" only for zero; definitions and source lines must equal the stored ones; every printed id must name its figure in the run's own tool calls, replayed (`reference.py`) | Each is a falsification in `tamper.py`: 4 of 4, 31 of 31, 31 of 31 caught on the development run |
+| Refusing every question passes the release gate | Yes: 9 of 50 pass, no gate broken | Release also needs 90% of questions passed and 90% of answer-expected questions answered (`config.py`, `eval_report.py`) | Tested; the first untouched holdout run (88%) would now fail |
+| Holdout H16 dropped "more than one" from the foreign-office condition, and passed | Yes, both holdout runs | Quoting: H16 is now answered with the passage, which holds the whole condition | H16 passes, and its answer contains "more than one foreign office" |
+| Do not leave quoting as an open question | Agreed. Claude's earlier recommendation was wrong for a system meant to be defensible | Done, with prompt v3 kept | Development 47 of 50, gates zero, as before. Falsified copies: 549 of 549 caught (was 400 of 409) |
+| Missing bank-quarter records still silently shrink totals | Yes, in code (the loaded data has no gap) | A group or state total needs a report from every bank asked for, else "N of M banks have no report for this quarter" | Tested with a group that includes a bank with no rows |
+| Row-level security absent | Yes | One role per tenant; policies on institutions, financials, documents, chunks; the tool server connects as its tenant's role | Tested for both tenants: exactly their banks, their collections, no writes |
+| Data version may change during a refresh | Yes | One REPEATABLE READ, READ ONLY transaction per tool call; an answer with two data or index versions is refused (`data_changed`) | Tested |
+
+Where Claude disagrees: nowhere. One addition the review asked for and the change does not fully give: "Quoting still requires evaluation of passage relevance, completeness and applicability." Completeness of each passage is now exact (word for word). Relevance and applicability are still the model's choice and are checked only through each question's expected phrases (open item 3).
+
+The release condition was not loosened after the third holdout run failed it on H06 (the model chose the wrong figure). That result is reported as it is.
 
 ## Decisions Claude made on 2026-12-17, at the owner's request
 
@@ -52,6 +72,11 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 16. **Prompt v3 is still the released prompt.** Prompts v6, v7 and v8, written for the new design, scored 41, 43 and 40 of 50 against 47 for v3. v3 asks the model for sentences that code now discards; that costs a few output tokens and nothing else.
 17. **What counts as a wrong number now:** a required figure missing; a figure that is neither expected nor confirmed by the independent calculation; a figure under the wrong bank name or bank count; a ranking the figures do not support; a line about figures that cannot be read; a number in a document sentence that is not in the passage it cites. This replaces decision 10.
 18. **The holdout questions were written by an agent, not by the owner.** They are labelled that way wherever a result is quoted.
+19. **Document answers are quotations of whole passages** (second review). Rejected: choosing sentences inside a passage. Passages are at most 90 words, and a sentence choice would let the model drop a condition or exception, which is the failure H16 showed. Cost: answers can be long and start mid-sentence.
+20. **The release condition has floors**: 90% of questions passed and 90% of answer-expected questions answered, beside the three gates at zero. 90% is set just under the development result (94%, and 39 of 41 answered), so it catches a collapse, not a one-question wobble.
+21. **A quotation in answer to a figure-only question fails the question** (no gate). Forbidden words inside a stored passage quoted whole do not count against an answer: they are the document's words, attributed.
+22. **Row-level security sits under the checks in code, not instead of them.** A fault in one still leaves the other. The evaluator connects as `bank_reader`, which sees every row, so it can check what a tenant should not have seen.
+23. **A reload during a question refuses the answer**; it does not retry.
 
 ## Stage 8: what is done
 
@@ -127,13 +152,10 @@ The owner delegated these. They were the owner's to make under the brief, so eac
    - Installing Docker Desktop needs an administrator prompt and acceptance of Docker's licence terms.
    After a restart: `winget install Docker.DockerDesktop`, then `docker compose up -d`, `python -m bankassist.initdb`, `python -m bankassist.load`, `python -m pytest`. Until then everything runs on PostgreSQL 17.6 directly on Windows (program files in `data/pgsql`, unpacked from the PostgreSQL installer zip; pgvector 1.0.0 built from source into it; data in `data/pg-standin`; port 5433), and `docker-compose.yml` remains unrun. To start the stand-in:
    `data\pgsql\bin\pg_ctl.exe -D data\pg-standin -o "-p 5433 -c listen_addresses=127.0.0.1" -l data\pg-standin.log start`
-2. **Three development questions fail** in the baseline run: D01, D04 (search does not return a short glossary definition) and U04 (see item 3). One holdout question fails after the fixes: H25 (the model declines to confirm a figure and looks nothing up).
+2. **Three development questions fail** in the baseline run: D01, D04 (search does not return a short glossary definition) and U04 (see item 3). Two holdout questions fail on the quoting design: H06 (the model chose the year's change, not the year-end value; this fails the wrong-number gate) and H25 (the model declines to confirm a figure and looks nothing up).
 2a. **Runs are not exactly repeatable.** Same versions, different wording between runs, and once a different pass count (46 and 45, trial prompt v4). Cause not established. On the final design four runs agreed on all 50 questions.
 2b. **Retrieval misses 4 of 16 tuning questions.** Short glossary definitions that share a passage with other definitions score low (the efficiency ratio's definition scores 1.53 against a threshold of 3.0).
-3. **DECISION FOR THE OWNER. A citation shows where a sentence came from; nothing checks that the passage supports the sentence.** `tamper.py` measures it: 13 of 13 document claims with their meaning reversed pass the evaluator (9 development, 4 holdout). A real case is U04: asked as `regional_desk` about "the desk note", which that tenant cannot read, the model answers from regulator passages and still calls them "the desk note". Two ways forward:
-   - *Quote, do not paraphrase.* The model picks sentences of the passage by id and code prints them as quotations, the same idea as for figures. The hole closes completely. Document answers become quotations, and the prompt must change, which with this model costs measured pass rate each time it is tried.
-   - *Leave it and say so.* The passage is already printed in full under every claim. This is what the brief asks for (rule 5) and what the project does today.
-   Claude's recommendation: quote, if this were going in front of bank staff; leave it open for now, and be ready to explain the hole and the fix.
+3. **Which passage is quoted is the model's choice, and nothing but the expected phrases checks it.** Quoting (decision 19) closed the old hole: a quotation is the stored text, so it cannot be reversed or cut. It can still be the wrong passage, or one more than needed: H18 quotes one right passage and one about a different, tax-adjusted ratio; U04 quotes regulator passages about sweep accounts when asked about a desk note the tenant may not read. A fix to try: a second, separate relevance check of each chosen passage against the question, measured on the 15 document questions before it is kept.
 3a. **The owner's own questions.** Neither question set was written by a person. Twenty to thirty questions from the owner, run once, would be the first number that can be called a measurement without a caveat.
 4. **Banks that closed or merged.** The scope is banks active today. A bank that merged away during the 12 quarters is not loaded, so a past-quarter state total leaves it out.
 
@@ -157,7 +179,7 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 | FDIC data versions | `institutions_20261211100007`, `risview_20261119164126` |
 | Hand-checked values | 60 (5 banks x 10 metrics, plus 10 for the group) |
 | Computed vs FDIC-published ratios | 396 agree, 24 explained, 0 unexplained |
-| Tests | 374 pass |
+| Tests | 395 pass |
 | Model | qwen3.5:9b, 8,192-token context, 5.9 GB on the GPU (RTX 4070 SUPER, 12 GB) |
 | One metric question, model already loaded | 3 model calls, about 3,600 prompt and 100 completion tokens, about 3 s |
 | Model load before the first question | 12 to 44 s |
@@ -196,3 +218,7 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 | Tokens for the 50 questions | about 232,000 in, 5,600 out, 127 model calls (first design: 284,000, 6,400, 154) |
 | Development set through the LangGraph loop | 47 of 50, same three failures, all gates zero |
 | Time outside the steps, per question | hand-written 3 ms, LangGraph 8 ms (medians) |
+| Development set, quoting design (baseline 2026-12-17T15:29) | 47 of 50, gates zero, answered 39 of 41 answer-expected, release pass; median 2.2 s, longest 5.8 s |
+| Same, LangGraph loop | 47 of 50, same three failures, release pass |
+| Holdout, quoting design (third run, not untouched) | 23 of 25 (92%, 95% interval 75.0% to 97.8%); wrong numbers 1 (H06), release fail |
+| Falsified copies caught, quoting design | development 549 of 549 (32 ways); holdout 262 of 262 |

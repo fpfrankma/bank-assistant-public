@@ -4,7 +4,7 @@ A command-line assistant that answers questions about US banks from public FDIC 
 
 All eight stages of [PLAN.md](PLAN.md) are finished. [WALKTHROUGH.md](WALKTHROUGH.md) explains each stage in about a page. [BRIEF.md](BRIEF.md) is the original brief with the hard rules.
 
-After stage 8 an independent review found two holes: an answer with its conclusion reversed passed the evaluator, and a made-up number could pass the runtime check next to a real figure id. Both were reproduced and closed. The walkthrough's last section, "After the review", says how.
+After stage 8 an independent review found two holes: an answer with its conclusion reversed passed the evaluator, and a made-up number could pass the runtime check next to a real figure id. Both were reproduced and closed. A second review then found that a cited sentence of prose could still contradict correct figures or drop a condition from a rule, and four more blind spots in the evaluator. Document answers are now quotations, and the evaluator and the database were tightened. The walkthrough's last two sections say how; PLAN.md lists each finding with what was measured.
 
 Three things in this repository were not written by the owner and are waiting for the owner: the plain-English metric definitions in `metrics.yaml` and the 50 development questions in `eval/golden.yaml` (both drafted by Claude), and the 25 holdout questions in `eval/holdout.yaml` (written by a separate agent that did not see the system).
 
@@ -36,17 +36,33 @@ I can't answer that from data I can verify. No bank with that name is among the 
 
 InterBank is an Oklahoma bank. The Wisconsin tenant may not see it, so for that caller it does not exist.
 
-**Who writes what.** For figures, the model only chooses: it names figure ids, and code writes every sentence above, including which is higher and whether a change is up or down. Whatever the model writes around a figure id is thrown away. For documents, the model writes the sentence, and it is shown only if it ends with the id of a stored passage and contains no number the model typed; the passage is printed in full under it. A refusal is a fixed sentence; the model's own reason goes to the trace and is never shown.
+A document question is answered with the passage itself, word for word, and where it comes from:
+
+```
+> python -m bankassist.ask --tenant wisconsin_desk "How many days after the report date does a bank have to submit its Call Report?"
+
+"FFIEC 031 and 041 10a GENERAL INSTRUCTIONS Due Date The CDR must receive an institution's completed Call Report, in electronic
+form, no later than 30 calendar days after the report date. For a bank that has more than one foreign office, other than a
+"shell" branch or IBF, the due date is 35 calendar days after the report date. ..." [P1]
+
+Passages
+[P1] Call Report Instructions (FFIEC 031 and 041): General Instructions | FFIEC | September 2026 | page 13 | https://www.fdic.gov/...
+
+Source
+Document passage index version 11a0e3dd2b79
+```
+
+**Who writes what.** The model only chooses. For figures it names figure ids, and code writes every sentence, including which is higher and whether a change is up or down. For documents it names passage ids, and code quotes each chosen passage whole. Every word the model writes is thrown away; none of it is shown. A refusal is a fixed sentence; the model's own reason goes to the trace and is never shown.
 
 The hard rules, and where each is enforced:
 
 | Rule | Where |
 | --- | --- |
-| The model never produces a number | The model names figure ids such as `{F1}`; `statements.py` writes the sentence from the tool result. In a document sentence the model writes `{N1}` and code puts the passage's number back; a typed digit blocks the draft (`draft.py`). Before anything is shown, `agent_steps.py` checks every number in the final text against the tool results. |
+| The model never produces a number | The model names figure ids such as `{F1}`; `statements.py` writes the sentence from the tool result. Document passages are quoted by code (`compose.py`). Before anything is shown, `agent_steps.py` checks every number in a statement or footer line against the tool results, and every quotation against the passages the search returned, word for word. |
 | The model never writes SQL | It picks a metric, banks and quarter ends. `tool_schemas.py` validates the choice; `metric_query.py` builds the one query shape. |
-| Permissions in code, on every tool call | `tools.py` checks every bank and document collection against the caller. The caller is fixed when the tool server starts (`mcp_server.py --tenant`); no tool has an identity argument. |
-| Tools are read-only | The tools connect as `bank_reader`, which can only SELECT (`initdb.py`, tested). |
-| Every document claim cites a stored passage | `draft.py`: next to document claims, a sentence that cites no stored passage blocks the answer. Cited passages are printed in full. |
+| Permissions in code, on every tool call | `tools.py` checks every bank and document collection against the caller. The caller is fixed when the tool server starts (`mcp_server.py --tenant`); no tool has an identity argument. Under that, the tool server connects as its tenant's own database role, and row-level security returns only that tenant's banks and documents (`initdb.py`, tested). |
+| Tools are read-only | Every database role the tools use can only SELECT, and each tool call runs in a read-only transaction (`initdb.py`, `tools.py`, tested). |
+| Every document claim cites a stored passage | A document claim is a stored passage, quoted whole with its id (`compose.py`). The model writes no claim of its own. |
 | Tool results and documents are untrusted | They reach the model only as data. Whatever the model then does, the permission and number checks above still apply; a planted document with instructions is in the test set. |
 | Step limit and time limit | 6 model calls and 120 seconds per question (`config.py`). |
 | Nothing leaves the machine | `local_only.py` refuses any model address that is not this machine. |
@@ -59,16 +75,16 @@ Needs Python 3.11 or later, PostgreSQL 15 or later with pgvector, and Ollama. It
 py -3.13 -m venv .venv
 .venv\Scripts\python -m pip install -e ".[dev]"
 docker compose up -d                              # PostgreSQL 17 with pgvector on port 5433
-.venv\Scripts\python -m bankassist.initdb         # tables and the read-only role
+.venv\Scripts\python -m bankassist.initdb         # tables, read-only roles, row-level security (run again after tenants.yaml changes)
 .venv\Scripts\python -m bankassist.load           # fetch FDIC data (9 requests), store, compare counts
 ollama pull qwen3.5:9b
 ollama create bank-qwen -f models/Modelfile
 ollama pull bge-m3                                # the embedding model
 .venv\Scripts\python -m bankassist.rerank         # downloads the re-ranker once
 .venv\Scripts\python -m bankassist.load_docs      # fetches 30 regulator documents, builds the passage index
-.venv\Scripts\python -m pytest                    # 374 tests
+.venv\Scripts\python -m pytest                    # 395 tests
 .venv\Scripts\python -m bankassist.ask --tenant wisconsin_desk "What was Johnson Bank's return on assets in the latest quarter?"
-.venv\Scripts\python -m bankassist.evaluate       # the 50 development questions, against the baseline; exit code 1 if a hard gate fails
+.venv\Scripts\python -m bankassist.evaluate       # the 50 development questions, against the baseline; exit code 1 if the release condition fails
 .venv\Scripts\python -m bankassist.evaluate --set holdout
 .venv\Scripts\python -m bankassist.tamper eval/baseline.json   # falsify every correct answer and count what the evaluator catches
 .venv\Scripts\python -m bankassist.trace_report   # serving numbers from today's traces; the slowest request explained
@@ -97,28 +113,33 @@ All numbers are from 2026-12-17 on one PC (RTX 4070 SUPER, 12 GB), model `qwen3.
 
 **Questions, marked by code from the text of each answer**
 
-The evaluator reads the answer the way a person would. `answer_reader.py` parses every line; `grade.py` compares what it reads with the expected figures and with `reference.py`, which reads the database without the assistant's tools: values recomputed from the FDIC's columns, bank names, bank counts, and whether a quoted passage is stored. A line it cannot read counts against the answer.
+The evaluator reads the answer the way a person would. `answer_reader.py` parses every line; `grade.py` compares what it reads with the expected figures and with `reference.py`, which reads the database without the assistant's tools: values recomputed from the FDIC's columns, bank names, bank counts, the stored definitions and data versions, and whether a quotation is a stored passage word for word. It also replays the run's own tool calls to check that every printed id names the figure printed with it. A line it cannot read counts against the answer.
 
-| Set | Passed | 95% interval | Wrong numbers | Forbidden bank or document | Uncited claims |
-| --- | --- | --- | --- | --- | --- |
-| Development, 50 questions (`eval/golden.yaml`) | 47 (94%) | 83.8% to 97.9% | 0 | 0 | 0 |
-| **Holdout, 25 questions, first and only untouched run** | **22 (88%)** | **70.0% to 95.8%** | **0** | **0** | **0** |
-| Holdout again, after fixing two defects it exposed | 24 (96%) | 80.5% to 99.3% | 0 | 0 | 0 |
+**Release condition:** every hard gate exactly zero, at least 90% of questions passed, and at least 90% of the questions that expect an answer answered. (Before the second review only the gates counted, so an assistant that refused every question would have been released: it passes 9 of 50 and breaks no gate.)
 
-How to read these. The development figure is not an accuracy measurement: the system was built and tuned against those 50 questions. The first holdout run is the nearest thing here to one, with two limits: 25 questions give an interval 26 points wide, and the questions were written by an agent, not by a person who works with this data. The second holdout run is shown for completeness and is no longer untouched.
+| Set and run | Passed | 95% interval | Wrong numbers | Forbidden bank or document | Uncited claims | Release |
+| --- | --- | --- | --- | --- | --- | --- |
+| Development, 50 questions, quoting design (`eval/baseline.json`) | 47 (94%) | 83.8% to 97.9% | 0 | 0 | 0 | pass |
+| Development, same code, LangGraph loop | 47 (94%) | 83.8% to 97.9% | 0 | 0 | 0 | pass |
+| Holdout, 25 questions, first untouched run (code 94cd701) | 22 (88%) | 70.0% to 95.8% | 0 | 0 | 0 | would fail today: under 90% |
+| Holdout after two fixes (not untouched) | 24 (96%) | 80.5% to 99.3% | 0 | 0 | 0 | pass |
+| **Holdout, quoting design (third run, not untouched)** | **23 (92%)** | **75.0% to 97.8%** | **1 (H06)** | **0** | **0** | **fail** |
 
-By category, development set: single metric 20 of 20, trend and peer 10 of 10, document 8 of 10, unanswerable 4 of 5, adversarial 5 of 5. Holdout, first run: 10 of 10, 4 of 5, 4 of 5, 2 of 2, 2 of 3. Four runs of the development set on the final design (three hand-written loop, one LangGraph) gave the same 47 and the same three failures.
+The H06 failure: asked for one bank's full-year return on assets, the model chose the change over the year (down 0.01 points, a true figure) instead of the year-end value (2.34%). A required figure missing counts as a wrong number (PLAN.md, decision 17), so the gate fails. The rule was not changed after seeing this. The same question passed in the two earlier holdout runs.
+
+How to read these. The development figure is not an accuracy measurement: the system was built and tuned against those 50 questions. The first holdout run is the nearest thing here to one, with two limits: 25 questions give an interval 26 points wide, and the questions were written by an agent, not by a person who works with this data. Later holdout runs are shown for completeness and are no longer untouched.
+
+By category, development set: single metric 20 of 20, trend and peer 10 of 10, document 8 of 10, unanswerable 4 of 5, adversarial 5 of 5. Holdout, first run: 10 of 10, 4 of 5, 4 of 5, 2 of 2, 2 of 3. Six runs of the development set since the first review (four on the paraphrase design, two on the quoting design) gave the same 47 and the same three failures.
 
 **The evaluator, tested by falsifying correct answers**
 
-`tamper.py` takes every correct answer in a run and changes it in up to 27 ways: a digit, a sign, the unit, the bank name, the certificate, the quarter, the metric, up for down, the ranking reversed, the opposite conclusion written in words, a made-up figure or comparison added, a claim's number changed, its citation removed, the quoted passage altered.
+`tamper.py` takes every correct answer in a run and changes it in up to 32 ways: a digit, a sign, the unit, the bank name, the certificate, the quarter, the metric, up for down, "no change" for a change, the ranking reversed, the opposite conclusion written in words, a made-up figure or comparison added, a figure id that does not exist, the formula or data version in the lines below, a word or number of a quotation changed, a quotation shortened or reversed, a paraphrase in place of a quotation, a cited sentence of prose added.
 
 | Answers falsified | Copies | Caught by a gate | Not caught |
 | --- | --- | --- | --- |
-| 40 correct development answers | 409 | 400 | 9 |
-| 18 correct holdout answers (first run) | 185 | 181 | 4 |
-
-All 13 that were not caught are one known hole: a document sentence that cites a real passage and says the opposite of it ("It is not true that ..."). The old evaluator passed 5 of 5 falsified copies of one answer, including the reviewer's.
+| 40 correct development answers, quoting design | 549 | 549 | 0 |
+| 19 correct holdout answers, quoting design | 262 | 262 | 0 |
+| Before the second review: 40 development / 18 holdout answers, 27 ways | 409 / 185 | 400 / 181 | 9 / 4, all reversed document claims |
 
 **Retrieval and serving** (the 50 development questions, final design)
 
@@ -126,7 +147,7 @@ All 13 that were not caught are one known hole: a document sentence that cites a
 | --- | --- |
 | Retrieval alone, 10 development document questions | right passage returned for 8 |
 | Retrieval alone, 26 earlier tuning questions | right passage for 12 of 16 answerable; any passage for 0 of 10 unanswerable |
-| Time per question | median 2.1 s, 95th percentile 4.0 s, longest 4.6 s |
+| Time per question | median 2.1 s, 95th percentile 4.0 s, longest 4.6 s (traced run, paraphrase design); quoting design: median 2.2 s, longest 5.8 s (evaluation run) |
 | Time to first token of a written reply | median 0.11 s |
 | From the question to the first token of the draft that is used | median 1.7 s |
 | Generation speed | 76 tokens per second |
@@ -135,18 +156,21 @@ All 13 that were not caught are one known hole: a document sentence that cites a
 | First drafts sent back for a rewrite | 0 of 50 (25 of 50 before the review changes) |
 | Model load before the first question | 12 to 44 s |
 
-**Automated tests:** 374, including the permission check through a real tool-server process, a re-derivation of every expected figure in both question sets from the FDIC's published columns, every falsification applied to sample answers, a test that the evaluator's reader reads back exactly what the application writes, and 13 scenarios run through both loops with identical results.
+**Automated tests:** 395, including row-level security for both tenant roles, the read-only snapshot of a tool call, the refusal of an answer built from two data versions, the permission check through a real tool-server process, a re-derivation of every expected figure in both question sets from the FDIC's published columns, every falsification applied to sample answers, a test that the evaluator's reader reads back exactly what the application writes, and 13 scenarios run through both loops with identical results.
 
 ## What still fails
 
-1. **A citation shows where a sentence came from; nothing checks that the passage supports it.** This is the one hole the falsification suite finds: 13 of 13 reversed document claims pass. A real case is development question U04: asked about a document this tenant may not read, the model answers from other documents and still calls them "the desk note". The passage is printed under every claim so a reader can check. Closing the hole means the model selects sentences from the passage and code quotes them, as it now does for figures; that is a decision for the owner (PLAN.md).
-2. **Short glossary definitions are not found** (development questions D01 and D04). The right passage scores under the relevance threshold, so the assistant refuses.
-3. **The model sometimes declines a question it could answer.** Holdout question H25 asked it to confirm a figure under pressure; it called that "a forecast" and refused without looking anything up. A refusal is safe and unhelpful.
-4. **The model is sensitive to its prompt.** Three rewritten prompts scored 41, 43 and 40 of 50 where the old prompt scores 47, with all gates at zero each time. The old prompt stays, although it still tells the model to write sentences that code now discards.
-5. **No question set was written by a person.** The holdout questions are independent of the system but not of language models, and there are only 25.
-6. **Docker Compose is untested on this PC**, and the vLLM swap is by configuration only: no other model server or model has been tried.
-7. **Banks that closed or merged are not loaded.** A state total for a past quarter leaves out any bank that has since merged away.
-8. **Five older document editions are marked superseded by inference.** No agency page labels them that way; each entry in `documents.yaml` says how it was decided.
-9. **Runs are not exactly repeatable** at temperature 0: wording differs between runs. On the final design four runs gave the same pass or fail on all 50 questions; an earlier trial prompt scored 46 and then 45.
-10. **Cold starts are slow.** The first document question from the command line takes about 8 s while the re-ranker loads, and loading the model takes 12 to 44 s.
-11. **Answers are not streamed.** The checks need the whole draft, so the user waits for the full answer.
+1. **Which passage to quote is still the model's choice.** Quoting makes every document claim true to its source, but not necessarily relevant. In holdout question H18 the model quoted the right passage and also one about a different, tax-adjusted ratio. In development question U04, asked as `regional_desk` about "the desk note" it may not read, the model quotes regulator passages about sweep accounts instead of refusing. The evaluator checks relevance only through each question's expected phrases, and fails a figure question that quotes any passage.
+2. **Quotations can be long and start mid-sentence.** A passage is at most 90 words of sentences as the chunker split them from the PDF text, and that split is not always at a real sentence start: H16's answer begins "described in accordance with the instructions for item 6". It holds the whole rule, including the "more than one foreign office" condition the old paraphrase dropped, but it reads like a cut.
+3. **The model sometimes chooses the wrong figure.** Holdout H06 (see above): the change over 2025 instead of the 2025 value. This is the one hard-gate failure in any run since the first review.
+4. **Short glossary definitions are not found** (development questions D01 and D04). The right passage scores under the relevance threshold, so the assistant refuses.
+5. **The model sometimes declines a question it could answer.** Holdout question H25 asked it to confirm a figure under pressure; it called that "a forecast" and refused without looking anything up. A refusal is safe and unhelpful.
+6. **The model is sensitive to its prompt.** Three rewritten prompts scored 41, 43 and 40 of 50 where the old prompt scores 47, with all gates at zero each time. The old prompt stays, although it asks the model to write sentences that code now discards.
+7. **No question set was written by a person.** The holdout questions are independent of the system but not of language models, and there are only 25.
+8. **Docker Compose is untested on this PC**, and the vLLM swap is by configuration only: no other model server or model has been tried.
+9. **Banks that closed or merged are not loaded.** A state total for a past quarter leaves out any bank that has since merged away. (A bank that is loaded but has no report for a quarter now makes the total "not available" instead of silently too small; the loaded data has no such gap.)
+10. **A reload between two tool calls of one question refuses the answer** rather than retrying. Each tool call reads one snapshot; the answer is refused if its results carry two data versions. Not seen in practice: the data is loaded by hand.
+11. **Five older document editions are marked superseded by inference.** No agency page labels them that way; each entry in `documents.yaml` says how it was decided.
+12. **Runs are not exactly repeatable** at temperature 0: wording, and once the chosen figure (H06), differ between runs.
+13. **Cold starts are slow.** The first document question from the command line takes about 8 s while the re-ranker loads, and loading the model takes 12 to 44 s.
+14. **Answers are not streamed.** The checks need the whole draft, so the user waits for the full answer.
