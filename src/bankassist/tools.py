@@ -13,6 +13,7 @@ model sees a plain reason it can pass on.
 from __future__ import annotations
 
 from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 import jsonschema
@@ -111,6 +112,7 @@ class Toolbox:
                 }
                 for v in values
             ],
+            "change": _change(values, self.metric_set.metrics[args["metric"]].unit),
             "source": {"name": SOURCE_NAME, "data_version": data_version},
             "metrics_version": self.metric_set.version,
         }
@@ -121,6 +123,25 @@ class Toolbox:
             (state, sorted(self.caller.banks)),
         ).fetchall()
         return [row[0] for row in rows]
+
+
+def _change(values: list, unit: str) -> dict[str, Any] | None:
+    """Last value minus first value, so the model never has to subtract."""
+    known = [v for v in values if v.value is not None]
+    if len(known) < 2:
+        return None
+    first, last = known[0], known[-1]
+    change = {
+        "from_quarter_end": first.quarter.isoformat(),
+        "to_quarter_end": last.quarter.isoformat(),
+        "difference": f"{last.value - first.value:+}",
+        "difference_unit": "percentage points" if unit == "percent" else unit,
+        "percent_change": None,
+    }
+    if unit != "percent" and first.value != 0:
+        percent = (last.value - first.value) / first.value * 100
+        change["percent_change"] = f"{percent.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP):+}"
+    return change
 
 
 def _refusal(code: str, message: str) -> dict[str, Any]:

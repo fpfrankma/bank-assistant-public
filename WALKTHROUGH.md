@@ -114,3 +114,40 @@ So the guarantee does not depend on how the tool is reached. `Toolbox.call` is t
 ### One thing that surprised
 
 The installed MCP library is version 2.3, and its interface differs from the 1.x one in most published examples. The decorator style (`@server.call_tool()`) is gone: handlers are passed to the `Server` constructor as `on_list_tools` and `on_call_tool`, and fields are named `input_schema` and `is_error`. The first inspection failed with `Server has no attribute 'call_tool'`. The server was then written from the installed package's own signatures, and the dependency is pinned to `mcp>=2.3,<3`.
+
+## Stage 4: the agent loop and the number post-check
+
+### What was built
+
+- `llm.py` sends a chat request to the local model in the OpenAI format and reads the reply. It refuses any address that is not this machine.
+- `agent.py` is the loop. Each turn is one model call. If the model asks for tools, the loop runs them and feeds the results back. If it writes a draft, the loop checks it and either shows it, asks once for a rewrite, or refuses.
+- `facts.py` gives every figure in a tool result an id (F1, F2, ...) and records its metric, bank, quarter end and source.
+- `number_check.py` is the post-check, and `compose.py` builds the final text: it swaps each `{F1}` for the figure and appends the figure's bank, quarter end, definition and source.
+- `ask.py` is the command line. `prompts/system_v1.txt` is the prompt. `models/Modelfile` defines the model: `qwen3.5:9b` with an 8,192-token context, 5.9 GB on the GPU.
+
+A real run: "What was Johnson Bank's return on assets in the latest quarter?" took 3 model calls and 2 tool calls (`find_bank`, then `get_metric`), 3,566 prompt tokens and 101 completion tokens, and 3.4 seconds. The model wrote `... was {F1}`; the user saw `... was 1.30% [F1]`, followed by lines that code wrote: the bank and its certificate number, the quarter end, the definition, the formula and the FDIC data version.
+
+### The decision that mattered
+
+**The model refers to figures by id and code inserts them.** The model sees the values, because it needs them to reason, but a figure it types itself is blocked even when it is the right value.
+
+The rejected alternative was to let the model write the numbers and then check that each one appears somewhere in the tool results. That check passes a correct number attached to the wrong thing. Johnson Bank's return on assets over four quarters was 1.07, 1.24, 1.30 and 1.30: a sentence saying "1.24 at 2026-09-30" contains only numbers that a tool returned, and is wrong. With ids, the bank and quarter printed beside each figure come from the same record as the value, so they cannot drift apart.
+
+The cost is that the model must follow an unusual format, and when it does not, a correct answer is blocked. Hard rule 1 is fixed; ids are this project's way of meeting it.
+
+### Three questions a senior engineer would ask
+
+**1. What exactly does the post-check check, and what still gets through?**
+Two checks. On the draft: every run of digits outside a placeholder must be a quarter-end date, a certificate number, a count of banks or quarters, or part of a bank's name, all taken from this question's tool results; anything else is "a number typed by the model". On the final text: every number must appear in a tool result. One failure earns one rewrite; a second is a refusal that does not show the blocked number. What gets through: claims with no digits. "It rose" when it fell, "roughly doubled", or the right figure for the wrong metric are not numbers, and this check cannot see them. The `change` figure (computed in the tool, with its sign) removes the commonest reason for the model to describe a direction on its own, but nothing enforces the wording.
+
+**2. What stops instructions hidden in a tool result?**
+Three layers, weakest first. The prompt says tool text is data. Tool results enter the conversation only as `tool` messages, never as system or user text (tested). And the structure limits the damage: the model can only call three read-only tools that check a caller it cannot name, and can only produce text that passes the number check. A successful injection could make it refuse or write misleading prose without figures; it could not fetch another tenant's bank or put an invented number in an answer. Behaviour of the real model under a planted instruction is measured in stage 6.
+
+**3. What happens at the limits?**
+Six model calls or 120 seconds per question, whichever comes first, and each model call's HTTP timeout is the time remaining. A permission refusal from a tool ends the question immediately and the model is not asked again. That fails closed: if the model passes a wrong certificate number by mistake, an answerable question is refused. Loading the model is done before the clock starts and reported separately (11.8 seconds here; 44 seconds the first time it was read from disk).
+
+### One thing that failed
+
+Asked "What is Johnson Bank's tier 1 capital ratio?", which is not on the menu, the model called `get_metric` for return on equity and answered "Johnson Bank's return on equity was 10.67%". The figure was correct and passed every check, and the question was not answered. The fix was a prompt rule ("if the question asks for any other metric, do not answer with a different one"), after which the same question was refused. A prompt rule changes how often something happens; it is not a guarantee. The golden set in stage 6 has off-menu questions to measure it.
+
+Two smaller ones. The first check blocked "over the last 8 quarters" because the model typed the 8; the number of quarters a result covers is now allowed. And the model wrote units and signs next to placeholders ("+{F10}%" became "++10.96%%"); code now drops them.

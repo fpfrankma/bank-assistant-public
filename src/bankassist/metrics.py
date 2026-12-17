@@ -43,6 +43,7 @@ class Metric:
     grain: str
     dimensions: tuple[str, ...]
     fdic_published: str | None  # the FDIC's own version of this ratio, if any
+    denominator_name: str | None = None  # plain words for the denominator, for messages
 
     @property
     def formula_text(self) -> str:
@@ -82,6 +83,7 @@ def load_metrics(path: Path = METRICS_FILE) -> MetricSet:
                 grain=entry["grain"],
                 dimensions=tuple(entry["dimensions"]),
                 fdic_published=entry["fdic_published"],
+                denominator_name=(field_notes.get(formula.get("denominator")) or {}).get("plain_name"),
             )
     if not metrics and not problems:
         problems.append("the file defines no metrics")

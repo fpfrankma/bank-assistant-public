@@ -85,7 +85,7 @@ def test_a_tiny_negative_is_reported_as_zero_not_minus_zero() -> None:
 
 def test_a_zero_denominator_gives_no_value_and_a_reason() -> None:
     rate = METRICS.metrics["net_charge_off_rate"]
-    assert compute(rate, Decimal("0"), Decimal("0")) == (None, "not defined: total LNLSGR5 is zero")
+    assert compute(rate, Decimal("0"), Decimal("0")) == (None, "not defined: average total loans and leases is zero")
 
 
 def test_an_amount_is_the_total_itself() -> None:

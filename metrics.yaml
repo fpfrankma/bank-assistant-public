@@ -13,7 +13,8 @@
 # Field names, titles and descriptions under `fields` are copied from the
 # FDIC's definition file (reference/fdic_api/risview_properties.yaml), and a
 # test fails if they stop matching it. `checked` is what this project observed
-# in the loaded data (3,756 rows), with the test that proves it.
+# in the loaded data (3,756 rows), with the test that proves it. `plain_name`
+# is the wording used when a ratio cannot be computed because that total is zero.
 
 fields:
   ASSET:
@@ -21,6 +22,7 @@ fields:
     fdic_description: "The sum of all assets owned by the institution including cash, loans, securities, bank premises and other assets. This total does not include off-balance-sheet accounts."
   DEP:
     fdic_title: "Total deposits"
+    plain_name: "total deposits"
     fdic_description: "The sum of all deposits including demand deposits, money market deposits, other savings deposits, time deposits and deposits in foreign offices."
   LNLSGR:
     fdic_title: "LOANS AND LEASES-TOTAL"
@@ -32,6 +34,7 @@ fields:
     checked: "LNLSGR minus the allowance for loan losses (LNATRES), for the five hand-check banks at 2026-09-30."
   LNLSGRJ:
     fdic_title: "LOANS AND LEASES-TOTAL ADJUSTED"
+    plain_name: "total loans and leases"
     fdic_description: null
     checked: "Equal to LNLSGR in all 3,756 rows. What the adjustment is, the FDIC file does not say."
   NCLNLS:
@@ -52,18 +55,22 @@ fields:
     checked: "Year-to-date net charge-offs (NTLNLS) scaled to a full year, same factors as NETINCA. Negative when recoveries exceed charge-offs. NTLNLS is charge-offs minus recoveries (DRLNLS - CRLNLS) for the five hand-check banks."
   ASSET5:
     fdic_title: "TOTAL ASSETS-CAVG5"
+    plain_name: "average total assets"
     fdic_description: null
     checked: "Average of quarter-end total assets from the previous December 31 through the report date (2 to 5 values). True in 3,430 of 3,443 rows checked; the other 13 are banks whose assets jumped, where the FDIC's average is higher."
   EQ5:
     fdic_title: "TOTAL BANK EQUITY CAPITAL-CAVG5"
+    plain_name: "average equity capital"
     fdic_description: null
     checked: "Same averaging as ASSET5, applied to equity capital (EQ)."
   ERNAST5:
     fdic_title: "TOTAL EARNING ASSETS-CAVG5I"
+    plain_name: "average earning assets"
     fdic_description: null
     checked: "Same averaging as ASSET5, applied to earning assets (ERNAST)."
   LNLSGR5:
     fdic_title: "LOANS AND LEASES-TOTAL-CAVG5"
+    plain_name: "average total loans and leases"
     fdic_description: null
     checked: "Same averaging as ASSET5, applied to total loans and leases (LNLSGR)."
   EEFF:
@@ -72,6 +79,7 @@ fields:
     checked: "Noninterest expense minus amortization and impairment of intangibles (NONIX - EAMINTAN), year to date, in all 3,756 rows."
   IEFF:
     fdic_title: "EFFICIENCY RATIO INCOME"
+    plain_name: "net interest income plus noninterest income"
     fdic_description: null
     checked: "Net interest income plus noninterest income (NIM + NONII), year to date, in all 3,756 rows."
 

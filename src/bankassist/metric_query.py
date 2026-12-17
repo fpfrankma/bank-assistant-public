@@ -127,7 +127,7 @@ def compute(
     if metric.denominator is None:
         raw = numerator
     elif denominator == 0:
-        return None, f"not defined: total {metric.denominator} is zero"
+        return None, f"not defined: {metric.denominator_name or metric.denominator} is zero"
     else:
         raw = metric.multiply_by * numerator / denominator
     rounded = raw.quantize(Decimal(1).scaleb(-metric.decimals), rounding=ROUND_HALF_UP)

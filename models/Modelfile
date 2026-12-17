@@ -1,0 +1,8 @@
+# The local model the assistant uses. Build it once with:
+#   ollama create bank-qwen -f models/Modelfile
+# It is qwen3.5:9b with a larger context window. Ollama loads models with a
+# 4,096-token window by default, and the OpenAI-compatible endpoint has no
+# request field to change it, so the window is set here.
+FROM qwen3.5:9b
+PARAMETER num_ctx 8192
+PARAMETER temperature 0

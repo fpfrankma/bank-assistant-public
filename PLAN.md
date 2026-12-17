@@ -3,15 +3,15 @@
 The full brief, including the hard rules and how to work with the owner, is in [BRIEF.md](BRIEF.md).
 One stage at a time. Each stage ends with a stop, and the next starts only when the owner says so.
 
-**Current stage: 3 is finished. The owner said on 2026-12-17 to continue autonomously, so the stop after each stage is lifted and stage 4 is next.**
+**Current stage: 4 is finished. The owner said on 2026-12-17 to continue autonomously, so the stop after each stage is lifted and stage 5 is next.**
 
 | Stage | Build | Status |
 | --- | --- | --- |
 | 1 | Loader: fetch, cache and store institutions and financials | Done 2026-12-17 |
 | 2 | Metrics layer: definitions file, validation, query builder | Done 2026-12-17 |
 | 3 | Tools and MCP server with permission checks | Done 2026-12-17 |
-| 4 | Agent loop, written by hand, with the number post-check | Next |
-| 5 | Document retrieval: chunking, hybrid search, threshold, re-ranker, citations | Not started |
+| 4 | Agent loop, written by hand, with the number post-check | Done 2026-12-17 |
+| 5 | Document retrieval: chunking, hybrid search, threshold, re-ranker, citations | Next |
 | 6 | Evaluation harness and release gate | Not started |
 | 7 | Tracing, and measured serving numbers | Not started |
 | 8 | Optional: rebuild the stage 4 loop in LangGraph | Not started |
@@ -24,6 +24,15 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 2. **Total loans is gross** (`LNLSGR`). The loan-to-deposit ratio uses net loans (`LNLSNET`), as the FDIC's published ratio does, and its definition says so. Net is gross minus the allowance for loan losses (checked for five banks).
 3. **A state total covers only the caller's banks in that state**, and the result states how many banks that is.
 4. **Two tenants:** `wisconsin_desk` (all 150 WI banks) and `regional_desk` (the 20 largest in each state).
+
+## Stage 4: what is done
+
+- `llm.py`, `agent.py`, `facts.py`, `number_check.py`, `compose.py`, `ask.py`, `prompts/system_v1.txt`, `models/Modelfile`.
+- Metric questions are answered end to end from the command line: `python -m bankassist.ask --tenant wisconsin_desk "What was Johnson Bank's return on assets in the latest quarter?"`.
+- The model is `qwen3.5:9b` through Ollama's OpenAI-compatible endpoint, built as `bank-qwen` with an 8,192-token context.
+- Limits: 6 model calls and 120 seconds per question.
+- Tried by hand on 11 real questions: 6 answered correctly, 5 refused correctly, after three prompt and code fixes described in the walkthrough. That is a smoke test, not a measurement; stage 6 measures.
+- 148 tests pass. The loop tests use a scripted stand-in for the model.
 
 ## Stage 3: what is done
 
@@ -78,6 +87,9 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 | FDIC data versions | `institutions_20261211100007`, `risview_20261119164126` |
 | Hand-checked values | 60 (5 banks x 10 metrics, plus 10 for the group) |
 | Computed vs FDIC-published ratios | 396 agree, 24 explained, 0 unexplained |
-| Tests | 116 pass |
+| Tests | 148 pass |
+| Model | qwen3.5:9b, 8,192-token context, 5.9 GB on the GPU (RTX 4070 SUPER, 12 GB) |
+| One metric question, model already loaded | 3 model calls, about 3,600 prompt and 100 completion tokens, about 3 s |
+| Model load before the first question | 12 to 44 s |
 | One tool call, direct | about 4 ms |
 | Start an MCP server, list tools, one call | about 3.7 s |
