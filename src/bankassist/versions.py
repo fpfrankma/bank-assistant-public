@@ -7,6 +7,7 @@ knowing what changed between them.
 from __future__ import annotations
 
 import hashlib
+import importlib.metadata
 import subprocess
 from typing import Any
 
@@ -43,12 +44,22 @@ def code_version() -> str:
         return "unknown"
 
 
-def current_versions(conn: psycopg.Connection) -> dict[str, Any]:
+def loop_named(name: str):
+    """The loop function for "hand" or "langgraph". LangGraph is imported only if it is asked for."""
+    if name == "langgraph":
+        from bankassist.graph_agent import langgraph_loop
+        return langgraph_loop
+    from bankassist.agent import hand_written_loop
+    return hand_written_loop
+
+
+def current_versions(conn: psycopg.Connection, loop: str = "hand") -> dict[str, Any]:
     prompt = config.SYSTEM_PROMPT_FILE
     index = conn.execute("SELECT index_version, embedding_model, embedding_digest FROM index_state").fetchone()
     data = conn.execute("SELECT index_name FROM load_state WHERE endpoint = 'financials'").fetchone()
     return {
         "code": code_version(),
+        "loop": "hand-written" if loop == "hand" else f"langgraph {importlib.metadata.version('langgraph')}",
         "model": f"{config.LLM_MODEL}@{model_digest(config.LLM_BASE_URL, config.LLM_MODEL)}",
         "prompt": f"{prompt.name}@{hashlib.sha256(prompt.read_bytes()).hexdigest()[:12]}",
         "metric_definitions": load_metrics().version,

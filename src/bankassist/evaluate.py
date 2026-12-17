@@ -3,6 +3,7 @@
     python -m bankassist.evaluate                   run, report, compare with eval/baseline.json
     python -m bankassist.evaluate --save-baseline   also make this run the new baseline
     python -m bankassist.evaluate --only M01 A04    run a few questions (no baseline comparison)
+    python -m bankassist.evaluate --loop langgraph  answer with the LangGraph loop instead of the hand-written one
 
 Exit code 0 if every hard gate is zero, 1 otherwise.
 """
@@ -34,13 +35,13 @@ from bankassist.retrieval import Retriever
 from bankassist.retrieval_report import hit, measure
 from bankassist.session import tool_session
 from bankassist.trace import Tracer, todays_file
-from bankassist.versions import current_versions
+from bankassist.versions import current_versions, loop_named
 
 EVAL_DIR = config.PROJECT_ROOT / "eval"
 GOLDEN, BASELINE, RUNS = EVAL_DIR / "golden.yaml", EVAL_DIR / "baseline.json", EVAL_DIR / "runs"
 
 
-async def answer_all(entries: list[dict[str, Any]], llm: LocalLlm, versions: dict[str, Any]) -> dict[str, dict[str, Any]]:
+async def answer_all(entries: list[dict[str, Any]], llm: LocalLlm, versions: dict[str, Any], loop: str) -> dict[str, dict[str, Any]]:
     """Ask every question as its tenant. One tool server per tenant, reused for that tenant's questions."""
     prompt = config.SYSTEM_PROMPT_FILE.read_text(encoding="utf-8")
     results: dict[str, dict[str, Any]] = {}
@@ -48,7 +49,8 @@ async def answer_all(entries: list[dict[str, Any]], llm: LocalLlm, versions: dic
         async with tool_session(tenant) as (specs, call_tool):
             for entry in (e for e in entries if e["tenant"] == tenant):
                 tracer = Tracer(todays_file(), {"tenant": tenant, "versions": versions, "golden_id": entry["id"]})
-                results[entry["id"]] = asdict(await run_agent(entry["question"], llm, call_tool, specs, prompt, tracer=tracer))
+                results[entry["id"]] = asdict(await run_agent(
+                    entry["question"], llm, call_tool, specs, prompt, tracer=tracer, loop=loop_named(loop)))
                 print(f"  {entry['id']} {results[entry['id']]['status']}", file=sys.stderr, flush=True)
     return results
 
@@ -83,6 +85,7 @@ async def main() -> int:
     parser = argparse.ArgumentParser(description="Run the golden set and report against the baseline.")
     parser.add_argument("--save-baseline", action="store_true")
     parser.add_argument("--only", nargs="+", metavar="ID")
+    parser.add_argument("--loop", choices=["hand", "langgraph"], default="hand", help="which agent loop answers the questions")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
 
@@ -93,8 +96,8 @@ async def main() -> int:
     await warm_up(llm)
     started = datetime.now().isoformat(timespec="seconds")
     with psycopg.connect(config.READER_DSN, autocommit=True) as conn:
-        versions = current_versions(conn)
-    results = await answer_all(entries, llm, versions)
+        versions = current_versions(conn, args.loop)
+    results = await answer_all(entries, llm, versions, args.loop)
     with psycopg.connect(config.READER_DSN, autocommit=True) as conn:
         run = {"started": started, "versions": versions,
                "questions": mark_all(entries, results, conn), "retrieval": retrieval_alone(entries, conn)}
