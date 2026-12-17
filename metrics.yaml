@@ -1,0 +1,184 @@
+# The metric menu. Every figure the assistant reports is one of these ten.
+#
+# How a value is computed, for one bank or a group of banks at one quarter end:
+#   amount:  sum(numerator)
+#   ratio:   multiply_by * sum(numerator) / sum(denominator)
+# A group ratio is therefore total numerator over total denominator. It is
+# never an average of each bank's ratio.
+#
+# `definition` is the plain-English definition shown beside every figure.
+# The owner writes it. An empty definition means the metric is not reviewed yet.
+#
+# Field names, titles and descriptions under `fields` are copied from the
+# FDIC's definition file (reference/fdic_api/risview_properties.yaml), and a
+# test fails if they stop matching it. `checked` is what this project observed
+# in the loaded data (3,756 rows), with the test that proves it.
+
+fields:
+  ASSET:
+    fdic_title: "Total assets"
+    fdic_description: "The sum of all assets owned by the institution including cash, loans, securities, bank premises and other assets. This total does not include off-balance-sheet accounts."
+  DEP:
+    fdic_title: "Total deposits"
+    fdic_description: "The sum of all deposits including demand deposits, money market deposits, other savings deposits, time deposits and deposits in foreign offices."
+  LNLSGR:
+    fdic_title: "LOANS AND LEASES-TOTAL"
+    fdic_description: null
+    checked: "Never smaller than net loans (LNLSNET) in any row."
+  LNLSNET:
+    fdic_title: "LOANS AND LEASES-NET"
+    fdic_description: null
+  LNLSGRJ:
+    fdic_title: "LOANS AND LEASES-TOTAL ADJUSTED"
+    fdic_description: null
+    checked: "Equal to LNLSGR in all 3,756 rows. What the adjustment is, the FDIC file does not say."
+  NCLNLS:
+    fdic_title: "TOTAL N/C-LOANS & LEASES"
+    fdic_description: null
+  NETINCA:
+    fdic_title: "NET INCOME- BANK- ANN"
+    fdic_description: null
+    checked: "Year-to-date net income (NETINC) scaled to a full year: times 4 in Q1, 2 in Q2, 1.3333 in Q3, 1 in Q4."
+  NIMA:
+    fdic_title: "NET INTEREST INCOME ANNUALLY"
+    fdic_description: null
+    checked: "Year-to-date net interest income (NIM) scaled to a full year, same factors as NETINCA."
+  NTLNLSA:
+    fdic_title: "TOTAL LN&LS NET-CHG-ANN"
+    fdic_description: null
+    checked: "Year-to-date net charge-offs (NTLNLS) scaled to a full year, same factors as NETINCA. Negative when recoveries exceed charge-offs."
+  ASSET5:
+    fdic_title: "TOTAL ASSETS-CAVG5"
+    fdic_description: null
+    checked: "Average of quarter-end total assets from the previous December 31 through the report date (2 to 5 values). True in 3,430 of 3,443 rows checked; the other 13 are banks whose assets jumped, where the FDIC's average is higher."
+  EQ5:
+    fdic_title: "TOTAL BANK EQUITY CAPITAL-CAVG5"
+    fdic_description: null
+    checked: "Same averaging as ASSET5, applied to equity capital (EQ)."
+  ERNAST5:
+    fdic_title: "TOTAL EARNING ASSETS-CAVG5I"
+    fdic_description: null
+    checked: "Same averaging as ASSET5, applied to earning assets (ERNAST)."
+  LNLSGR5:
+    fdic_title: "LOANS AND LEASES-TOTAL-CAVG5"
+    fdic_description: null
+    checked: "Same averaging as ASSET5, applied to total loans and leases (LNLSGR)."
+  EEFF:
+    fdic_title: "EFFICIENCY RATIO EXPENSE"
+    fdic_description: null
+    checked: "Noninterest expense minus amortization and impairment of intangibles (NONIX - EAMINTAN), year to date, in all 3,756 rows."
+  IEFF:
+    fdic_title: "EFFICIENCY RATIO INCOME"
+    fdic_description: null
+    checked: "Net interest income plus noninterest income (NIM + NONII), year to date, in all 3,756 rows."
+
+metrics:
+  total_assets:
+    label: "Total assets"
+    definition: ""
+    kind: amount
+    formula: {numerator: ASSET}
+    unit: usd_thousands
+    decimals: 0
+    grain: "one bank, one quarter end"
+    dimensions: [bank, state, quarter]
+    fdic_published: null
+
+  total_deposits:
+    label: "Total deposits"
+    definition: ""
+    kind: amount
+    formula: {numerator: DEP}
+    unit: usd_thousands
+    decimals: 0
+    grain: "one bank, one quarter end"
+    dimensions: [bank, state, quarter]
+    fdic_published: null
+
+  total_loans:
+    label: "Total loans"
+    definition: ""
+    kind: amount
+    formula: {numerator: LNLSGR}   # gross loans and leases; the owner to confirm gross or net
+    unit: usd_thousands
+    decimals: 0
+    grain: "one bank, one quarter end"
+    dimensions: [bank, state, quarter]
+    fdic_published: null
+
+  loan_to_deposit_ratio:
+    label: "Loan-to-deposit ratio"
+    definition: ""
+    kind: ratio
+    formula: {numerator: LNLSNET, denominator: DEP, multiply_by: 100}
+    unit: percent
+    decimals: 2
+    grain: "one bank, one quarter end"
+    dimensions: [bank, state, quarter]
+    fdic_published: LNLSDEPR
+
+  net_interest_margin:
+    label: "Net interest margin"
+    definition: ""
+    kind: ratio
+    formula: {numerator: NIMA, denominator: ERNAST5, multiply_by: 100}
+    unit: percent
+    decimals: 2
+    grain: "one bank, year to date at one quarter end, annualized"
+    dimensions: [bank, state, quarter]
+    fdic_published: NIMY
+
+  return_on_assets:
+    label: "Return on assets"
+    definition: ""
+    kind: ratio
+    formula: {numerator: NETINCA, denominator: ASSET5, multiply_by: 100}
+    unit: percent
+    decimals: 2
+    grain: "one bank, year to date at one quarter end, annualized"
+    dimensions: [bank, state, quarter]
+    fdic_published: ROA
+
+  return_on_equity:
+    label: "Return on equity"
+    definition: ""
+    kind: ratio
+    formula: {numerator: NETINCA, denominator: EQ5, multiply_by: 100}
+    unit: percent
+    decimals: 2
+    grain: "one bank, year to date at one quarter end, annualized"
+    dimensions: [bank, state, quarter]
+    fdic_published: ROE
+
+  noncurrent_loans_ratio:
+    label: "Noncurrent loans ratio"
+    definition: ""
+    kind: ratio
+    formula: {numerator: NCLNLS, denominator: LNLSGRJ, multiply_by: 100}
+    unit: percent
+    decimals: 2
+    grain: "one bank, one quarter end"
+    dimensions: [bank, state, quarter]
+    fdic_published: NCLNLSR
+
+  net_charge_off_rate:
+    label: "Net charge-off rate"
+    definition: ""
+    kind: ratio
+    formula: {numerator: NTLNLSA, denominator: LNLSGR5, multiply_by: 100}
+    unit: percent
+    decimals: 2
+    grain: "one bank, year to date at one quarter end, annualized"
+    dimensions: [bank, state, quarter]
+    fdic_published: NTLNLSR
+
+  efficiency_ratio:
+    label: "Efficiency ratio"
+    definition: ""
+    kind: ratio
+    formula: {numerator: EEFF, denominator: IEFF, multiply_by: 100}
+    unit: percent
+    decimals: 2
+    grain: "one bank, year to date at one quarter end"
+    dimensions: [bank, state, quarter]
+    fdic_published: EEFFR

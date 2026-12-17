@@ -47,6 +47,18 @@ FINANCIAL_AMOUNT_FIELDS: dict[str, str] = {
     "NTLNLS": "TOTAL LN&LS NET CHARGE-OFFS",
 }
 
+# Amounts the FDIC derives from the fields above and uses as the numerator or
+# denominator of its published ratios. tests/test_fdic_derivations_db.py shows,
+# on the loaded data, how each one relates to the plain fields.
+FINANCIAL_DERIVED_FIELDS: dict[str, str] = {
+    "NETINCA": "NET INCOME- BANK- ANN",
+    "NIMA": "NET INTEREST INCOME ANNUALLY",
+    "NTLNLSA": "TOTAL LN&LS NET-CHG-ANN",
+    "LNLSGRJ": "LOANS AND LEASES-TOTAL ADJUSTED",
+    "EEFF": "EFFICIENCY RATIO EXPENSE",
+    "IEFF": "EFFICIENCY RATIO INCOME",
+}
+
 # The FDIC's own published ratios, kept only to check our computed values.
 FINANCIAL_PUBLISHED_RATIO_FIELDS: dict[str, str] = {
     "LNLSDEPR": "NET LOANS & LEASES/DEPOSITS",
@@ -61,5 +73,6 @@ FINANCIAL_PUBLISHED_RATIO_FIELDS: dict[str, str] = {
 FINANCIAL_FIELDS: dict[str, str] = {
     **FINANCIAL_KEY_FIELDS,
     **FINANCIAL_AMOUNT_FIELDS,
+    **FINANCIAL_DERIVED_FIELDS,
     **FINANCIAL_PUBLISHED_RATIO_FIELDS,
 }

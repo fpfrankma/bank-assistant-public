@@ -1,0 +1,78 @@
+# Expected values for five banks at 2026-09-30, worked out from the raw API
+# responses in data/raw/ without using the metrics code. Each `work` line can be
+# redone on a calculator. `fdic` is the ratio the FDIC itself published.
+# FDIC data version: risview_20261119164126. Dollar amounts are in thousands.
+quarter: 2026-09-30
+banks:
+  20296:  # Johnson Bank, Racine, WI
+    total_assets: {expected: "7194646", work: "ASSET = 7194646"}
+    total_deposits: {expected: "5964119", work: "DEP = 5964119"}
+    total_loans: {expected: "5466302", work: "LNLSGR = 5466302"}
+    loan_to_deposit_ratio: {expected: "90.37", work: "100 * 5389558 / 5964119 = 90.366373", fdic: "90.3663726360926"}
+    net_interest_margin: {expected: "3.59", work: "100 * 235818.10439999998 / 6571507.25 = 3.588493", fdic: "3.588493406896873"}
+    return_on_assets: {expected: "1.30", work: "100 * 92708.3489 / 7114697.75 = 1.303054", fdic: "1.3030539336685103"}
+    return_on_equity: {expected: "10.67", work: "100 * 92708.3489 / 869066.75 = 10.667575", fdic: "10.67"}
+    noncurrent_loans_ratio: {expected: "0.25", work: "100 * 13589 / 5466302 = 0.248596", fdic: "0.248595851454969"}
+    net_charge_off_rate: {expected: "-0.05", work: "100 * -2667.9332999999997 / 5352063.25 = -0.049849", fdic: "-0.04984868779344115"}
+    efficiency_ratio: {expected: "61.97", work: "100 * 142608 / 230134 = 61.967376", fdic: "61.9673755290396"}
+  27210:  # InterBank, Oklahoma City, OK
+    total_assets: {expected: "5289973", work: "ASSET = 5289973"}
+    total_deposits: {expected: "4351130", work: "DEP = 4351130"}
+    total_loans: {expected: "4706362", work: "LNLSGR = 4706362"}
+    loan_to_deposit_ratio: {expected: "107.33", work: "100 * 4670192 / 4351130 = 107.332854", fdic: "107.33285376442441"}
+    net_interest_margin: {expected: "4.88", work: "100 * 251983.0336 / 5158989.5 = 4.884349", fdic: "4.884348642306793"}
+    return_on_assets: {expected: "3.26", work: "100 * 175400.94819999998 / 5387073 = 3.255960", fdic: "3.2559601141473298"}
+    return_on_equity: {expected: "26.93", work: "100 * 175400.94819999998 / 651359.5 = 26.928439", fdic: "26.93"}
+    noncurrent_loans_ratio: {expected: "2.03", work: "100 * 95524 / 4706362 = 2.029678", fdic: "2.0296781250571034"}
+    net_charge_off_rate: {expected: "0.01", work: "100 * 243.9939 / 4758129.75 = 0.005128", fdic: "0.005127937084943932"}
+    efficiency_ratio: {expected: "33.36", work: "100 * 66241 / 198592 = 33.355321", fdic: "33.355321463100225"}
+  17138:  # Peoples State Bank, Blair, OK
+    total_assets: {expected: "13631", work: "ASSET = 13631"}
+    total_deposits: {expected: "11816", work: "DEP = 11816"}
+    total_loans: {expected: "10319", work: "LNLSGR = 10319"}
+    loan_to_deposit_ratio: {expected: "86.64", work: "100 * 10237 / 11816 = 86.636764", fdic: "86.63676371022343"}
+    net_interest_margin: {expected: "6.37", work: "100 * 810.6464 / 12730 = 6.368000", fdic: "6.368"}
+    return_on_assets: {expected: "1.07", work: "100 * 149.3296 / 13907 = 1.073773", fdic: "1.0737729201121737"}
+    return_on_equity: {expected: "8.33", work: "100 * 149.3296 / 1792 = 8.333125", fdic: "8.33"}
+    noncurrent_loans_ratio: {expected: "0.00", work: "100 * 0 / 10319 = 0.000000", fdic: "0"}
+    net_charge_off_rate: {expected: "-0.01", work: "100 * -1.3333 / 10036 = -0.013285", fdic: "-0.01328517337584695"}
+    efficiency_ratio: {expected: "83.38", work: "100 * 562 / 674 = 83.382789", fdic: "83.38278931750742"}
+  420:  # Bank of Vici, Vici, OK
+    total_assets: {expected: "25692", work: "ASSET = 25692"}
+    total_deposits: {expected: "25446", work: "DEP = 25446"}
+    total_loans: {expected: "11386", work: "LNLSGR = 11386"}
+    loan_to_deposit_ratio: {expected: "43.02", work: "100 * 10948 / 25446 = 43.024444", fdic: "43.02444392045901"}
+    net_interest_margin: {expected: "4.14", work: "100 * 1035.9741 / 25019 = 4.140749", fdic: "4.14074943043287"}
+    return_on_assets: {expected: "-8.23", work: "100 * -2341.2747999999997 / 28450.25 = -8.229365", fdic: "-8.229364592578271"}
+    return_on_equity: {expected: "-206.51", work: "100 * -2341.2747999999997 / 1133.75 = -206.507149", fdic: "-206.51"}
+    noncurrent_loans_ratio: {expected: "0.86", work: "100 * 98 / 11386 = 0.860706", fdic: "0.8607061303354997"}
+    net_charge_off_rate: {expected: "15.05", work: "100 * 2011.9497 / 13370 = 15.048240", fdic: "15.048240089753179"}
+    efficiency_ratio: {expected: "128.33", work: "100 * 1223 / 953 = 128.331584", fdic: "128.33158447009444"}
+  34799:  # Thrivent Trust Company, Appleton, WI
+    total_assets: {expected: "15772", work: "ASSET = 15772"}
+    total_deposits: {expected: "2000", work: "DEP = 2000"}
+    total_loans: {expected: "0", work: "LNLSGR = 0"}
+    loan_to_deposit_ratio: {expected: "0.00", work: "100 * 0 / 2000 = 0.000000", fdic: "0"}
+    net_interest_margin: {expected: "3.48", work: "100 * 511.9872 / 14707.5 = 3.481130", fdic: "3.4811300356960735"}
+    return_on_assets: {expected: "7.44", work: "100 * 1169.3040999999998 / 15707.25 = 7.444359", fdic: "7.444359133521143"}
+    return_on_equity: {expected: "9.45", work: "100 * 1169.3040999999998 / 12374.5 = 9.449304", fdic: "9.45"}
+    noncurrent_loans_ratio: {expected: null, work: "LNLSGRJ = 0, so the ratio is not defined", fdic: "0"}
+    net_charge_off_rate: {expected: null, work: "LNLSGR5 = 0, so the ratio is not defined", fdic: "0"}
+    efficiency_ratio: {expected: "84.83", work: "100 * 6717 / 7918 = 84.832028", fdic: "84.83202828997221"}
+
+# The same five banks as one group: ratio of totals, and for contrast the plain
+# average of the five banks' own ratios, which the project never reports.
+# `api_sum` values are the FDIC API's own sums (agg_sum_fields). The API drops
+# the fraction of each bank's value before adding, so its sums can be up to 5
+# below or above ours for fields that carry decimals.
+group:
+  total_assets: {expected: "12539714", work: "7194646 + 5289973 + 13631 + 25692 + 15772 = 12539714", api_sum: "12539714"}
+  total_deposits: {expected: "10354511", work: "5964119 + 4351130 + 11816 + 25446 + 2000 = 10354511", api_sum: "10354511"}
+  total_loans: {expected: "10194369", work: "5466302 + 4706362 + 10319 + 11386 + 0 = 10194369", api_sum: "10194369"}
+  loan_to_deposit_ratio: {expected: "97.36", work: "100 * 10080935 / 10354511 = 97.357905", api_sum: "10080935 / 10354511", average_of_ratios: "65.47"}
+  net_interest_margin: {expected: "4.16", work: "100 * 490159.74569999998 / 11782953.25 = 4.159906", api_sum: "490157 / 11782952", average_of_ratios: "4.49"}
+  return_on_assets: {expected: "2.13", work: "100 * 267086.6559999999801 / 12559835.25 = 2.126514", api_sum: "267085 / 12559834", average_of_ratios: "0.97"}
+  return_on_equity: {expected: "17.39", work: "100 * 267086.6559999999801 / 1535726.50 = 17.391551", api_sum: "267085 / 1535724", average_of_ratios: "-30.23"}
+  noncurrent_loans_ratio: {expected: "1.07", work: "100 * 109211 / 10194369 = 1.071287", api_sum: "109211 / 10194369", average_of_ratios: "0.78"}
+  net_charge_off_rate: {expected: "0.00", work: "100 * -413.3229999999997 / 10133599.00 = -0.004079", api_sum: "-414 / 10133598", average_of_ratios: "3.75"}
+  efficiency_ratio: {expected: "49.59", work: "100 * 217351 / 438271 = 49.592832", api_sum: "217351 / 438271", average_of_ratios: "78.37"}

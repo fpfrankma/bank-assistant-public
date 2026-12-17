@@ -33,6 +33,13 @@ CREATE TABLE IF NOT EXISTS financials (
     eamintan numeric,              -- AMORT & IMPAIR LOSS AST
     nclnls   numeric,              -- TOTAL N/C-LOANS & LEASES
     ntlnls   numeric,              -- TOTAL LN&LS NET CHARGE-OFFS
+    -- amounts the FDIC derives and uses in its published ratios
+    netinca  numeric,              -- NET INCOME- BANK- ANN
+    nima     numeric,              -- NET INTEREST INCOME ANNUALLY
+    ntlnlsa  numeric,              -- TOTAL LN&LS NET-CHG-ANN
+    lnlsgrj  numeric,              -- LOANS AND LEASES-TOTAL ADJUSTED
+    eeff     numeric,              -- EFFICIENCY RATIO EXPENSE
+    ieff     numeric,              -- EFFICIENCY RATIO INCOME
     -- the FDIC's own published ratios, kept to check computed values
     lnlsdepr numeric,              -- NET LOANS & LEASES/DEPOSITS
     nimy     numeric,              -- NET INTEREST MARGIN
