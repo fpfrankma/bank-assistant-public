@@ -40,8 +40,11 @@ class SampleReference:
         return 20
 
     def passage(self, text: str) -> list[dict[str, Any]]:
-        stored = {PASSAGE["text"]: [{"collection": "public_guidance", "superseded": False, "title": "Test Guidance", "url": None}],
-                  "Swept balances are not deposits.": [{"collection": "wisconsin_desk_uploads", "superseded": False, "title": "Desk note", "url": None}]}
+        where = "FFIEC | March 2025 | page 3 | https://example.gov/g.pdf"
+        stored = {PASSAGE["text"]: [{"collection": "public_guidance", "superseded": False, "title": "Test Guidance", "url": None,
+                                     "heading": f"Test Guidance | {where}"}],
+                  "Swept balances are not deposits.": [{"collection": "wisconsin_desk_uploads", "superseded": False, "title": "Desk note",
+                                                        "url": None, "heading": f"Desk note | {where}"}]}
         return stored.get(text, [])
 
     def definition(self, metric: str) -> str:

@@ -22,9 +22,9 @@ class StubClient:
         return self.answer(endpoint, params)
 
 
-def payload(rows: list[dict[str, Any]], total: int) -> dict[str, Any]:
+def payload(rows: list[dict[str, Any]], total: int, version: str = "index_v1") -> dict[str, Any]:
     return {
-        "meta": {"total": total, "index": {"name": "index_v1"}},
+        "meta": {"total": total, "index": {"name": version}},
         "data": [{"data": row} for row in rows],
     }
 
@@ -90,3 +90,24 @@ def test_financials_are_requested_in_groups_of_banks(monkeypatch) -> None:
     ]
     assert result.api_total == 3
     assert [row["CERT"] for row in result.rows] == [10, 20, 30]
+
+
+def test_a_new_data_version_between_pages_stops_the_load(monkeypatch) -> None:
+    """Without this, rows from two FDIC versions would be stored under the last one's name."""
+    monkeypatch.setattr(fetch, "PAGE_SIZE", 2)
+    everything = [{"CERT": n} for n in range(4)]
+    client = StubClient(lambda endpoint, params: payload(everything[int(params["offset"]):int(params["offset"]) + 2], total=4,
+                                                         version="index_v1" if params["offset"] == "0" else "index_v2"))
+    with pytest.raises(RuntimeError, match="changed during the load"):
+        fetch.fetch_institutions(client)
+
+
+def test_a_new_data_version_between_groups_of_banks_stops_the_load(monkeypatch) -> None:
+    monkeypatch.setattr(fetch, "CERTS_PER_REQUEST", 1)
+
+    def answer(endpoint, params):
+        cert = int(params["filters"].split("CERT:(")[1].split(")")[0])
+        return payload([{"CERT": cert, "REPDTE": "20260930"}], total=1, version=f"index_v{cert}")
+
+    with pytest.raises(RuntimeError, match=r"index_v1, then index_v2"):
+        fetch.fetch_financials(StubClient(answer), [1, 2], [date(2026, 9, 30)])

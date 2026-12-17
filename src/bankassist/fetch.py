@@ -84,8 +84,16 @@ def fetch_financials(
         part = _fetch_all_pages(client, "financials", params, refresh)
         rows.extend(part.rows)
         api_total += part.api_total
-        index_name = part.index_name
+        index_name = _same_version(index_name, part.index_name, "financials")
     return Fetched(rows, api_total, index_name)
+
+
+def _same_version(seen: str, new: str, endpoint: str) -> str:
+    """A load is stored under one data version. If the FDIC published a new one partway through, stop."""
+    if seen and new != seen:
+        raise RuntimeError(f"{endpoint}: the FDIC data version changed during the load ({seen}, then {new}); "
+                           "nothing was stored. Run the load again with --refresh.")
+    return new
 
 
 def parse_yyyymmdd(text: str) -> date:
@@ -101,13 +109,15 @@ def _fetch_all_pages(
     client: FdicClient, endpoint: str, params: dict[str, str], refresh: bool
 ) -> Fetched:
     rows: list[dict[str, Any]] = []
+    index_name = ""
     while True:
         page = {**params, "limit": str(PAGE_SIZE), "offset": str(len(rows)), "format": "json"}
         payload = client.get(endpoint, page, refresh)
+        index_name = _same_version(index_name, payload["meta"]["index"]["name"], endpoint)
         rows.extend(item["data"] for item in payload["data"])
         total = int(payload["meta"]["total"])
         if len(rows) >= total or not payload["data"]:
             break
     if len(rows) != total:
         raise RuntimeError(f"{endpoint}: API reported {total} rows but returned {len(rows)}")
-    return Fetched(rows, total, payload["meta"]["index"]["name"])
+    return Fetched(rows, total, index_name)

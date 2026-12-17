@@ -153,3 +153,22 @@ def test_every_query_of_one_tool_call_reads_one_read_only_snapshot(reader) -> No
         "read_only": reader.execute("SHOW transaction_read_only").fetchone()[0]}
     result = toolbox.call("list_metrics", {})
     assert (result["isolation"], result["read_only"]) == ("repeatable read", "on")
+
+
+def test_a_change_needs_both_quarters_asked_for(reader, monkeypatch) -> None:
+    """The third review's case: with no March value, a March-to-September change became June-to-September."""
+    from bankassist import tools
+    from bankassist.metric_query import MetricValue
+    real = tools.run
+
+    def march_missing(conn, metric_set, request):
+        values = real(conn, metric_set, request)
+        return [MetricValue(v.quarter, None, None, None, 0, "1 of 1 banks have no report for this quarter")
+                if v.quarter.isoformat() == "2026-03-31" else v for v in values]
+
+    monkeypatch.setattr(tools, "run", march_missing)
+    toolbox = Toolbox(load_caller("wisconsin_desk"), reader, load_metrics())
+    result = toolbox.call("get_metric", {"metric": "total_assets", "certs": [20296],
+                                         "start_quarter": "2026-03-31", "end_quarter": "2026-09-30"})
+    assert result["change"] is None
+    assert [v["value"] is None for v in result["values"]] == [True, False, False]

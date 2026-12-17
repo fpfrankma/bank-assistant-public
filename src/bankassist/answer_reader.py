@@ -100,6 +100,10 @@ def _scope(who: str) -> dict[str, Any] | None:
     state = re.fullmatch(r"the (\d+) banks in ([A-Z]{2}) this caller may see, combined", who)
     if bool(named) == bool(state):
         return None
+    if named:  # the words must be exactly the banks, nothing before, between or after them
+        parts = [f"{name} (FDIC certificate {cert})" for cert, name in named]
+        if who != (parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + f" and {parts[-1]} combined"):
+            return None
     return {"certs": sorted(cert for cert, _ in named), "state": state.group(2) if state else None,
             "who": {"named": named, "counted": (state.group(2), int(state.group(1))) if state else None}}
 
@@ -155,12 +159,13 @@ def _ranking(line: str) -> dict[str, Any] | None:
     metric = LABELS.get(match.group("label").lower()) if match else None
     if metric is None:
         return None
-    entries = []
+    entries, ids = [], re.findall(r"F\d+", match.group("ids"))
+    if len(match.group("entries").split("; ")) != len(ids) or len(ids) < 2:
+        return None  # a ranking ranks at least two figures, one id for each
     for entry in match.group("entries").split("; "):
         who, _, amount = entry.rpartition(" at ")
         scope, value = _scope(who), _amount(amount, _unit(metric, "value"))
         if scope is None or value is None:
             return None
         entries.append({**scope, "value": value})
-    return {"metric": metric, "quarter": match.group("quarter"), "entries": entries,
-            "ids": re.findall(r"F\d+", match.group("ids"))}
+    return {"metric": metric, "quarter": match.group("quarter"), "entries": entries, "ids": ids}

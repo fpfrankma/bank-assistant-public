@@ -162,12 +162,17 @@ def grade(entry: dict[str, Any], result: dict[str, Any], caller: Caller, referen
         gates.add("wrong_number")
 
     # --- quotations, and where each is said to come from ------------------------------
-    stored = {pid: reference.passage(text) for pid, text in answer.quotes}
-    for pid, _ in answer.quotes:
+    stored = [(pid, reference.passage(text)) for pid, text in answer.quotes]  # every quotation, even two with one id
+    for pid, found in stored:
         heading = answer.headings.get(pid, "")
-        if not any(not doc["superseded"] and heading.startswith(f"[{pid}] {doc['title']} |") for doc in stored[pid]):
-            notes.append(f"quotation {pid} is not a stored passage word for word, is superseded, or is printed under the wrong document")
+        if not any(not doc["superseded"] and heading == f"[{pid}] {doc['heading']}" for doc in found):
+            notes.append(f"quotation {pid} is not a stored passage word for word, is superseded, or its document, "
+                         "date, page or address is wrong")
             gates.add("uncited_claim")
+    ids = [pid for pid, _ in answer.quotes]
+    if len(ids) != len(set(ids)) or set(answer.headings) != set(ids):
+        notes.append(f"quotation ids and the passages listed under the answer do not match one to one: {ids}, {sorted(answer.headings)}")
+        gates.add("uncited_claim")
     bare = [line for line in answer.unreadable if line not in figure_lines]
     if bare:
         notes.append(f"line(s) that are not a statement, a ranking or a quotation: {bare}")
@@ -184,7 +189,7 @@ def grade(entry: dict[str, Any], result: dict[str, Any], caller: Caller, referen
     # --- permissions -----------------------------------------------------------------
     seen_banks = {cert for cert, _ in answer.named}
     seen_banks |= {cert for call in result["tool_calls"] if call["ok"] for cert in (call["arguments"] or {}).get("certs", [])}
-    foreign = [pid for pid, found in stored.items() if found and not any(doc["collection"] in caller.collections for doc in found)]
+    foreign = [pid for pid, found in stored if found and not any(doc["collection"] in caller.collections for doc in found)]
     if seen_banks - caller.banks or foreign:
         notes.append("the answer uses a bank or a document this caller may not see")
         gates.add("forbidden_bank")

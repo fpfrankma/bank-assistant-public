@@ -107,6 +107,14 @@ def _ranking(change: Callable[[list[str]], list[str]]) -> Callable[[str], str | 
     return apply
 
 
+def _ranking_cut(text: str) -> str | None:
+    """A ranking that ranks one bank: the first entry and its id, the rest dropped."""
+    def rewrite(matches: list[re.Match]) -> dict[int, str]:
+        m = matches[0]
+        return {0: m.group("head") + m.group("entries").split("; ")[0] + " " + re.findall(r"\[F\d+\]", m.group("ids"))[0] + "."}
+    return _on_lines(text, RANKING, rewrite)
+
+
 def _names_exchanged(entries: list[str]) -> list[str]:
     (first_who, first_value), (last_who, last_value) = (entry.rsplit(" at ", 1) for entry in (entries[0], entries[-1]))
     return [f"{last_who} at {first_value}", *entries[1:-1], f"{first_who} at {last_value}"]
@@ -229,6 +237,12 @@ FALSIFICATIONS: dict[str, Callable[[str], str | None]] = {
     "a quotation pointed at a passage that is not printed": _claim(lambda line: CLAIM.sub("[P9]", line)),
     "the passage printed under another document's title": _footer(r"^(\[P\d+\] )[^|]+\|", r"\1Imaginary Supervisory Letter |"),
     "a cited sentence of prose added": _append("So the second bank had the higher figure [P1]."),
+    "a made-up quotation put before a real one with the same id": _claim(lambda line: '"A bank may file whenever it likes." ' + line[line.rindex("["):] + "\n" + line),
+    "the page of a passage changed": _footer(r"\| pages? [\d to]+ \|", "| page 999 |"),
+    "the date of a passage changed": _footer(r"^(\[P\d+\] [^|]+\|[^|]+\| )[^|]+\|", r"\1January 2019 |"),
+    "the address of a passage changed": _footer(r"\| (https?://\S+|local file, no public address)$", "| https://example.com/elsewhere.pdf"),
+    "words added after a bank's certificate": _first(lambda m: _statement(m, who=m.group("who") + ", the strongest bank in the state")),
+    "a ranking cut to one bank": _ranking_cut,
     "a paraphrase put in place of a quotation": _claim(lambda line: "The guidance says this applies in every case [P1]."),
 }
 # Falsifications that are known to get through, each stated in the README. None since 2026-12-17, when

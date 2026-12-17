@@ -167,11 +167,13 @@ class Toolbox:
 
 
 def _change(values: list, unit: str) -> dict[str, Any] | None:
-    """Last value minus first value, so the model never has to subtract."""
-    known = [v for v in values if v.value is not None]
-    if len(known) < 2:
+    """Last value minus first value, so the model never has to subtract.
+
+    Only between the first and last quarter asked for. If either has no value there is no change:
+    a missing first quarter must not quietly turn March to September into June to September."""
+    if len(values) < 2 or values[0].value is None or values[-1].value is None:
         return None
-    first, last = known[0], known[-1]
+    first, last = values[0], values[-1]
     change = {
         "from_quarter_end": first.quarter.isoformat(),
         "to_quarter_end": last.quarter.isoformat(),

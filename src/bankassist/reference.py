@@ -67,9 +67,13 @@ class Reference:
     def passage(self, text: str) -> list[dict[str, Any]]:
         """Every stored passage with exactly this text. The same text can be stored in more than one document."""
         rows = self.conn.execute(
-            "SELECT d.collection, d.superseded, d.title, d.url FROM chunks c JOIN documents d USING (doc_id) WHERE c.text = %s",
-            (text,)).fetchall()
-        return [{"collection": row[0], "superseded": row[1], "title": row[2], "url": row[3]} for row in rows]
+            "SELECT d.collection, d.superseded, d.title, d.agency, d.published, c.page_start, c.page_end, d.url"
+            " FROM chunks c JOIN documents d USING (doc_id) WHERE c.text = %s", (text,)).fetchall()
+        return [{"collection": collection, "superseded": superseded, "title": title, "url": url,
+                 # The line an answer must print for this passage after its id: written here again, not taken from compose.py.
+                 "heading": " | ".join([title, agency, published, f"page {first}" if first == last else f"pages {first} to {last}",
+                                        url or "local file, no public address"])}
+                for collection, superseded, title, agency, published, first, last, url in rows]
 
     def definition(self, metric: str) -> str:
         entry = yaml.safe_load(METRICS_FILE.read_text(encoding="utf-8"))["metrics"][metric]
