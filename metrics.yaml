@@ -7,7 +7,8 @@
 # never an average of each bank's ratio.
 #
 # `definition` is the plain-English definition shown beside every figure.
-# The owner writes it. An empty definition means the metric is not reviewed yet.
+# The ten below were drafted by Claude on 2026-12-17 at the owner's request. They
+# are the owner's to revise in their own words; an empty one fails a test.
 #
 # Field names, titles and descriptions under `fields` are copied from the
 # FDIC's definition file (reference/fdic_api/risview_properties.yaml), and a
@@ -28,6 +29,7 @@ fields:
   LNLSNET:
     fdic_title: "LOANS AND LEASES-NET"
     fdic_description: null
+    checked: "LNLSGR minus the allowance for loan losses (LNATRES), for the five hand-check banks at 2026-09-30."
   LNLSGRJ:
     fdic_title: "LOANS AND LEASES-TOTAL ADJUSTED"
     fdic_description: null
@@ -35,6 +37,7 @@ fields:
   NCLNLS:
     fdic_title: "TOTAL N/C-LOANS & LEASES"
     fdic_description: null
+    checked: "Loans 90 or more days past due plus nonaccrual loans (P9LNLS + NALNLS), for the five hand-check banks at 2026-09-30."
   NETINCA:
     fdic_title: "NET INCOME- BANK- ANN"
     fdic_description: null
@@ -42,11 +45,11 @@ fields:
   NIMA:
     fdic_title: "NET INTEREST INCOME ANNUALLY"
     fdic_description: null
-    checked: "Year-to-date net interest income (NIM) scaled to a full year, same factors as NETINCA."
+    checked: "Year-to-date net interest income (NIM) scaled to a full year, same factors as NETINCA. NIM is total interest income minus total interest expense (INTINC - EINTEXP) for the five hand-check banks."
   NTLNLSA:
     fdic_title: "TOTAL LN&LS NET-CHG-ANN"
     fdic_description: null
-    checked: "Year-to-date net charge-offs (NTLNLS) scaled to a full year, same factors as NETINCA. Negative when recoveries exceed charge-offs."
+    checked: "Year-to-date net charge-offs (NTLNLS) scaled to a full year, same factors as NETINCA. Negative when recoveries exceed charge-offs. NTLNLS is charge-offs minus recoveries (DRLNLS - CRLNLS) for the five hand-check banks."
   ASSET5:
     fdic_title: "TOTAL ASSETS-CAVG5"
     fdic_description: null
@@ -75,7 +78,7 @@ fields:
 metrics:
   total_assets:
     label: "Total assets"
-    definition: ""
+    definition: "Everything the bank owns at the quarter end, in thousands of dollars: cash, loans, securities, premises and other assets. Off-balance-sheet items are not included."
     kind: amount
     formula: {numerator: ASSET}
     unit: usd_thousands
@@ -86,7 +89,7 @@ metrics:
 
   total_deposits:
     label: "Total deposits"
-    definition: ""
+    definition: "All money held on deposit at the bank at the quarter end, in thousands of dollars, including deposits in foreign offices."
     kind: amount
     formula: {numerator: DEP}
     unit: usd_thousands
@@ -97,9 +100,9 @@ metrics:
 
   total_loans:
     label: "Total loans"
-    definition: ""
+    definition: "All loans and leases the bank holds at the quarter end, in thousands of dollars, before the allowance for loan losses is subtracted (gross loans)."
     kind: amount
-    formula: {numerator: LNLSGR}   # gross loans and leases; the owner to confirm gross or net
+    formula: {numerator: LNLSGR}   # gross, not net: decided 2026-12-17, see PLAN.md
     unit: usd_thousands
     decimals: 0
     grain: "one bank, one quarter end"
@@ -108,7 +111,7 @@ metrics:
 
   loan_to_deposit_ratio:
     label: "Loan-to-deposit ratio"
-    definition: ""
+    definition: "Net loans and leases (gross loans minus the allowance for loan losses) as a percentage of total deposits at the quarter end. Above 100 means the bank has lent out more than it holds in deposits."
     kind: ratio
     formula: {numerator: LNLSNET, denominator: DEP, multiply_by: 100}
     unit: percent
@@ -119,7 +122,7 @@ metrics:
 
   net_interest_margin:
     label: "Net interest margin"
-    definition: ""
+    definition: "Net interest income (interest earned minus interest paid) for the year to date, scaled to a full year, as a percentage of average earning assets over the same period."
     kind: ratio
     formula: {numerator: NIMA, denominator: ERNAST5, multiply_by: 100}
     unit: percent
@@ -130,7 +133,7 @@ metrics:
 
   return_on_assets:
     label: "Return on assets"
-    definition: ""
+    definition: "Net income for the year to date, scaled to a full year, as a percentage of average total assets over the same period."
     kind: ratio
     formula: {numerator: NETINCA, denominator: ASSET5, multiply_by: 100}
     unit: percent
@@ -141,7 +144,7 @@ metrics:
 
   return_on_equity:
     label: "Return on equity"
-    definition: ""
+    definition: "Net income for the year to date, scaled to a full year, as a percentage of average equity capital over the same period."
     kind: ratio
     formula: {numerator: NETINCA, denominator: EQ5, multiply_by: 100}
     unit: percent
@@ -152,7 +155,7 @@ metrics:
 
   noncurrent_loans_ratio:
     label: "Noncurrent loans ratio"
-    definition: ""
+    definition: "Noncurrent loans and leases (90 days or more past due, or no longer accruing interest) as a percentage of total loans and leases at the quarter end."
     kind: ratio
     formula: {numerator: NCLNLS, denominator: LNLSGRJ, multiply_by: 100}
     unit: percent
@@ -163,7 +166,7 @@ metrics:
 
   net_charge_off_rate:
     label: "Net charge-off rate"
-    definition: ""
+    definition: "Loans written off minus amounts recovered on loans written off earlier, for the year to date and scaled to a full year, as a percentage of average total loans and leases. A negative value means recoveries were larger than write-offs."
     kind: ratio
     formula: {numerator: NTLNLSA, denominator: LNLSGR5, multiply_by: 100}
     unit: percent
@@ -174,7 +177,7 @@ metrics:
 
   efficiency_ratio:
     label: "Efficiency ratio"
-    definition: ""
+    definition: "Noninterest expense, leaving out amortization and impairment of intangible assets, as a percentage of net interest income plus noninterest income, year to date. Lower means less cost per dollar of revenue; above 100 means costs exceeded revenue."
     kind: ratio
     formula: {numerator: EEFF, denominator: IEFF, multiply_by: 100}
     unit: percent

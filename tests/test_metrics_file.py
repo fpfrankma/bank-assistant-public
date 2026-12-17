@@ -59,7 +59,6 @@ def test_each_ratio_uses_the_fdics_own_numerator_and_denominator(fdic) -> None:
     assert len(checked) == 6
 
 
-@pytest.mark.xfail(reason="the owner writes the plain-English definitions", strict=False)
 def test_every_metric_has_a_definition() -> None:
     missing = [m.name for m in load_metrics().metrics.values() if not m.definition]
     assert not missing, f"no definition yet: {missing}"

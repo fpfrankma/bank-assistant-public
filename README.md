@@ -1,6 +1,6 @@
 # Bank-data assistant
 
-Work in progress. Stages 1 and 2 of 8 are finished. See [PLAN.md](PLAN.md) for status and [WALKTHROUGH.md](WALKTHROUGH.md) for how each stage works.
+Work in progress. Stages 1 to 3 of 8 are finished. See [PLAN.md](PLAN.md) for status and [WALKTHROUGH.md](WALKTHROUGH.md) for how each stage works.
 
 ## What it does
 
@@ -29,7 +29,8 @@ The Compose file has not been run yet on this machine (Docker is not installed).
 | Reload | 0 API requests, database contents unchanged |
 | Metrics hand-checked | 10 metrics x 5 banks, plus the five as a group: 60 values match |
 | Computed vs FDIC-published ratios | 396 agree, 24 explained (banks with no loans), 0 unexplained |
-| Tests | 88 pass, 1 expected failure (metric definitions not yet written) |
+| Permission check | a bank outside the caller's list is refused, directly and over MCP |
+| Tests | 116 pass |
 
 Still to be measured: retrieval recall on the golden set, time to first token, tokens per second, memory used by the model.
 

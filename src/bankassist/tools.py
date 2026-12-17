@@ -1,0 +1,142 @@
+"""The tools themselves. Every call goes through `Toolbox.call`, which always
+does the same three things in the same order:
+
+    1. check the arguments against the tool's schema
+    2. check the caller may see every bank involved
+    3. read the data, through a read-only database connection
+
+The caller is fixed when the Toolbox is built. No argument can change it.
+A refusal is a normal result ({"ok": false, ...}), not an exception, so the
+model sees a plain reason it can pass on.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Any
+
+import jsonschema
+import psycopg
+
+from bankassist.fetch import quarter_ends
+from bankassist.metric_query import InvalidRequest, MetricRequest, run
+from bankassist.metrics import MetricSet
+from bankassist.permissions import Caller, PermissionDenied, require_banks
+from bankassist.tool_schemas import tool_schemas
+
+SOURCE_NAME = "FDIC BankFind Suite API, financials endpoint"
+
+
+class Toolbox:
+    def __init__(self, caller: Caller, conn: psycopg.Connection, metric_set: MetricSet) -> None:
+        self.caller = caller
+        self.conn = conn  # opened by the application with the read-only role
+        self.metric_set = metric_set
+        self.schemas = tool_schemas(list(metric_set.metrics))
+        self._handlers = {
+            "find_bank": self._find_bank,
+            "list_metrics": self._list_metrics,
+            "get_metric": self._get_metric,
+        }
+
+    def call(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        if name not in self._handlers:
+            return _refusal("unknown_tool", f"there is no tool named {name!r}")
+        try:
+            jsonschema.validate(arguments, self.schemas[name]["input_schema"])
+        except jsonschema.ValidationError as problem:
+            return _refusal("invalid_input", problem.message)
+        try:
+            return {"ok": True, **self._handlers[name](arguments)}
+        except PermissionDenied as problem:
+            return _refusal("permission_denied", str(problem))
+        except (InvalidRequest, ValueError) as problem:  # ValueError: an impossible date
+            return _refusal("invalid_input", str(problem))
+
+    # --- the three tools ----------------------------------------------------
+
+    def _find_bank(self, args: dict[str, Any]) -> dict[str, Any]:
+        # The caller's list is part of the query, so a bank outside it cannot match.
+        pattern = "%" + args["name"].replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        rows = self.conn.execute(
+            "SELECT cert, name, city, stalp FROM institutions"
+            " WHERE cert = ANY(%s) AND name ILIKE %s AND (%s::text IS NULL OR stalp = %s)"
+            " ORDER BY asset DESC LIMIT 10",
+            (sorted(self.caller.banks), pattern, args.get("state"), args.get("state")),
+        ).fetchall()
+        return {"matches": [_bank(row) for row in rows]}
+
+    def _list_metrics(self, args: dict[str, Any]) -> dict[str, Any]:
+        earliest, latest = self.conn.execute("SELECT min(repdte), max(repdte) FROM financials").fetchone()
+        return {
+            "metrics": [_describe(metric) for metric in self.metric_set.metrics.values()],
+            "quarter_ends": {"earliest": earliest.isoformat(), "latest": latest.isoformat()},
+            "metrics_version": self.metric_set.version,
+        }
+
+    def _get_metric(self, args: dict[str, Any]) -> dict[str, Any]:
+        if "certs" in args:
+            certs = args["certs"]
+            require_banks(self.caller, certs)
+            scope = "one bank" if len(certs) == 1 else f"group of {len(certs)} banks, total over total"
+        else:
+            certs = self._callers_banks_in(args["state"])
+            if not certs:
+                raise PermissionDenied(f"this caller may not see any banks in {args['state']}")
+            scope = f"the {len(certs)} banks in {args['state']} this caller may see, total over total"
+
+        latest: date = self.conn.execute("SELECT max(repdte) FROM financials").fetchone()[0]
+        end = date.fromisoformat(args["end_quarter"]) if "end_quarter" in args else latest
+        quarters = tuple(quarter_ends(end, args.get("quarters", 1)))
+        values = run(self.conn, self.metric_set, MetricRequest(args["metric"], quarters, certs=tuple(certs)))
+
+        banks = self.conn.execute(
+            "SELECT cert, name, city, stalp FROM institutions WHERE cert = ANY(%s) ORDER BY name", (certs,)
+        ).fetchall()
+        data_version = self.conn.execute(
+            "SELECT index_name FROM load_state WHERE endpoint = 'financials'"
+        ).fetchone()[0]
+        return {
+            "metric": _describe(self.metric_set.metrics[args["metric"]]),
+            "scope": scope,
+            "banks": [_bank(row) for row in banks] if "certs" in args else [],
+            "values": [
+                {
+                    "quarter_end": v.quarter.isoformat(),
+                    "value": None if v.value is None else str(v.value),
+                    "numerator_total": None if v.numerator is None else str(v.numerator),
+                    "denominator_total": None if v.denominator is None else str(v.denominator),
+                    "banks_counted": v.banks,
+                    "note": v.note,
+                }
+                for v in values
+            ],
+            "source": {"name": SOURCE_NAME, "data_version": data_version},
+            "metrics_version": self.metric_set.version,
+        }
+
+    def _callers_banks_in(self, state: str) -> list[int]:
+        rows = self.conn.execute(
+            "SELECT cert FROM institutions WHERE stalp = %s AND cert = ANY(%s) ORDER BY cert",
+            (state, sorted(self.caller.banks)),
+        ).fetchall()
+        return [row[0] for row in rows]
+
+
+def _refusal(code: str, message: str) -> dict[str, Any]:
+    return {"ok": False, "error": code, "message": message}
+
+
+def _bank(row: tuple) -> dict[str, Any]:
+    return {"cert": row[0], "name": row[1], "city": row[2], "state": row[3]}
+
+
+def _describe(metric) -> dict[str, Any]:
+    return {
+        "name": metric.name,
+        "label": metric.label,
+        "definition": metric.definition,
+        "formula": metric.formula_text,
+        "unit": metric.unit,
+        "grain": metric.grain,
+    }

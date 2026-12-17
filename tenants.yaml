@@ -1,0 +1,35 @@
+# Who may see which banks. Two simulated tenants, to demonstrate permission checks.
+#
+# The lists are explicit FDIC certificate numbers, written out on 2026-12-17 from
+# the loaded data. A tenant sees a bank only if its number is in the list. The
+# tools refuse any request that names a bank outside the caller's list, and a
+# state total for a caller covers only that caller's banks in the state.
+#
+# The caller's tenant name is given by the application when it starts the tool
+# server. It is never read from the model's output or from the question.
+
+tenants:
+  wisconsin_desk:
+    description: "All 150 loaded Wisconsin banks, and no Oklahoma banks."
+    banks: [
+    1022, 1513, 2455, 2467, 2468, 2469, 2477, 2482, 5286, 5295, 5297, 5304, 5306, 5317, 5335,
+    5336, 5337, 5357, 5364, 6186, 6194, 6195, 6198, 8693, 8695, 8698, 8700, 8714, 9035, 9036,
+    9037, 9517, 9523, 9526, 9529, 9536, 10004, 10011, 10012, 10015, 10044, 10378, 10380, 10382,
+    10383, 10384, 10741, 11225, 11228, 11232, 11235, 11236, 11595, 11601, 11608, 11623, 12322,
+    12325, 12327, 12331, 12349, 12354, 12511, 12512, 12513, 12514, 12517, 12661, 12788, 12814,
+    13030, 13032, 13033, 13054, 13055, 13058, 13242, 13264, 13454, 13565, 14222, 14266, 14316,
+    14400, 14445, 14560, 14660, 14769, 14907, 14911, 14914, 14960, 14995, 15046, 15091, 15092,
+    15136, 15146, 15152, 15228, 15229, 15242, 15271, 15779, 15799, 16160, 16840, 17162, 18361,
+    18569, 18922, 19608, 19772, 19795, 20296, 21085, 22334, 23537, 26689, 28400, 28480, 28513,
+    28530, 28614, 28679, 28790, 28983, 29188, 29293, 29294, 29657, 29676, 29691, 29745, 30313,
+    30422, 30516, 30585, 33812, 34052, 34074, 34162, 34240, 34717, 34799, 35237, 35333, 57093,
+    57265, 58780
+    ]
+
+  regional_desk:
+    description: "The 20 largest loaded banks in each of Wisconsin and Oklahoma, by total assets at 2026-09-30 (40 banks)."
+    banks: [
+    2315, 3182, 4062, 4091, 4147, 4160, 4190, 5304, 10044, 10667, 11236, 11522, 12484, 12517,
+    14266, 14899, 15091, 15118, 15229, 15399, 16160, 18569, 18922, 19288, 19608, 19772, 20296,
+    22334, 23473, 23537, 25738, 27210, 28513, 28679, 32084, 34207, 34717, 35237, 57265, 59093
+    ]

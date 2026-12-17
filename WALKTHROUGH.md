@@ -79,3 +79,38 @@ No part of the SQL text comes from the request. The metric name is looked up amo
 The first version reported the five-bank group's net charge-off rate as `-0.00`. The totals are -413.32 / 10,133,599, which is -0.0041%, and rounding that to 2 decimals keeps the minus sign. A reader would take `-0.00` for an error, so a rounded zero is now reported as `0.00`, with a test. Two related cases are handled on purpose: a bank with no loans (two trust companies, 24 rows) gets "not defined" for the two loan ratios where the FDIC publishes 0, and a negative rate (Johnson Bank, -0.05%) is kept, because it means recoveries exceeded charge-offs.
 
 A smaller surprise: the API's own sum feature (`agg_sum_fields`) drops the fraction of each bank's value before adding. Its total for the five banks' annualized net income is 267,085 against our 267,086.66.
+
+## Stage 3: tools, permissions and the MCP server
+
+### What was built
+
+- `tenants.yaml`: two simulated tenants with explicit lists of FDIC certificate numbers. `wisconsin_desk` sees all 150 Wisconsin banks. `regional_desk` sees the 20 largest banks in each state (40). The lists overlap in 20 banks.
+- `permissions.py`: one function, `require_banks(caller, certs)`, that raises unless every bank is on the caller's list.
+- `tool_schemas.py`: the name, description and JSON Schema of three tools: `find_bank`, `list_metrics`, `get_metric`. (`search_guidance` arrives with the documents in stage 5.)
+- `tools.py`: a `Toolbox` built for one caller. Every call does three things in order: check the arguments against the schema, check the caller may see every bank, read through the read-only connection. A refusal is an ordinary result, `{"ok": false, "error": "permission_denied", ...}`.
+- `mcp_server.py`: 55 lines that translate MCP messages into `Toolbox.call`. Started as `python -m bankassist.mcp_server --tenant wisconsin_desk`.
+
+A direct tool call takes about 4 ms. Starting a server process, listing its tools and making one call over MCP takes about 3.7 seconds, nearly all of it Python start-up.
+
+### The decision that mattered
+
+**The caller's identity is fixed when the application starts the tool server, and no tool has an argument for it.**
+
+The rejected alternative was a `tenant` argument on each tool. Tool arguments are written by the model, so the model, or a sentence in a document telling the model what to do, could then choose the tenant. With identity outside the schema there is nothing to choose: every schema sets `additionalProperties: false`, so a call that adds `"tenant": "regional_desk"` is refused as invalid input. A test sends exactly that over the real protocol.
+
+The cost is one server process per caller. That is fine for a command-line demo and wrong for a service with many users, where identity would come from an authenticated connection (for example a token the server verifies on each HTTP request). The rule is "identity never comes from the model". One process per tenant is only this project's way of meeting it.
+
+### Three questions a senior engineer would ask
+
+**1. Where exactly is the check, and what stops a new tool from skipping it?**
+`get_metric` calls `require_banks` before any query. `find_bank` puts the caller's list into the query itself (`WHERE cert = ANY(list)`), so a bank outside it cannot match. Nothing structural forces a future tool to do either; the guard is a test per tool. A second, independent layer would be row-level security in PostgreSQL keyed on the tenant, so that a forgotten check returns no rows. It is not built.
+
+**2. What does a refusal give away?**
+The message for a real bank outside the list and for a made-up number is the same sentence, checked by a test, so a refusal does not confirm a bank exists. `find_bank` returns no matches. A group that contains one forbidden bank is refused whole, because a partial total would silently answer a different question. A state total covers only the caller's banks in that state and says so: Wisconsin total assets is 115,634,947 (150 banks) for `wisconsin_desk` and 59,735,496 (20 banks) for `regional_desk`. The same question gives different numbers to different callers, and the count in the answer is what makes that visible. This was a judgment call; refusing state totals outright was the alternative.
+
+**3. The MCP library already takes a schema. Why validate again in `tools.py`?**
+So the guarantee does not depend on how the tool is reached. `Toolbox.call` is the one entry point, used directly by tests and by the MCP adapter, and it validates with the `jsonschema` library before anything else. The tests show the refusals carry this project's own error text when they arrive over MCP, which means the check that refused them is ours.
+
+### One thing that surprised
+
+The installed MCP library is version 2.3, and its interface differs from the 1.x one in most published examples. The decorator style (`@server.call_tool()`) is gone: handlers are passed to the `Server` constructor as `on_list_tools` and `on_call_tool`, and fields are named `input_schema` and `is_error`. The first inspection failed with `Server has no attribute 'call_tool'`. The server was then written from the installed package's own signatures, and the dependency is pinned to `mcp>=2.3,<3`.
