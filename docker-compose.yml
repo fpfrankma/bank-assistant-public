@@ -1,0 +1,22 @@
+# PostgreSQL 17 with the pgvector extension, for local development only.
+# Port 5433 on the host, so it does not collide with another PostgreSQL on 5432.
+# Tables and the read-only role are created by:  python -m bankassist.initdb
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: bank_owner
+      POSTGRES_PASSWORD: ${BANK_OWNER_PASSWORD:-bank_owner}
+      POSTGRES_DB: bank
+    ports:
+      - "127.0.0.1:5433:5432"   # reachable from this machine only
+    volumes:
+      - bank_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bank_owner -d bank"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  bank_pgdata:
