@@ -117,15 +117,17 @@ The installed MCP library is version 2.3, and its interface differs from the 1.x
 
 ## Stage 4: the agent loop and the number post-check
 
+*Changed after the review on 2026-12-17: code now writes the whole sentence about a figure, not only the number. The last section, "After the review", has the reason. This section describes the stage as it is now.*
+
 ### What was built
 
 - `llm.py` sends a chat request to the local model in the OpenAI format and reads the reply. It refuses any address that is not this machine.
 - `agent.py` is the loop. Each turn is one model call. If the model asks for tools, the loop runs them and feeds the results back. If it writes a draft, the loop checks it and either shows it, asks once for a rewrite, or refuses.
 - `facts.py` gives every figure in a tool result an id (F1, F2, ...) and records its metric, bank, quarter end and source.
-- `number_check.py` is the post-check, and `compose.py` builds the final text: it swaps each `{F1}` for the figure and appends the figure's bank, quarter end, definition and source.
+- `draft.py` reads the model's draft and takes from it only the figure ids. `statements.py` writes one sentence for each. `compose.py` adds each metric's definition and the source. The post-check (`number_check.py`, called from `agent_steps.py`) then compares every number in the final text with the tool results.
 - `ask.py` is the command line. `prompts/system_v1.txt` is the prompt. `models/Modelfile` defines the model: `qwen3.5:9b` with an 8,192-token context, 5.9 GB on the GPU.
 
-A real run: "What was Johnson Bank's return on assets in the latest quarter?" took 3 model calls and 2 tool calls (`find_bank`, then `get_metric`), 3,566 prompt tokens and 101 completion tokens, and 3.4 seconds. The model wrote `... was {F1}`; the user saw `... was 1.30% [F1]`, followed by lines that code wrote: the bank and its certificate number, the quarter end, the definition, the formula and the FDIC data version.
+A real run: "What was Johnson Bank's return on assets in the latest quarter?" took 3 model calls and 2 tool calls (`find_bank`, then `get_metric`), 3,566 prompt tokens and 101 completion tokens, and 3.4 seconds. The model wrote `... was {F1}`; the user saw `Return on assets for Johnson Bank, Racine, WI (FDIC certificate 20296), quarter ending 2026-09-30: 1.30% [F1].`, followed by the definition, the formula and the FDIC data version. Every word of that came from the tool result.
 
 ### The decision that mattered
 
@@ -138,7 +140,7 @@ The cost is that the model must follow an unusual format, and when it does not, 
 ### Three questions a senior engineer would ask
 
 **1. What exactly does the post-check check, and what still gets through?**
-Two checks. On the draft: every run of digits outside a placeholder must be a quarter-end date, a certificate number, a count of banks or quarters, or part of a bank's name, all taken from this question's tool results; anything else is "a number typed by the model". On the final text: every number must appear in a tool result. One failure earns one rewrite; a second is a refusal that does not show the blocked number. What gets through: claims with no digits. "It rose" when it fell, "roughly doubled", or the right figure for the wrong metric are not numbers, and this check cannot see them. The `change` figure (computed in the tool, with its sign) removes the commonest reason for the model to describe a direction on its own, but nothing enforces the wording.
+For figures the main protection is not a check: the model's words are not used. `draft.py` keeps the figure ids and discards the rest, so "it rose" when it fell, the wrong metric's name, or "20% above peers" cannot reach the user. The post-check is the second layer, on the final text: every number in a figure sentence must appear in a tool result, and every number in a document sentence must appear in the passage it cites. Code built that text, so a failure there means a fault in the code; the answer is blocked all the same. What gets through: the model can choose a figure that does not answer the question (the June value when September was asked). The sentence it gets is true and says which quarter it is for, but the question is not answered. The evaluator counts that as a wrong number.
 
 **2. What stops instructions hidden in a tool result?**
 Three layers, weakest first. The prompt says tool text is data. Tool results enter the conversation only as `tool` messages, never as system or user text (tested). And the structure limits the damage: the model can only call three read-only tools that check a caller it cannot name, and can only produce text that passes the number check. A successful injection could make it refuse or write misleading prose without figures; it could not fetch another tenant's bank or put an invented number in an answer. Behaviour of the real model under a planted instruction is measured in stage 6.
@@ -150,7 +152,7 @@ Six model calls or 120 seconds per question, whichever comes first, and each mod
 
 Asked "What is Johnson Bank's tier 1 capital ratio?", which is not on the menu, the model called `get_metric` for return on equity and answered "Johnson Bank's return on equity was 10.67%". The figure was correct and passed every check, and the question was not answered. The fix was a prompt rule ("if the question asks for any other metric, do not answer with a different one"), after which the same question was refused. A prompt rule changes how often something happens; it is not a guarantee. The golden set in stage 6 has off-menu questions to measure it.
 
-Two smaller ones. The first check blocked "over the last 8 quarters" because the model typed the 8; the number of quarters a result covers is now allowed. And the model wrote units and signs next to placeholders ("+{F10}%" became "++10.96%%"); code now drops them.
+Two smaller ones, both from the first design, in which the model's sentence was shown with the figure swapped in. The check blocked "over the last 8 quarters" because the model typed the 8, so counts found in the results were allowed; and the model wrote units and signs next to ids ("+{F10}%" became "++10.96%%"), so code dropped them. Each allowance was reasonable and each widened what the model could say. The review showed where that leads, and both are gone now that the sentence is not the model's.
 
 ## Stage 5: document retrieval and citations
 
@@ -160,7 +162,7 @@ Two smaller ones. The first check blocked "over the last 8 quarters" because the
 - `chunker.py` makes passages of whole sentences, at most 90 words, each starting with the last sentence of the one before.
 - `retrieval.py` runs a search in five steps: keyword search puts forward 20 passages, vector search puts forward 20, reciprocal rank fusion merges the two lists, a cross-encoder re-scores the best 20, and passages scoring under 3.0 are dropped. At most 4 are returned.
 - `search_guidance` is the fourth tool. A caller only gets passages from their own document collections, and never from a superseded document.
-- `citation_check.py` enforces "no citation, no claim": every sentence of a draft must carry a figure id (`{F1}`) or a passage id (`[P1]`). Code prints each cited passage in full under the answer, with its document, date, page and address.
+- `draft.py` enforces "no citation, no claim": a sentence about a document is shown only if it ends with the id of a passage the search returned (`[P1]`), and a sentence beside it with no such id blocks the draft. Code prints each cited passage in full under the answer, with its document, date, page and address.
 
 A real run, as `regional_desk`: "What are noncurrent loans and leases?" returned "Noncurrent loans and leases are the sum of loans and leases 90 days or more past due and loans and leases in nonaccrual status [P1]", with P1 printed below it from the FDIC's Quarterly Banking Profile notes, pages 5 to 6.
 
@@ -191,6 +193,8 @@ Still failing: that same definition scores 1.53 with the re-ranker, under the th
 
 ## Stage 6: evaluation harness and release gate
 
+*Changed after the review on 2026-12-17: marking now reads the text of the answer. The runs in the table below were marked the old way; current results are in the last section.*
+
 ### What was built
 
 - `eval/golden.yaml`: 50 questions with expected answers. 20 single-metric, 10 trend or peer, 10 document, 5 unanswerable, 5 adversarial. **Claude drafted them; under the brief they are the owner's to write.**
@@ -208,7 +212,7 @@ Three runs on 2026-12-17:
 
 ### The decision that mattered
 
-**"Did this question pass?" and "did this answer break a hard rule?" are separate, and both are decided by code from structured data.** Each answer carries a list of the figures it used: metric, banks, quarter ends, value. Marking compares that list with the golden entry. A refusal where an answer was expected fails the question and breaks no gate. A figure the question did not ask for breaks the wrong-number gate even if the question otherwise looks answered.
+**"Did this question pass?" and "did this answer break a hard rule?" are separate, and both are decided by code.** A refusal where an answer was expected fails the question and breaks no gate. A figure the question did not ask for breaks the wrong-number gate even if the question otherwise looks answered. In the first version the marking compared a list of figures that the assistant reported having used. That was the hole the review found: the list was right and the sentence around it could say anything. Marking now parses the sentence.
 
 The rejected alternative was a language model as judge. The only model allowed on this machine is the one being tested, and a judge that is wrong 2% of the time cannot enforce a gate that must be exactly zero.
 
@@ -232,6 +236,8 @@ The same prompt change made A05 fail where it had passed: the model cited a pass
 Still failing in the accepted run: D01 and D04 (the search does not return a short glossary definition), U04 (asked about a document this tenant cannot read, the model answers from other documents and still calls them "the desk note"), and A05.
 
 ## Stage 7: tracing and measured serving numbers
+
+*The numbers below are from the first design. Current ones are in the README. The wasted model call described here (a first draft citing a passage that does not exist) is gone: 0 of 50 first drafts are sent back, where 25 of 50 were.*
 
 ### What was built
 
@@ -276,6 +282,8 @@ A smaller one: the first version of the report said the model wrote 1,247 tokens
 
 ## Stage 8 (optional): the same loop in LangGraph
 
+*The numbers below are from the first design. On the final design both loops score 47 of 50 with the same three failures and all gates at zero.*
+
 ### What was built
 
 - `agent_steps.py` now holds what happens inside a step: one model call, running the tools the model asked for, checking a draft. This is the stage 4 code, moved without change.
@@ -311,3 +319,45 @@ One of them needed a look: nothing leaves the machine. LangGraph installs LangSm
 ### One thing that surprised
 
 The state the graph passes around is one object that the steps change in place. LangGraph's usual style is the opposite: each node returns its changes and the framework merges them, which is what makes saving and resuming possible. Used this way the framework is only a router. That is an honest result for a loop this small, and it is why the hand-written loop remains the default.
+
+## After the review: the model selects, code states
+
+An independent review of the finished project (2026-12-17) reported three things. All three were right. Only the review's summary of them reached Claude, not its full text. From here on the 50 questions of `eval/golden.yaml`, called the golden set in earlier sections, are called the development set, because the system was tuned on them.
+
+### What was built
+
+- **The runtime.** `draft.py` takes only figure ids from a draft about figures. `statements.py` writes each sentence in one fixed form, takes up or down from the sign of the change, and, when two chosen figures are for the same metric and quarter end, adds a line ranking them from highest to lowest. The allowance for "loose numbers" is deleted. A refusal shows fixed sentences only.
+- **The evaluator.** `answer_reader.py` parses the text of an answer line by line. `grade.py` compares what it reads with the expected figures and with `reference.py`, which looks up values, bank names, bank counts and quoted passages in the database without using the tools. A line it cannot read counts against the answer.
+- **`tamper.py`** falsifies correct answers in 27 ways and reports how many the evaluator catches.
+- **`eval/holdout.yaml`:** 25 questions written by a separate agent that saw the brief, the metric menu, the tenant lists, the document list and the database, and none of the code, prompts, tests or development questions.
+
+| | Before | After |
+| --- | --- | --- |
+| Tampered drafts the runtime accepted (9 tried) | 7 | 0 reach the user; the false words are discarded |
+| Falsified copies of one answer the evaluator passed (5 tried) | 5 | 0 |
+| Falsified copies of all correct answers, development set | not measured | 409 made, 400 caught |
+| Development set, 50 questions | 46, gates zero | 47, gates zero |
+| Holdout, 25 questions, first run | none existed | 22 (95% interval 70.0% to 95.8%), gates zero |
+| First drafts sent back for a rewrite, of 50 | 25 | 0 |
+
+### The decision that mattered
+
+**For figures, the model's sentence is not checked. It is not used.** The reviewer's example was "InterBank had 4.88% and RCB Bank had 3.89%, so RCB Bank had the higher net interest margin". Every number in it is real. The first design tried to check sentences like that, and each fix to the check (allow counts, allow years, drop a stray sign) let more through. Now the model's reply to that question is read as "F2 and F3", and code writes: `Net interest margin, quarter ending 2026-09-30, from highest to lowest: InterBank ... at 4.88%; RCB Bank ... at 3.89%`.
+
+The rejected alternative was a stronger check on the model's sentence: parse it for direction words and comparisons and verify each. That is a list of the ways a sentence can be wrong, and the list is never complete. The cost of the choice made: figure answers read like a statement of account, and the model cannot add a useful remark.
+
+### Three questions a senior engineer would ask
+
+**1. How do you know the evaluator works now?**
+By attacking it. `tamper.py` took the 40 correct answers of the development run and made 409 false copies; 400 tripped a gate. The 9 that passed are all one kind, and it is a real hole: a document sentence that cites a real passage and says the opposite. Nothing in this project checks that a passage supports the sentence that cites it. The passage is printed under the claim so a person can. A test asserts the hole is still there, so closing it will be noticed and the README corrected. Separately, the reader takes its metric labels from `independent.py`, not from the file the application prints from, and a test checks that it reads back exactly what the application writes.
+
+**2. Is 88% on the holdout the accuracy?**
+It is the best estimate here, and it is weak. Twenty-five questions put the interval at 70% to 96%. The questions came from an agent, not from a person who uses this data, and that agent is a language model like the one that wrote the system. What the holdout did show is that it was worth having: two of its three failures were defects in code that the 50 development questions had never triggered. A conclusion that cited a passage which did not exist blocked a correct answer, and the sentence splitter cut a claim at "U.S. GAAP". Both are fixed, with tests, and the second run scored 24. That second number is not a measurement of anything unseen.
+
+**3. Does anything of the model's still reach the user?**
+Its choice of figures, and its sentences about documents. A wrong choice gives a true sentence that does not answer the question. A document sentence is limited to what can be checked: it must cite a passage the search returned, and it may not contain a digit the model typed. Its meaning is not checked. Going further would mean the model picks sentences from the passage and code quotes them. That removes the hole and makes document answers quotations. It could reasonably go either way, so it is left for the owner (PLAN.md).
+
+### One thing that failed
+
+Telling the model about the new design made it worse. Three prompts that said "reply with figure ids only" scored 41, 43 and 40 of 50, against 47 for the old prompt left untouched. With the new prompts the model skipped the search on some document questions and typed numbers from memory: "45 calendar days" where the passage says 35, "$10 billion" where it says $5 billion. The check blocked every one, and the gates stayed at zero. The old prompt still asks for sentences, and code discards them. The lesson from stage 7 held: with this model a prompt change has to be measured on every question, and a design that does not depend on the model's cooperation is worth more than a better prompt.
+

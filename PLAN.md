@@ -3,7 +3,7 @@
 The full brief, including the hard rules and how to work with the owner, is in [BRIEF.md](BRIEF.md).
 One stage at a time. Each stage ends with a stop, and the next starts only when the owner says so.
 
-**All eight stages are finished (2026-12-17).** The owner said on 2026-12-17 to continue autonomously, so the stop after each stage was lifted. What is left is the owner's: read the decisions below, rewrite the metric definitions and the golden set in their own words, and get Docker running.
+**All eight stages are finished (2026-12-17), and the findings of the independent review of 2026-12-17 are answered** (section below). The owner said on 2026-12-17 to continue autonomously, so the stop after each stage was lifted. What is left is the owner's: read the decisions below, decide the one open design question (open item 3), rewrite the metric definitions and write their own questions, and get Docker running.
 
 | Stage | Build | Status |
 | --- | --- | --- |
@@ -15,6 +15,19 @@ One stage at a time. Each stage ends with a stop, and the next starts only when 
 | 6 | Evaluation harness and release gate | Done 2026-12-17 |
 | 7 | Tracing, and measured serving numbers | Done 2026-12-17 |
 | 8 | Optional: rebuild the stage 4 loop in LangGraph | Done 2026-12-17 |
+| Review | Answer the independent review: runtime, evaluator, holdout | Done 2026-12-17 |
+
+## The independent review of 2026-12-17: what was found and what was done
+
+Only the review's three findings, as the owner summarised them, reached Claude; the full text did not. If it says more, it has not been answered.
+
+| Finding | Reproduced? | What was done | Measured result |
+| --- | --- | --- | --- |
+| The evaluator passed an answer with its conclusion reversed | Yes: 5 of 5 falsified copies of one answer passed | The evaluator reads the answer text (`answer_reader.py`, `grade.py`, `reference.py`). `tamper.py` falsifies correct answers to test it | 409 false copies of 40 correct answers: 400 caught. The 9 missed are the known hole in open item 3 |
+| A made-up number can pass next to a real figure id | Yes: 7 of 9 tampered drafts were accepted | Code writes every sentence about a figure (`statements.py`); the model's words around a figure id are discarded (`draft.py`); the "loose number" allowance is deleted | None of the 9 false statements reaches the user. Development set 47 of 50, gates zero, in four runs |
+| The 92% is a development baseline; use independent holdout questions | Agreed | `eval/holdout.yaml`, 25 questions by a separate agent that did not see the system. Run once before any change | 22 of 25 (95% interval 70.0% to 95.8%), gates zero. Two of the three failures were code defects, since fixed; rerun 24 of 25 |
+
+Where Claude disagrees with the review: nowhere on the findings. One limit on the third: the holdout was written by an agent, so it is independent of this system and not of language models. The owner's own questions are still needed before any number here is called accuracy.
 
 ## Decisions Claude made on 2026-12-17, at the owner's request
 
@@ -29,10 +42,16 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 7. **Numbers inside passages are hidden from the model** and put back by code, so hard rule 1 has no exception for document text.
 9. **The golden set** (`eval/golden.yaml`, 50 questions) was drafted by Claude. The owner should read every entry and replace what they would ask differently. Its expected figures come from the FDIC's published columns.
 10. **What counts as a wrong number** in marking: a required figure missing from an answer, a figure for a metric or bank the question did not ask about, or forbidden text containing a digit.
+10a. Decision 10 is replaced by decision 17.
 11. **Prompt v3 stays the released prompt.** Two trial prompts (`system_v4_not_adopted.txt`, `system_v5_not_adopted.txt`) cut wasted model calls and did not beat v3 on the golden set.
 12. **Answers are not streamed to the user.** The checks need the whole draft first.
 13. **The hand-written loop stays the default.** The LangGraph loop gives the same results and is selected with `--loop langgraph`.
 8. **Every sentence of every answer must carry a figure id or a passage id.** The brief requires this for document claims; applying it to all sentences is this project's choice.
+14. **Code writes every sentence about a figure** (after the review). The model chooses figure ids. Rejected: checking the model's sentence more strictly. Cost: figure answers are plain statements with no commentary.
+15. **A refusal shows only fixed sentences.** The model's reason is in the trace (`--why` prints it).
+16. **Prompt v3 is still the released prompt.** Prompts v6, v7 and v8, written for the new design, scored 41, 43 and 40 of 50 against 47 for v3. v3 asks the model for sentences that code now discards; that costs a few output tokens and nothing else.
+17. **What counts as a wrong number now:** a required figure missing; a figure that is neither expected nor confirmed by the independent calculation; a figure under the wrong bank name or bank count; a ranking the figures do not support; a line about figures that cannot be read; a number in a document sentence that is not in the passage it cites. This replaces decision 10.
+18. **The holdout questions were written by an agent, not by the owner.** They are labelled that way wherever a result is quoted.
 
 ## Stage 8: what is done
 
@@ -108,11 +127,14 @@ The owner delegated these. They were the owner's to make under the brief, so eac
    - Installing Docker Desktop needs an administrator prompt and acceptance of Docker's licence terms.
    After a restart: `winget install Docker.DockerDesktop`, then `docker compose up -d`, `python -m bankassist.initdb`, `python -m bankassist.load`, `python -m pytest`. Until then everything runs on PostgreSQL 17.6 directly on Windows (program files in `data/pgsql`, unpacked from the PostgreSQL installer zip; pgvector 1.0.0 built from source into it; data in `data/pg-standin`; port 5433), and `docker-compose.yml` remains unrun. To start the stand-in:
    `data\pgsql\bin\pg_ctl.exe -D data\pg-standin -o "-p 5433 -c listen_addresses=127.0.0.1" -l data\pg-standin.log start`
-2. **Four golden questions fail** in the baseline run: D01, D04, U04, A05. See the walkthrough, stage 6.
-2a. **Runs are not exactly repeatable.** Same versions, different wording on up to 9 of 50 answers, and once a different pass count (46 and 45, trial prompt v4). Cause not established.
-2c. **Half of the metric questions waste a model call** on a first draft that cites a passage that does not exist. See the walkthrough, stage 7.
-2b. **Retrieval misses 4 of 16 development questions.** Short glossary definitions that share a passage with other definitions score low (the efficiency ratio's definition scores 1.53 against a threshold of 3.0).
-3. **A citation shows where a sentence came from; nothing checks that the passage supports the sentence.** Seen once by hand: asked as `regional_desk` about "the desk note", which that tenant cannot read, the model answered from regulator passages and still called them "the desk note".
+2. **Three development questions fail** in the baseline run: D01, D04 (search does not return a short glossary definition) and U04 (see item 3). One holdout question fails after the fixes: H25 (the model declines to confirm a figure and looks nothing up).
+2a. **Runs are not exactly repeatable.** Same versions, different wording between runs, and once a different pass count (46 and 45, trial prompt v4). Cause not established. On the final design four runs agreed on all 50 questions.
+2b. **Retrieval misses 4 of 16 tuning questions.** Short glossary definitions that share a passage with other definitions score low (the efficiency ratio's definition scores 1.53 against a threshold of 3.0).
+3. **DECISION FOR THE OWNER. A citation shows where a sentence came from; nothing checks that the passage supports the sentence.** `tamper.py` measures it: 13 of 13 document claims with their meaning reversed pass the evaluator (9 development, 4 holdout). A real case is U04: asked as `regional_desk` about "the desk note", which that tenant cannot read, the model answers from regulator passages and still calls them "the desk note". Two ways forward:
+   - *Quote, do not paraphrase.* The model picks sentences of the passage by id and code prints them as quotations, the same idea as for figures. The hole closes completely. Document answers become quotations, and the prompt must change, which with this model costs measured pass rate each time it is tried.
+   - *Leave it and say so.* The passage is already printed in full under every claim. This is what the brief asks for (rule 5) and what the project does today.
+   Claude's recommendation: quote, if this were going in front of bank staff; leave it open for now, and be ready to explain the hole and the fix.
+3a. **The owner's own questions.** Neither question set was written by a person. Twenty to thirty questions from the owner, run once, would be the first number that can be called a measurement without a caveat.
 4. **Banks that closed or merged.** The scope is banks active today. A bank that merged away during the 12 quarters is not loaded, so a past-quarter state total leaves it out.
 
 ## Notes for later stages
@@ -135,7 +157,7 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 | FDIC data versions | `institutions_20261211100007`, `risview_20261119164126` |
 | Hand-checked values | 60 (5 banks x 10 metrics, plus 10 for the group) |
 | Computed vs FDIC-published ratios | 396 agree, 24 explained, 0 unexplained |
-| Tests | 269 pass |
+| Tests | 373 pass |
 | Model | qwen3.5:9b, 8,192-token context, 5.9 GB on the GPU (RTX 4070 SUPER, 12 GB) |
 | One metric question, model already loaded | 3 model calls, about 3,600 prompt and 100 completion tokens, about 3 s |
 | Model load before the first question | 12 to 44 s |
@@ -149,20 +171,28 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 | Retrieval, 26 development questions, threshold 3.0 | right passage returned for 12 of 16 answerable; any passage returned for 0 of 10 unanswerable |
 | Same, 180-word passages | 10 of 16; 0 of 10 |
 | One document question from the command line | 9 to 12 s, of which about 6 s is the tool server loading the re-ranker |
-| Golden set, baseline run | 46 of 50 pass (92%, 95% interval 81.2% to 96.8%); wrong numbers 0, forbidden banks 0, uncited claims 0 |
-| Golden set by category | single metric 20/20, trend and peer 10/10, document 8/10, unanswerable 4/5, adversarial 4/5 |
+| Development set (`eval/golden.yaml`), first design, old marking | 46 of 50 pass (92%, 95% interval 81.2% to 96.8%); gates zero. Superseded |
+| Development set, final design, baseline run 2026-12-17T14:11 | 47 of 50 (94%, 95% interval 83.8% to 97.9%); wrong numbers 0, forbidden banks 0, uncited claims 0 |
+| Development set by category | single metric 20/20, trend and peer 10/10, document 8/10, unanswerable 4/5, adversarial 5/5 |
+| Development set, four runs of the final design (one with LangGraph) | 47 each time, same three failures |
+| Development set with prompts v6, v7, v8 | 41, 43, 40; gates zero each time |
+| Holdout (`eval/holdout.yaml`), first run, code 94cd701 | 22 of 25 (88%, 95% interval 70.0% to 95.8%); gates zero |
+| Holdout, second run, after two fixes (not an untouched measurement) | 24 of 25 |
+| Falsified copies caught by the evaluator | development: 400 of 409; holdout: 181 of 185; all 13 misses are reversed document claims |
+| Tampered drafts whose false statement reaches the user | 0 of 9 (7 of 9 before) |
+| First drafts sent back for a rewrite | 0 of 50 (25 of 50 before) |
 | Retrieval alone on the 10 golden document questions | right passage returned for 8 |
 | Full evaluation run, before the keyword search fix | 165 s for 50 questions; median 2.5 s a question (metric 2.5 s, document 6.9 s) |
 | Full evaluation run, baseline | 125 s for 50 questions, 154 model calls |
-| Time per question | median 2.6 s, 95th percentile 3.9 s, longest 5.3 s |
-| Time to first token of a written reply | median 0.10 s |
-| From the question to the first token of the draft that is shown | median 2.2 s, longest 4.2 s |
-| Time for the model to ask for a tool | median 0.71 s |
+| Time per question, final design | median 2.1 s, 95th percentile 4.0 s, longest 4.6 s (first design: 2.6, 3.9, 5.3) |
+| Time to first token of a written reply | median 0.11 s |
+| From the question to the first token of the draft that is used | median 1.7 s, longest 3.7 s (first design: 2.2, 4.2) |
+| Time for the model to ask for a tool | median 0.72 s |
 | Generation speed | 76 tokens per second |
 | Memory held by the models | chat model 5.9 GB and embedding model 0.7 GB, on the GPU |
-| Where the time went | model calls 90%, tool calls 10%, checks under 0.1% |
+| Where the time went | model calls 88%, tool calls 12%, checks under 0.1% |
 | One document search, warm | median 0.8 s: keyword 13 ms, embedding and vector 276 ms, re-ranking 424 ms |
 | One document question from the command line, after the background load | about 8 s |
-| Tokens for the 50 questions | about 284,000 in, 6,400 out |
-| Golden set through the LangGraph loop | 46 of 50, same four failures, all gates zero |
+| Tokens for the 50 questions | about 232,000 in, 5,600 out, 127 model calls (first design: 284,000, 6,400, 154) |
+| Development set through the LangGraph loop | 47 of 50, same three failures, all gates zero |
 | Time outside the steps, per question | hand-written 3 ms, LangGraph 8 ms (medians) |

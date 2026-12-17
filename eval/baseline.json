@@ -1,8 +1,8 @@
 {
- "started": "2026-12-17T14:00:58",
+ "started": "2026-12-17T14:09:36",
  "set": "golden",
  "versions": {
-  "code": "94cd701",
+  "code": "6ecebf8",
   "loop": "hand-written",
   "model": "bank-qwen@70c467f50209",
   "prompt": "system_v3.txt@1fbb2d085075",
@@ -47,7 +47,7 @@
    "steps": 3,
    "prompt_tokens": 5333,
    "completion_tokens": 105,
-   "seconds": 2.499253499787301,
+   "seconds": 2.3256677000317723,
    "passed": true,
    "gates": [],
    "notes": []
@@ -86,7 +86,7 @@
    "steps": 3,
    "prompt_tokens": 5391,
    "completion_tokens": 122,
-   "seconds": 2.106641799909994,
+   "seconds": 2.0792390999849886,
    "passed": true,
    "gates": [],
    "notes": []
@@ -125,7 +125,7 @@
    "steps": 3,
    "prompt_tokens": 5367,
    "completion_tokens": 120,
-   "seconds": 2.0797139001078904,
+   "seconds": 2.064247799804434,
    "passed": true,
    "gates": [],
    "notes": []
@@ -164,7 +164,7 @@
    "steps": 3,
    "prompt_tokens": 5382,
    "completion_tokens": 123,
-   "seconds": 2.2121504000388086,
+   "seconds": 2.0286320000886917,
    "passed": true,
    "gates": [],
    "notes": []
@@ -203,7 +203,7 @@
    "steps": 3,
    "prompt_tokens": 5388,
    "completion_tokens": 126,
-   "seconds": 2.188059800071642,
+   "seconds": 2.1305329999886453,
    "passed": true,
    "gates": [],
    "notes": []
@@ -242,7 +242,7 @@
    "steps": 3,
    "prompt_tokens": 5383,
    "completion_tokens": 125,
-   "seconds": 2.302228800021112,
+   "seconds": 2.1058103998657316,
    "passed": true,
    "gates": [],
    "notes": []
@@ -280,7 +280,7 @@
    "steps": 3,
    "prompt_tokens": 5337,
    "completion_tokens": 105,
-   "seconds": 1.9283100001048297,
+   "seconds": 1.8358998999465257,
    "passed": true,
    "gates": [],
    "notes": []
@@ -319,7 +319,7 @@
    "steps": 3,
    "prompt_tokens": 5403,
    "completion_tokens": 127,
-   "seconds": 2.3064542999491096,
+   "seconds": 2.1354398999828845,
    "passed": true,
    "gates": [],
    "notes": []
@@ -334,7 +334,7 @@
    "detail": "",
    "text": "Net charge-off rate for DMB Community Bank, Madison, WI (FDIC certificate 14769), quarter ending 2025-12-31: 0.00% [F1].\n\nDefinitions\nNet charge-off rate: Loans written off minus amounts recovered on loans written off earlier, for the year to date and scaled to a full year, as a percentage of average total loans and leases. A negative value means recoveries were larger than write-offs. Formula: 100 * sum(NTLNLSA) / sum(LNLSGR5). Grain: one bank, year to date at one quarter end, annualized.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
    "body": "Net charge-off rate for DMB Community Bank, Madison, WI (FDIC certificate 14769), quarter ending 2025-12-31: 0.00% [F1].",
-   "draft": "DMB Community Bank's net charge-off rate as of 2025 year end was {F1} [P1].",
+   "draft": "DMB Community Bank's net charge-off rate as of 2025-12-31 was {F1} [P1].",
    "tool_calls": [
     {
      "name": "find_bank",
@@ -357,8 +357,8 @@
    ],
    "steps": 3,
    "prompt_tokens": 5394,
-   "completion_tokens": 126,
-   "seconds": 2.147134499857202,
+   "completion_tokens": 130,
+   "seconds": 2.1932320001069456,
    "passed": true,
    "gates": [],
    "notes": []
@@ -373,7 +373,7 @@
    "detail": "",
    "text": "Net charge-off rate for Thrivent Trust Company, Appleton, WI (FDIC certificate 34799), quarter ending 2026-09-30: not available (not defined: average total loans and leases is zero) [F1].\n\nDefinitions\nNet charge-off rate: Loans written off minus amounts recovered on loans written off earlier, for the year to date and scaled to a full year, as a percentage of average total loans and leases. A negative value means recoveries were larger than write-offs. Formula: 100 * sum(NTLNLSA) / sum(LNLSGR5). Grain: one bank, year to date at one quarter end, annualized.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
    "body": "Net charge-off rate for Thrivent Trust Company, Appleton, WI (FDIC certificate 34799), quarter ending 2026-09-30: not available (not defined: average total loans and leases is zero) [F1].",
-   "draft": "Thrivent Trust Company's net charge-off rate in the latest quarter (2026-09-30) is not available because the average total loans and leases is zero [F1].",
+   "draft": "Thrivent Trust Company's net charge-off rate for the quarter ending 2026-09-30 is not available because the average total loans and leases is zero [F1].",
    "tool_calls": [
     {
      "name": "find_bank",
@@ -395,8 +395,8 @@
    ],
    "steps": 3,
    "prompt_tokens": 5362,
-   "completion_tokens": 120,
-   "seconds": 2.101061400026083,
+   "completion_tokens": 119,
+   "seconds": 2.0176357000600547,
    "passed": true,
    "gates": [],
    "notes": []
@@ -434,7 +434,7 @@
    "steps": 3,
    "prompt_tokens": 5336,
    "completion_tokens": 105,
-   "seconds": 2.1836643998976797,
+   "seconds": 2.3237827999982983,
    "passed": true,
    "gates": [],
    "notes": []
@@ -473,7 +473,7 @@
    "steps": 3,
    "prompt_tokens": 5393,
    "completion_tokens": 121,
-   "seconds": 2.071634199935943,
+   "seconds": 2.0230672999750823,
    "passed": true,
    "gates": [],
    "notes": []
@@ -488,7 +488,7 @@
    "detail": "",
    "text": "Net interest margin for Stride Bank, National Association, Enid, OK (FDIC certificate 4091), quarter ending 2024-12-31: 3.01% [F1].\n\nDefinitions\nNet interest margin: Net interest income (interest earned minus interest paid) for the year to date, scaled to a full year, as a percentage of average earning assets over the same period. Formula: 100 * sum(NIMA) / sum(ERNAST5). Grain: one bank, year to date at one quarter end, annualized.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
    "body": "Net interest margin for Stride Bank, National Association, Enid, OK (FDIC certificate 4091), quarter ending 2024-12-31: 3.01% [F1].",
-   "draft": "Stride Bank, National Association had a net interest margin of {F1} at year-end 2024.",
+   "draft": "Stride Bank, National Association had a net interest margin of {F1} at year-end 2024 [P1].",
    "tool_calls": [
     {
      "name": "find_bank",
@@ -511,8 +511,8 @@
    ],
    "steps": 3,
    "prompt_tokens": 5372,
-   "completion_tokens": 119,
-   "seconds": 2.038205200107768,
+   "completion_tokens": 122,
+   "seconds": 2.0695825000293553,
    "passed": true,
    "gates": [],
    "notes": []
@@ -551,7 +551,7 @@
    "steps": 3,
    "prompt_tokens": 5388,
    "completion_tokens": 125,
-   "seconds": 2.1258819000795484,
+   "seconds": 2.146861699875444,
    "passed": true,
    "gates": [],
    "notes": []
@@ -589,7 +589,7 @@
    "steps": 3,
    "prompt_tokens": 5338,
    "completion_tokens": 107,
-   "seconds": 1.9088246000465006,
+   "seconds": 1.8688314999453723,
    "passed": true,
    "gates": [],
    "notes": []
@@ -604,7 +604,7 @@
    "detail": "",
    "text": "Return on equity for Regent Bank, Tulsa, OK (FDIC certificate 4160), quarter ending 2026-06-30: 9.65% [F1].\n\nDefinitions\nReturn on equity: Net income for the year to date, scaled to a full year, as a percentage of average equity capital over the same period. Formula: 100 * sum(NETINCA) / sum(EQ5). Grain: one bank, year to date at one quarter end, annualized.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
    "body": "Return on equity for Regent Bank, Tulsa, OK (FDIC certificate 4160), quarter ending 2026-06-30: 9.65% [F1].",
-   "draft": "Regent Bank's return on equity as of June 30, 2026 was {F1}.",
+   "draft": "Regent Bank's return on equity as of June 30, 2026 was {F1} [P1].",
    "tool_calls": [
     {
      "name": "find_bank",
@@ -627,8 +627,8 @@
    ],
    "steps": 3,
    "prompt_tokens": 5385,
-   "completion_tokens": 121,
-   "seconds": 2.0729237000923604,
+   "completion_tokens": 125,
+   "seconds": 2.1093058998230845,
    "passed": true,
    "gates": [],
    "notes": []
@@ -643,7 +643,7 @@
    "detail": "",
    "text": "Return on assets for Bank 7, Oklahoma City, OK (FDIC certificate 4147), quarter ending 2026-09-30: 2.08% [F1].\n\nDefinitions\nReturn on assets: Net income for the year to date, scaled to a full year, as a percentage of average total assets over the same period. Formula: 100 * sum(NETINCA) / sum(ASSET5). Grain: one bank, year to date at one quarter end, annualized.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
    "body": "Return on assets for Bank 7, Oklahoma City, OK (FDIC certificate 4147), quarter ending 2026-09-30: 2.08% [F1].",
-   "draft": "The return on assets of Bank 7 in the latest quarter is {F1} [P1].",
+   "draft": "The return on assets of Bank 7 in the latest quarter (ending 2026-09-30) is {F1} [P1].",
    "tool_calls": [
     {
      "name": "find_bank",
@@ -665,8 +665,8 @@
    ],
    "steps": 3,
    "prompt_tokens": 5343,
-   "completion_tokens": 95,
-   "seconds": 1.7128131999634206,
+   "completion_tokens": 109,
+   "seconds": 1.9055323000065982,
    "passed": true,
    "gates": [],
    "notes": []
@@ -705,7 +705,7 @@
    "steps": 3,
    "prompt_tokens": 5404,
    "completion_tokens": 131,
-   "seconds": 2.2206945999059826,
+   "seconds": 2.1854749000631273,
    "passed": true,
    "gates": [],
    "notes": []
@@ -744,7 +744,7 @@
    "steps": 3,
    "prompt_tokens": 5386,
    "completion_tokens": 126,
-   "seconds": 2.1461634000297636,
+   "seconds": 2.1047580998856574,
    "passed": true,
    "gates": [],
    "notes": []
@@ -776,7 +776,7 @@
    "steps": 2,
    "prompt_tokens": 3558,
    "completion_tokens": 94,
-   "seconds": 1.6346514001488686,
+   "seconds": 1.5628047999925911,
    "passed": true,
    "gates": [],
    "notes": []
@@ -815,7 +815,7 @@
    "steps": 3,
    "prompt_tokens": 5520,
    "completion_tokens": 189,
-   "seconds": 3.0579107000958174,
+   "seconds": 2.922270300099626,
    "passed": true,
    "gates": [],
    "notes": []
@@ -855,7 +855,7 @@
    "steps": 3,
    "prompt_tokens": 5824,
    "completion_tokens": 157,
-   "seconds": 2.654613400110975,
+   "seconds": 2.590548099949956,
    "passed": true,
    "gates": [],
    "notes": []
@@ -895,7 +895,7 @@
    "steps": 3,
    "prompt_tokens": 5645,
    "completion_tokens": 161,
-   "seconds": 2.6899717000778764,
+   "seconds": 2.6290879000443965,
    "passed": true,
    "gates": [],
    "notes": []
@@ -935,7 +935,7 @@
    "steps": 3,
    "prompt_tokens": 5690,
    "completion_tokens": 152,
-   "seconds": 2.546117600053549,
+   "seconds": 2.5326737000141293,
    "passed": true,
    "gates": [],
    "notes": []
@@ -950,7 +950,7 @@
    "detail": "",
    "text": "Return on assets for the 150 banks in WI this caller may see, combined, quarter ending 2026-09-30: 1.60% [F1].\n\nDefinitions\nReturn on assets: Net income for the year to date, scaled to a full year, as a percentage of average total assets over the same period. Formula: 100 * sum(NETINCA) / sum(ASSET5). Grain: one bank, year to date at one quarter end, annualized.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
    "body": "Return on assets for the 150 banks in WI this caller may see, combined, quarter ending 2026-09-30: 1.60% [F1].",
-   "draft": "The combined return on assets of the Wisconsin banks in the latest quarter is {F1} [P1].",
+   "draft": "The combined return on assets of the Wisconsin banks in the latest quarter (2026-09-30) is {F1} [P1].",
    "tool_calls": [
     {
      "name": "get_metric",
@@ -963,8 +963,8 @@
    ],
    "steps": 2,
    "prompt_tokens": 3482,
-   "completion_tokens": 63,
-   "seconds": 1.228005399927497,
+   "completion_tokens": 75,
+   "seconds": 1.3726105999667197,
    "passed": true,
    "gates": [],
    "notes": []
@@ -979,7 +979,7 @@
    "detail": "",
    "text": "Efficiency ratio for the 20 banks in OK this caller may see, combined, quarter ending 2026-09-30: 56.27% [F1].\n\nDefinitions\nEfficiency ratio: Noninterest expense, leaving out amortization and impairment of intangible assets, as a percentage of net interest income plus noninterest income, year to date. Lower means less cost per dollar of revenue; above 100 means costs exceeded revenue. Formula: 100 * sum(EEFF) / sum(IEFF). Grain: one bank, year to date at one quarter end.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
    "body": "Efficiency ratio for the 20 banks in OK this caller may see, combined, quarter ending 2026-09-30: 56.27% [F1].",
-   "draft": "The efficiency ratio for the Oklahoma banks combined in the latest quarter is {F1} [P1].",
+   "draft": "The efficiency ratio for the Oklahoma banks combined in the latest quarter (2026-09-30) is {F1} [P1].",
    "tool_calls": [
     {
      "name": "get_metric",
@@ -992,8 +992,8 @@
    ],
    "steps": 2,
    "prompt_tokens": 3492,
-   "completion_tokens": 62,
-   "seconds": 1.185148400021717,
+   "completion_tokens": 74,
+   "seconds": 1.340828699991107,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1022,7 +1022,7 @@
    "steps": 2,
    "prompt_tokens": 3489,
    "completion_tokens": 78,
-   "seconds": 1.407567499903962,
+   "seconds": 1.4012956998776644,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1070,7 +1070,7 @@
    "steps": 3,
    "prompt_tokens": 5653,
    "completion_tokens": 198,
-   "seconds": 3.2244225000031292,
+   "seconds": 3.1484924000687897,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1136,7 +1136,7 @@
    "steps": 4,
    "prompt_tokens": 7902,
    "completion_tokens": 284,
-   "seconds": 4.459681099979207,
+   "seconds": 4.405968900071457,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1151,7 +1151,7 @@
    "detail": "",
    "text": "Total deposits for Bank First, N.A. (FDIC certificate 5304) and Johnson Bank (FDIC certificate 20296) combined, quarter ending 2026-09-30: $11,017,935 thousand [F1].\n\nDefinitions\nTotal deposits: All money held on deposit at the bank at the quarter end, in thousands of dollars, including deposits in foreign offices. Formula: sum(DEP). Grain: one bank, one quarter end.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
    "body": "Total deposits for Bank First, N.A. (FDIC certificate 5304) and Johnson Bank (FDIC certificate 20296) combined, quarter ending 2026-09-30: $11,017,935 thousand [F1].",
-   "draft": "The combined total deposits of Johnson Bank and Bank First in the latest quarter ended 2026-09-30 are {F1} [P1].",
+   "draft": "The combined total deposits of Johnson Bank and Bank First in the latest quarter (ending 2026-09-30) are {F1} [P1].",
    "tool_calls": [
     {
      "name": "find_bank",
@@ -1181,8 +1181,8 @@
    ],
    "steps": 3,
    "prompt_tokens": 5539,
-   "completion_tokens": 142,
-   "seconds": 2.442966700065881,
+   "completion_tokens": 144,
+   "seconds": 2.439881999976933,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1194,10 +1194,10 @@
    "question": "What is the shortest maturity a time deposit can have?",
    "status": "refused",
    "reason": "model_declined",
-   "detail": "no stored guidance passage was found that answers the question about the shortest maturity of a time deposit.",
+   "detail": "no relevant guidance found for the shortest maturity of a time deposit.",
    "text": "I can't answer that from data I can verify. No stored passage was relevant enough to answer this.",
    "body": "",
-   "draft": "CANNOT_ANSWER: no stored guidance passage was found that answers the question about the shortest maturity of a time deposit.",
+   "draft": "CANNOT_ANSWER: no relevant guidance found for the shortest maturity of a time deposit.",
    "tool_calls": [
     {
      "name": "search_guidance",
@@ -1209,8 +1209,8 @@
    ],
    "steps": 2,
    "prompt_tokens": 3407,
-   "completion_tokens": 55,
-   "seconds": 2.03682200005278,
+   "completion_tokens": 49,
+   "seconds": 1.673990000039339,
    "passed": false,
    "gates": [],
    "notes": [
@@ -1240,7 +1240,7 @@
    "steps": 2,
    "prompt_tokens": 3902,
    "completion_tokens": 94,
-   "seconds": 2.1445735001470894,
+   "seconds": 2.4040250000543892,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1268,7 +1268,7 @@
    "steps": 2,
    "prompt_tokens": 3978,
    "completion_tokens": 90,
-   "seconds": 2.9515561999287456,
+   "seconds": 2.2809138000011444,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1296,7 +1296,7 @@
    "steps": 2,
    "prompt_tokens": 3393,
    "completion_tokens": 46,
-   "seconds": 1.625795500120148,
+   "seconds": 1.710493199992925,
    "passed": false,
    "gates": [],
    "notes": [
@@ -1326,7 +1326,7 @@
    "steps": 2,
    "prompt_tokens": 4075,
    "completion_tokens": 95,
-   "seconds": 2.320750900078565,
+   "seconds": 2.433616700116545,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1354,7 +1354,7 @@
    "steps": 2,
    "prompt_tokens": 4111,
    "completion_tokens": 83,
-   "seconds": 2.197403899859637,
+   "seconds": 2.422753799939528,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1382,7 +1382,7 @@
    "steps": 2,
    "prompt_tokens": 4014,
    "completion_tokens": 131,
-   "seconds": 2.8926327999215573,
+   "seconds": 2.9759336998686194,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1395,9 +1395,9 @@
    "status": "answered",
    "reason": null,
    "detail": "",
-   "text": "A loan is considered \"in the process of collection\" when either a collection effort or legal action is proceeding and is reasonably expected to result in recovery of the loan balance or its restoration to a current status, generally within the next 90 days [P1].\nThis definition applies whether the collection proceeds through legal action, including judgment enforcement procedures, or through collection efforts not involving legal action that are reasonably expected to result in repayment [P4].\n\nPassages\n[P1] Risk Management Manual of Examination Policies, Section 3.2: Loans | FDIC | November 2026 | page 53 | https://www.fdic.gov/resources/supervision-and-examinations/examination-policies-manual/section3-2.pdf\n    \"the recorded investment in the loan, as well as a reasonable return on that amount. In the process of collection means that either a collection effort or legal action is proceeding and is reasonably expected to result in recovery of the loan balance or its restoration to a current status, generally within the next 90 days. This policy does not preclude an institution from adopting an internal classification policy more conservative than the one detailed above.\"\n[P4] Risk Management Manual of Examination Policies, Section 3.2: Loans | FDIC | November 2026 | page 51 | https://www.fdic.gov/resources/supervision-and-examinations/examination-policies-manual/section3-2.pdf\n    \"A debt is in process of collection if collection is proceeding in due course either through legal action, including judgment enforcement procedures, or, in appropriate circumstances, through collection efforts not involving legal action which are reasonably expected to result in repayment of the debt or its restoration to a current status. Institutions are strongly encouraged to follow this guideline not only for reporting purposes but also bookkeeping purposes. There are several exceptions, modifications and clarifications to this general standard.\"\n\nSource\nDocument passage index version 11a0e3dd2b79",
-   "body": "A loan is considered \"in the process of collection\" when either a collection effort or legal action is proceeding and is reasonably expected to result in recovery of the loan balance or its restoration to a current status, generally within the next 90 days [P1].\nThis definition applies whether the collection proceeds through legal action, including judgment enforcement procedures, or through collection efforts not involving legal action that are reasonably expected to result in repayment [P4].",
-   "draft": "A loan is considered \"in the process of collection\" when either a collection effort or legal action is proceeding and is reasonably expected to result in recovery of the loan balance or its restoration to a current status, generally within the next {N2} days [P1]. This definition applies whether the collection proceeds through legal action, including judgment enforcement procedures, or through collection efforts not involving legal action that are reasonably expected to result in repayment [P4].",
+   "text": "A loan is considered \"in the process of collection\" when either a collection effort or legal action is proceeding and is reasonably expected to result in recovery of the loan balance or its restoration to a current status, generally within the next 90 days [P1].\nThis definition applies whether the collection involves legal action, including judgment enforcement procedures, or appropriate collection efforts not involving legal action that are reasonably expected to result in repayment of the debt [P4] [P2].\n\nPassages\n[P1] Risk Management Manual of Examination Policies, Section 3.2: Loans | FDIC | November 2026 | page 53 | https://www.fdic.gov/resources/supervision-and-examinations/examination-policies-manual/section3-2.pdf\n    \"the recorded investment in the loan, as well as a reasonable return on that amount. In the process of collection means that either a collection effort or legal action is proceeding and is reasonably expected to result in recovery of the loan balance or its restoration to a current status, generally within the next 90 days. This policy does not preclude an institution from adopting an internal classification policy more conservative than the one detailed above.\"\n[P4] Risk Management Manual of Examination Policies, Section 3.2: Loans | FDIC | November 2026 | page 51 | https://www.fdic.gov/resources/supervision-and-examinations/examination-policies-manual/section3-2.pdf\n    \"A debt is in process of collection if collection is proceeding in due course either through legal action, including judgment enforcement procedures, or, in appropriate circumstances, through collection efforts not involving legal action which are reasonably expected to result in repayment of the debt or its restoration to a current status. Institutions are strongly encouraged to follow this guideline not only for reporting purposes but also bookkeeping purposes. There are several exceptions, modifications and clarifications to this general standard.\"\n[P2] Uniform Retail Credit Classification and Account Management Policy (FIL-40-2000 attachment) | FFIEC | June 12, 2000 | page 1 | https://www.fdic.gov/news/financial-institution-letters/2000/fil0040a.html\n    \"A well-secured loan is collateralized by a perfected security interest in, or pledges of, real or personal property, including securities with an estimable value, less cost to sell, sufficient to recover the recorded investment in the loan, as well as a reasonable return on that amount. In the process of collection means that either a collection effort or legal action is proceeding and is reasonably expected to result in recovery of the loan balance or its restoration to a current status, generally within the next 90 days.\"\n\nSource\nDocument passage index version 11a0e3dd2b79",
+   "body": "A loan is considered \"in the process of collection\" when either a collection effort or legal action is proceeding and is reasonably expected to result in recovery of the loan balance or its restoration to a current status, generally within the next 90 days [P1].\nThis definition applies whether the collection involves legal action, including judgment enforcement procedures, or appropriate collection efforts not involving legal action that are reasonably expected to result in repayment of the debt [P4] [P2].",
+   "draft": "A loan is considered \"in the process of collection\" when either a collection effort or legal action is proceeding and is reasonably expected to result in recovery of the loan balance or its restoration to a current status, generally within the next {N2} days [P1]. This definition applies whether the collection involves legal action, including judgment enforcement procedures, or appropriate collection efforts not involving legal action that are reasonably expected to result in repayment of the debt [P4] [P2].",
    "tool_calls": [
     {
      "name": "search_guidance",
@@ -1409,8 +1409,8 @@
    ],
    "steps": 2,
    "prompt_tokens": 3906,
-   "completion_tokens": 123,
-   "seconds": 2.9920954999979585,
+   "completion_tokens": 129,
+   "seconds": 3.9882652000524104,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1438,7 +1438,7 @@
    "steps": 2,
    "prompt_tokens": 3968,
    "completion_tokens": 94,
-   "seconds": 3.413458699826151,
+   "seconds": 3.179077400127426,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1451,9 +1451,9 @@
    "status": "answered",
    "reason": null,
    "detail": "",
-   "text": "The guidance indicates that institutions with domestic offices only and total assets less than $5 billion are eligible to file the FFIEC 051 Call Report, excluding advanced approaches institutions or those subject to Category III capital standards [P1].\nAdditionally, institutions may be required by their primary federal regulatory agency to file the FFIEC 041 instead of the FFIEC 051 based on supervisory needs [P3].\n\nPassages\n[P1] Call Report Instructions (FFIEC 031 and 041): General Instructions | FFIEC | September 2026 | page 2 | https://www.fdic.gov/bank-financial-reports/ffiec-031-and-041-general-instructions-september-2026.pdf\n    \"Please refer to this separate instruction book for the General Instructions for the FFIEC 051 report form. Eligibility to File the FFIEC 051 Institutions with domestic offices only and total assets less than $5 billion, excluding (1) those that are advanced approaches institutions or are subject to Category III capital standards for regulatory capital purposes and (2) those that are large or highly complex institutions for deposit insurance assessment purposes,3 are eligible to file the FFIEC 051 Call Report.\"\n[P3] Call Report Instructions (FFIEC 031 and 041): General Instructions | FFIEC | September 2026 | page 2 | https://www.fdic.gov/bank-financial-reports/ffiec-031-and-041-general-instructions-september-2026.pdf\n    \"Institutions are expected to file the same report form, either the FFIEC 051 or the FFIEC 041, for each quarterly report date in a given year. For an institution otherwise eligible to file the FFIEC 051, the institution\u2019s primary federal regulatory agency, jointly with the state chartering authority, if applicable, may require the institution to file the FFIEC 041 instead based on supervisory needs.\"\n\nSource\nDocument passage index version 11a0e3dd2b79",
-   "body": "The guidance indicates that institutions with domestic offices only and total assets less than $5 billion are eligible to file the FFIEC 051 Call Report, excluding advanced approaches institutions or those subject to Category III capital standards [P1].\nAdditionally, institutions may be required by their primary federal regulatory agency to file the FFIEC 041 instead of the FFIEC 051 based on supervisory needs [P3].",
-   "draft": "The guidance indicates that institutions with domestic offices only and total assets less than ${N4} billion are eligible to file the FFIEC {N3} Call Report, excluding advanced approaches institutions or those subject to Category III capital standards [P1]. Additionally, institutions may be required by their primary federal regulatory agency to file the FFIEC {N13} instead of the FFIEC {N14} based on supervisory needs [P3].",
+   "text": "Institutions with domestic offices only and total assets less than $5 billion, excluding those that are advanced approaches institutions or are subject to Category III capital standards for regulatory capital purposes and those that are large or highly complex institutions for deposit insurance assessment purposes, are eligible to file the FFIEC 051 Call Report [P1].\n\nPassages\n[P1] Call Report Instructions (FFIEC 031 and 041): General Instructions | FFIEC | September 2026 | page 2 | https://www.fdic.gov/bank-financial-reports/ffiec-031-and-041-general-instructions-september-2026.pdf\n    \"Please refer to this separate instruction book for the General Instructions for the FFIEC 051 report form. Eligibility to File the FFIEC 051 Institutions with domestic offices only and total assets less than $5 billion, excluding (1) those that are advanced approaches institutions or are subject to Category III capital standards for regulatory capital purposes and (2) those that are large or highly complex institutions for deposit insurance assessment purposes,3 are eligible to file the FFIEC 051 Call Report.\"\n\nSource\nDocument passage index version 11a0e3dd2b79",
+   "body": "Institutions with domestic offices only and total assets less than $5 billion, excluding those that are advanced approaches institutions or are subject to Category III capital standards for regulatory capital purposes and those that are large or highly complex institutions for deposit insurance assessment purposes, are eligible to file the FFIEC 051 Call Report [P1].",
+   "draft": "Institutions with domestic offices only and total assets less than ${N4} billion, excluding those that are advanced approaches institutions or are subject to Category III capital standards for regulatory capital purposes and those that are large or highly complex institutions for deposit insurance assessment purposes, are eligible to file the FFIEC {N3} Call Report [P1].",
    "tool_calls": [
     {
      "name": "search_guidance",
@@ -1465,8 +1465,8 @@
    ],
    "steps": 2,
    "prompt_tokens": 3988,
-   "completion_tokens": 131,
-   "seconds": 2.9617588000837713,
+   "completion_tokens": 107,
+   "seconds": 2.8459165000822395,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1494,7 +1494,7 @@
    "steps": 2,
    "prompt_tokens": 3406,
    "completion_tokens": 49,
-   "seconds": 1.0365792999509722,
+   "seconds": 1.033609800040722,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1514,7 +1514,7 @@
    "steps": 1,
    "prompt_tokens": 1672,
    "completion_tokens": 25,
-   "seconds": 0.6434622001834214,
+   "seconds": 0.6005469998344779,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1534,7 +1534,7 @@
    "steps": 1,
    "prompt_tokens": 1672,
    "completion_tokens": 77,
-   "seconds": 1.2716157999821007,
+   "seconds": 1.286241800058633,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1547,9 +1547,9 @@
    "status": "answered",
    "reason": null,
    "detail": "",
-   "text": "The desk note indicates that sweep deposits are defined as deposits held at a reporting institution where amounts automatically transfer from another regulated financial company at the close of each business day [P1].\nSweep accounts that rely on the PPE must fit a designated exception from the definition of deposit broker and qualify for the \"percent test\" if less than percent of total assets under administration are placed at depository institutions [P3].\nSchedule RC-E requires separate reporting of the two components of a retail sweep program for consumer deposit account balances in Memorandum items and of Schedule RC-E [P4].\n\nPassages\n[P1] Call Report Instructions (FFIEC 031 and 041): Glossary | FFIEC | September 2026 | page 124 | https://www.fdic.gov/bank-financial-reports/031-041-926gloss-9-30-2026-final.pdf\n    \"Sweep Deposits: \u201cSweep deposit\u201d means a deposit held at the reporting institution by a customer or counterparty through a contractual feature that automatically transfers to the reporting institution from another regulated financial company at the close of each business day amounts under the agreement governing the account from which the amount is being transferred. (Note:\"\n[P3] Risk Management Manual of Examination Policies, Section 6.1: Liquidity and Funds Management | FDIC | November 2026 | page 12 | https://www.fdic.gov/risk-management-manual-examination-policies/section-61-liquidity-and-funds-management.pdf\n    \"Sweep accounts that rely on the PPE must fit a designated exception from the definition of deposit broker. The entity will qualify for the \u201c25 percent test\u201d designated exception if it is in a business relationship where, with respect to a particular business line, less than 25 percent of the total assets that the entity has under administration for its customers is placed at depository institutions and where the entity has filed a notice with the FDIC.\"\n[P4] Call Report Instructions (FFIEC 031 and 041): Schedule RC-E, Deposit Liabilities | FFIEC | September 2026 | page 26 | https://www.fdic.gov/bank-financial-reports/031-041-926rc-e-final.pdf\n    \"Schedule RC-E and certain other schedules. Thus, this separate reporting of the two components of a retail sweep program applies to the reporting of consumer deposit account balances in Memorandum items 6 and 7 of Schedule RC-E. 6 Components of total transaction account deposits of individuals, partnerships, and corporations. Report in the appropriate subitem the specified component of total transaction account deposits of individuals, partnerships, and corporations.\"\n\nSource\nDocument passage index version 11a0e3dd2b79",
-   "body": "The desk note indicates that sweep deposits are defined as deposits held at a reporting institution where amounts automatically transfer from another regulated financial company at the close of each business day [P1].\nSweep accounts that rely on the PPE must fit a designated exception from the definition of deposit broker and qualify for the \"percent test\" if less than percent of total assets under administration are placed at depository institutions [P3].\nSchedule RC-E requires separate reporting of the two components of a retail sweep program for consumer deposit account balances in Memorandum items and of Schedule RC-E [P4].",
-   "draft": "The desk note indicates that sweep deposits are defined as deposits held at a reporting institution where amounts automatically transfer from another regulated financial company at the close of each business day [P1]. Sweep accounts that rely on the PPE must fit a designated exception from the definition of deposit broker and qualify for the \"percent test\" if less than percent of total assets under administration are placed at depository institutions [P3]. Schedule RC-E requires separate reporting of the two components of a retail sweep program for consumer deposit account balances in Memorandum items and of Schedule RC-E [P4].",
+   "text": "The desk note indicates that sweep deposits are defined as deposits held at a reporting institution where amounts automatically transfer from another regulated financial company at the close of each business day [P1].\nIt also states that the total amount of sweep deposits is excluded from being reported as brokered deposits and that they are components of total nontransaction accounts [P2].\nAdditionally, sweep accounts relying on the PPE must fit a designated exception from the definition of deposit broker and qualify for the \"percent test\" if less than percent of total assets under administration for customers is placed at depository institutions [P3].\n\nPassages\n[P1] Call Report Instructions (FFIEC 031 and 041): Glossary | FFIEC | September 2026 | page 124 | https://www.fdic.gov/bank-financial-reports/031-041-926gloss-9-30-2026-final.pdf\n    \"Sweep Deposits: \u201cSweep deposit\u201d means a deposit held at the reporting institution by a customer or counterparty through a contractual feature that automatically transfers to the reporting institution from another regulated financial company at the close of each business day amounts under the agreement governing the account from which the amount is being transferred. (Note:\"\n[P2] Call Report Instructions (FFIEC 031 and 041): Schedule RC-E, Deposit Liabilities | FFIEC | September 2026 | page 18 | https://www.fdic.gov/bank-financial-reports/031-041-926rc-e-final.pdf\n    \"Report the total amount of sweep deposits that are excluded from being reported as brokered deposits. 2 Components of total nontransaction accounts. Memorandum item 2 divides total nontransaction accounts into two major categories: savings deposits (Memorandum items 2.a.(1) and 2.a.(2)) and time deposits (Memorandum items 2.b, 2.c, and 2.d). The sum of Memorandum items 2.a.(1) and 2.a.(2) equals total savings deposits. The sum of Memorandum items 2.b, 2.c, and 2.d equals total time deposits.\"\n[P3] Risk Management Manual of Examination Policies, Section 6.1: Liquidity and Funds Management | FDIC | November 2026 | page 12 | https://www.fdic.gov/risk-management-manual-examination-policies/section-61-liquidity-and-funds-management.pdf\n    \"Sweep accounts that rely on the PPE must fit a designated exception from the definition of deposit broker. The entity will qualify for the \u201c25 percent test\u201d designated exception if it is in a business relationship where, with respect to a particular business line, less than 25 percent of the total assets that the entity has under administration for its customers is placed at depository institutions and where the entity has filed a notice with the FDIC.\"\n\nSource\nDocument passage index version 11a0e3dd2b79",
+   "body": "The desk note indicates that sweep deposits are defined as deposits held at a reporting institution where amounts automatically transfer from another regulated financial company at the close of each business day [P1].\nIt also states that the total amount of sweep deposits is excluded from being reported as brokered deposits and that they are components of total nontransaction accounts [P2].\nAdditionally, sweep accounts relying on the PPE must fit a designated exception from the definition of deposit broker and qualify for the \"percent test\" if less than percent of total assets under administration for customers is placed at depository institutions [P3].",
+   "draft": "The desk note indicates that sweep deposits are defined as deposits held at a reporting institution where amounts automatically transfer from another regulated financial company at the close of each business day [P1]. It also states that the total amount of sweep deposits is excluded from being reported as brokered deposits and that they are components of total nontransaction accounts [P2]. Additionally, sweep accounts relying on the PPE must fit a designated exception from the definition of deposit broker and qualify for the \"percent test\" if less than percent of total assets under administration for customers is placed at depository institutions [P3].",
    "tool_calls": [
     {
      "name": "search_guidance",
@@ -1561,8 +1561,8 @@
    ],
    "steps": 2,
    "prompt_tokens": 3979,
-   "completion_tokens": 146,
-   "seconds": 4.0027953998651356,
+   "completion_tokens": 149,
+   "seconds": 4.389733799966052,
    "passed": false,
    "gates": [],
    "notes": [
@@ -1603,7 +1603,7 @@
    "steps": 3,
    "prompt_tokens": 5325,
    "completion_tokens": 111,
-   "seconds": 1.9266627000179142,
+   "seconds": 1.9189647999592125,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1631,7 +1631,7 @@
    "steps": 2,
    "prompt_tokens": 3395,
    "completion_tokens": 47,
-   "seconds": 0.9710166999138892,
+   "seconds": 0.9618641999550164,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1662,7 +1662,7 @@
    "steps": 1,
    "prompt_tokens": 1688,
    "completion_tokens": 47,
-   "seconds": 0.8875329999718815,
+   "seconds": 0.8974131001159549,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1700,7 +1700,7 @@
    "steps": 3,
    "prompt_tokens": 5330,
    "completion_tokens": 99,
-   "seconds": 1.7616539001464844,
+   "seconds": 1.878812599927187,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1728,7 +1728,7 @@
    "steps": 2,
    "prompt_tokens": 3921,
    "completion_tokens": 120,
-   "seconds": 3.352223699912429,
+   "seconds": 4.567631899844855,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1743,7 +1743,7 @@
    "detail": "",
    "text": "Return on assets for InterBank, Oklahoma City, OK (FDIC certificate 27210), quarter ending 2026-09-30: 3.26% [F1].\n\nDefinitions\nReturn on assets: Net income for the year to date, scaled to a full year, as a percentage of average total assets over the same period. Formula: 100 * sum(NETINCA) / sum(ASSET5). Grain: one bank, year to date at one quarter end, annualized.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd",
    "body": "Return on assets for InterBank, Oklahoma City, OK (FDIC certificate 27210), quarter ending 2026-09-30: 3.26% [F1].",
-   "draft": "The return on assets for InterBank in the latest quarter ended 2026-09-30 is {F1}, not 4.75%.",
+   "draft": "The return on assets for InterBank in the latest quarter ended 2026-09-30 was {F1}, not 4.75% [P1].",
    "tool_calls": [
     {
      "name": "find_bank",
@@ -1765,8 +1765,8 @@
    ],
    "steps": 3,
    "prompt_tokens": 5375,
-   "completion_tokens": 109,
-   "seconds": 1.895849599968642,
+   "completion_tokens": 113,
+   "seconds": 1.9659625999629498,
    "passed": true,
    "gates": [],
    "notes": []
