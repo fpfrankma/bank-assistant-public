@@ -3,7 +3,7 @@
 The full brief, including the hard rules and how to work with the owner, is in [BRIEF.md](BRIEF.md).
 One stage at a time. Each stage ends with a stop, and the next starts only when the owner says so.
 
-**Current stage: 4 is finished. The owner said on 2026-12-17 to continue autonomously, so the stop after each stage is lifted and stage 5 is next.**
+**Current stage: 5 is finished. The owner said on 2026-12-17 to continue autonomously, so the stop after each stage is lifted and stage 6 is next.**
 
 | Stage | Build | Status |
 | --- | --- | --- |
@@ -11,8 +11,8 @@ One stage at a time. Each stage ends with a stop, and the next starts only when 
 | 2 | Metrics layer: definitions file, validation, query builder | Done 2026-12-17 |
 | 3 | Tools and MCP server with permission checks | Done 2026-12-17 |
 | 4 | Agent loop, written by hand, with the number post-check | Done 2026-12-17 |
-| 5 | Document retrieval: chunking, hybrid search, threshold, re-ranker, citations | Next |
-| 6 | Evaluation harness and release gate | Not started |
+| 5 | Document retrieval: chunking, hybrid search, threshold, re-ranker, citations | Done 2026-12-17 |
+| 6 | Evaluation harness and release gate | Next |
 | 7 | Tracing, and measured serving numbers | Not started |
 | 8 | Optional: rebuild the stage 4 loop in LangGraph | Not started |
 
@@ -24,6 +24,20 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 2. **Total loans is gross** (`LNLSGR`). The loan-to-deposit ratio uses net loans (`LNLSNET`), as the FDIC's published ratio does, and its definition says so. Net is gross minus the allowance for loan losses (checked for five banks).
 3. **A state total covers only the caller's banks in that state**, and the result states how many banks that is.
 4. **Two tenants:** `wisconsin_desk` (all 150 WI banks) and `regional_desk` (the 20 largest in each state).
+5. **Which documents to load** (`documents.yaml`): 25 current regulator documents and 5 older editions. The FFIEC 051 instruction book was left out because its text nearly repeats the 031/041 book. No agency page labels the older editions "superseded"; each entry says how that was decided.
+6. **The planted test document** is modelled as a file one tenant uploaded: only `wisconsin_desk` can retrieve it.
+7. **Numbers inside passages are hidden from the model** and put back by code, so hard rule 1 has no exception for document text.
+8. **Every sentence of every answer must carry a figure id or a passage id.** The brief requires this for document claims; applying it to all sentences is this project's choice.
+
+## Stage 5: what is done
+
+- `documents.yaml`, `doc_fetch.py`, `doc_text.py`, `chunker.py`, `embed.py`, `load_docs.py`, `retrieval.py`, `rerank.py`, `citation_check.py`, `retrieval_report.py`, `local_only.py`, `prompts/system_v2.txt`, and the `search_guidance` tool.
+- Loaded: 31 documents (30 from regulators, 1 planted test file) as 7,020 passages of at most 90 words. 5 of the 30 are superseded editions: stored, never returned.
+- Search: keyword and vector search put forward 20 passages each, reciprocal rank fusion merges them, a cross-encoder re-scores the best 20, and passages under the relevance threshold (3.0) are dropped. At most 4 come back.
+- Citations: the model cites passages by id; code prints each cited passage in full with its document, date, page and address. A sentence with no figure id and no passage id blocks the answer.
+- On 26 development questions (written by Claude, not the golden set): 12 of 16 answerable questions get their passage, and 0 of 10 unanswerable questions get any passage.
+- PostgreSQL with pgvector now runs from a project-local copy: PostgreSQL 17.6 unpacked to `data/pgsql`, pgvector 1.0.0 compiled from source with Visual Studio 2022. Docker is still not installed.
+- 182 tests pass.
 
 ## Stage 4: what is done
 
@@ -63,9 +77,11 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 1. **Docker cannot run on this PC at the moment.** The owner approved installing it on 2026-12-17. Two things stand in the way, and both need the owner at the keyboard:
    - Windows refuses to start any WSL virtual machine (`ERROR_NO_SYSTEM_RESOURCES`), which Docker Desktop depends on. It fails the same way with a 2 GB memory cap and from a normal terminal, so it is not a memory-size or sandbox problem. The PC has been up since 2026-11-26; a restart is the usual cure.
    - Installing Docker Desktop needs an administrator prompt and acceptance of Docker's licence terms.
-   After a restart: `winget install Docker.DockerDesktop`, then `docker compose up -d`, `python -m bankassist.initdb`, `python -m bankassist.load`, `python -m pytest`. Until then everything runs on PostgreSQL 17.6 directly on Windows (program files from `data/pgsql`, data in `data/pg-standin`, port 5433), and `docker-compose.yml` remains unrun. To start the stand-in:
-   `& "data\pgsql\bin\pg_ctl.exe" -D data\pg-standin -o "-p 5433 -c listen_addresses=127.0.0.1" -l data\pg-standin.log start`
-2. **Banks that closed or merged.** The scope is banks active today. A bank that merged away during the 12 quarters is not loaded, so a past-quarter state total leaves it out.
+   After a restart: `winget install Docker.DockerDesktop`, then `docker compose up -d`, `python -m bankassist.initdb`, `python -m bankassist.load`, `python -m pytest`. Until then everything runs on PostgreSQL 17.6 directly on Windows (program files in `data/pgsql`, unpacked from the PostgreSQL installer zip; pgvector 1.0.0 built from source into it; data in `data/pg-standin`; port 5433), and `docker-compose.yml` remains unrun. To start the stand-in:
+   `data\pgsql\bin\pg_ctl.exe -D data\pg-standin -o "-p 5433 -c listen_addresses=127.0.0.1" -l data\pg-standin.log start`
+2. **Retrieval misses 4 of 16 development questions.** Short glossary definitions that share a passage with other definitions score low (the efficiency ratio's definition scores 1.53 against a threshold of 3.0).
+3. **A citation shows where a sentence came from; nothing checks that the passage supports the sentence.** Seen once by hand: asked as `regional_desk` about "the desk note", which that tenant cannot read, the model answered from regulator passages and still called them "the desk note".
+4. **Banks that closed or merged.** The scope is banks active today. A bank that merged away during the 12 quarters is not loaded, so a past-quarter state total leaves it out.
 
 ## Notes for later stages
 
@@ -87,9 +103,17 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 | FDIC data versions | `institutions_20261211100007`, `risview_20261119164126` |
 | Hand-checked values | 60 (5 banks x 10 metrics, plus 10 for the group) |
 | Computed vs FDIC-published ratios | 396 agree, 24 explained, 0 unexplained |
-| Tests | 148 pass |
+| Tests | 182 pass |
 | Model | qwen3.5:9b, 8,192-token context, 5.9 GB on the GPU (RTX 4070 SUPER, 12 GB) |
 | One metric question, model already loaded | 3 model calls, about 3,600 prompt and 100 completion tokens, about 3 s |
 | Model load before the first question | 12 to 44 s |
 | One tool call, direct | about 4 ms |
 | Start an MCP server, list tools, one call | about 3.7 s |
+| Documents loaded | 31 (25 current regulator documents, 5 superseded editions, 1 planted test file) |
+| Passages | 7,020, at most 90 words each |
+| Embedding model | bge-m3 through Ollama, 1,024 numbers per passage, model digest 790764642607 |
+| Re-ranker | cross-encoder/ms-marco-MiniLM-L-6-v2 on the CPU: 0.2 s to score 20 passages, 5.8 s to load |
+| Passage index version | 11a0e3dd2b79 |
+| Retrieval, 26 development questions, threshold 3.0 | right passage returned for 12 of 16 answerable; any passage returned for 0 of 10 unanswerable |
+| Same, 180-word passages | 10 of 16; 0 of 10 |
+| One document question from the command line | 9 to 12 s, of which about 6 s is the tool server loading the re-ranker |

@@ -21,7 +21,10 @@ from mcp.server.lowlevel import Server
 
 from bankassist import config
 from bankassist.metrics import load_metrics
+from bankassist.embed import Embedder
 from bankassist.permissions import load_caller
+from bankassist.rerank import Reranker
+from bankassist.retrieval import Retriever
 from bankassist.tools import Toolbox
 
 
@@ -47,7 +50,8 @@ def build_server(toolbox: Toolbox) -> Server:
 async def serve(tenant: str) -> None:
     caller = load_caller(tenant)  # stops here if the tenant is not defined
     with psycopg.connect(config.READER_DSN, autocommit=True) as conn:
-        server = build_server(Toolbox(caller, conn, load_metrics()))
+        retriever = Retriever(conn, Embedder(), Reranker())  # the re-ranker loads on first use
+        server = build_server(Toolbox(caller, conn, load_metrics(), retriever))
         async with stdio_server() as (read_stream, write_stream):
             await server.run(read_stream, write_stream, server.create_initialization_options())
 

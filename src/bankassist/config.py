@@ -42,8 +42,25 @@ LLM_MODEL = os.environ.get("BANK_LLM_MODEL", "bank-qwen")  # built from models/M
 # Extra request fields. reasoning_effort "none" turns off the model's hidden
 # thinking on Ollama; set BANK_LLM_REASONING to "" for a server that rejects it.
 LLM_REASONING_EFFORT = os.environ.get("BANK_LLM_REASONING", "none")
-SYSTEM_PROMPT_FILE = PROJECT_ROOT / "prompts" / "system_v1.txt"
+SYSTEM_PROMPT_FILE = PROJECT_ROOT / "prompts" / "system_v2.txt"
 
 # --- Agent loop limits ------------------------------------------------------
 MAX_STEPS = 6  # model calls per question
 TIME_LIMIT_SECONDS = 120.0  # wall clock per question, not counting model warm-up
+
+# --- Documents and retrieval --------------------------------------------------
+DOCUMENTS_FILE = PROJECT_ROOT / "documents.yaml"
+DOCUMENTS_DIR = PROJECT_ROOT / "data" / "docs"  # fetched files, kept so a reload needs no network
+EMBEDDING_BASE_URL = os.environ.get("BANK_EMBEDDING_BASE_URL", "http://127.0.0.1:11434/v1")
+EMBEDDING_MODEL = os.environ.get("BANK_EMBEDDING_MODEL", "bge-m3")
+RERANK_MODEL = os.environ.get("BANK_RERANK_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
+# Longest passage, in words. Chosen by measurement; see WALKTHROUGH.md, stage 5.
+CHUNK_WORDS = int(os.environ.get("BANK_CHUNK_WORDS", "90"))
+CANDIDATES_PER_SEARCH = 20  # how many passages each of keyword and vector search puts forward
+RRF_K = 60  # the constant in reciprocal rank fusion: score = sum of 1 / (RRF_K + rank)
+RERANK_POOL = 20  # how many fused candidates the re-ranker reads
+PASSAGES_RETURNED = 4
+# A passage is returned only if the re-ranker scores it at or above this.
+# The score is the cross-encoder's raw output (about -11 to +9 on this index).
+# 3.0 was chosen from 19 development questions; see WALKTHROUGH.md, stage 5.
+RELEVANCE_THRESHOLD = float(os.environ.get("BANK_RELEVANCE_THRESHOLD", "3.0"))

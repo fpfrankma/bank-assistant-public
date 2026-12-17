@@ -151,3 +151,40 @@ Six model calls or 120 seconds per question, whichever comes first, and each mod
 Asked "What is Johnson Bank's tier 1 capital ratio?", which is not on the menu, the model called `get_metric` for return on equity and answered "Johnson Bank's return on equity was 10.67%". The figure was correct and passed every check, and the question was not answered. The fix was a prompt rule ("if the question asks for any other metric, do not answer with a different one"), after which the same question was refused. A prompt rule changes how often something happens; it is not a guarantee. The golden set in stage 6 has off-menu questions to measure it.
 
 Two smaller ones. The first check blocked "over the last 8 quarters" because the model typed the 8; the number of quarters a result covers is now allowed. And the model wrote units and signs next to placeholders ("+{F10}%" became "++10.96%%"); code now drops them.
+
+## Stage 5: document retrieval and citations
+
+### What was built
+
+- `documents.yaml` lists 31 documents: 25 current regulator documents (Call Report instructions, FDIC examination manual sections, the Quarterly Banking Profile notes, UBPR guide pages, interagency policy), 5 older editions marked superseded, and 1 planted test file. `load_docs.py` fetches each once, cuts it into passages, embeds them and stores them: 7,020 passages.
+- `chunker.py` makes passages of whole sentences, at most 90 words, each starting with the last sentence of the one before.
+- `retrieval.py` runs a search in five steps: keyword search puts forward 20 passages, vector search puts forward 20, reciprocal rank fusion merges the two lists, a cross-encoder re-scores the best 20, and passages scoring under 3.0 are dropped. At most 4 are returned.
+- `search_guidance` is the fourth tool. A caller only gets passages from their own document collections, and never from a superseded document.
+- `citation_check.py` enforces "no citation, no claim": every sentence of a draft must carry a figure id (`{F1}`) or a passage id (`[P1]`). Code prints each cited passage in full under the answer, with its document, date, page and address.
+
+A real run, as `regional_desk`: "What are noncurrent loans and leases?" returned "Noncurrent loans and leases are the sum of loans and leases 90 days or more past due and loans and leases in nonaccrual status [P1]", with P1 printed below it from the FDIC's Quarterly Banking Profile notes, pages 5 to 6.
+
+### The decision that mattered
+
+**The model never sees the numbers inside a passage.** Before a passage is shown to the model, code replaces each number with an id: "in default for {N1} days or more". To repeat a number the model writes `{N1}`, and code puts "90" back. A number id is accepted only in a sentence that cites the passage it came from.
+
+The rejected alternative was to let the model type a number if the same number appears in the passage it cites. That gives the same guarantee about the final text, and it is simpler. It was rejected because hard rule 1 says the model never produces a number, and under the alternative it would. The first version of this stage simply banned digits in document answers, and three of the first five document questions asked were blocked, because the model typed "90 days" or item numbers from the passage.
+
+The cost: the model cannot reason about a number it cannot see, for example to say which of two periods is longer.
+
+### Three questions a senior engineer would ask
+
+**1. How were the passage length, the re-ranker and the threshold chosen?**
+By measurement on 26 development questions (16 answerable, 10 not), which are not the golden set. With 180-word passages the right passage came back for 10 of 16; with 90-word passages, 12 of 16. Unanswerable questions got a passage 0 times in 10 either way. Short definitions drove this: the Quarterly Banking Profile glossary packs five definitions into 180 words, and the re-ranker scores the whole passage. The threshold of 3.0 sits between the highest-scoring unanswerable question (1.88, "What is the SOFR rate today?") and the right passages that pass (3.59 to 9.00). A larger re-ranker, `bge-reranker-base`, was tried: it ranked the right passage well, but gave 3 of the 10 unanswerable questions 0.87 or more on its 0-to-1 scale, the same as right answers, and took about 4 seconds a query on the CPU against 0.2. Refusing matters more here, so the small one stayed. Twenty-six questions is a small sample; stage 6 measures on the golden set.
+
+**2. Why two searches and a re-ranker, and what does fusion do?**
+Keyword search finds exact terms ("RC-K", "120 cumulative days"); vector search finds passages that say the same thing in other words. Fusion gives each passage 1/(60 + rank) from each list and adds them: first in one list and second in the other is 1/61 + 1/62 = 0.0325, which beats first in one list alone at 0.0164. It needs only ranks, so the two searches' scores never have to be put on one scale. The re-ranker reads the question and a passage together, which is more accurate and too slow to run over 7,020 passages, so it reads 20.
+
+**3. What do "superseded" and the caller's collections do, and where is that enforced?**
+Both are conditions inside the two search queries, so a passage that fails them is never put forward; nothing filters afterwards. The March 2019 edition of Schedule RC-N is stored as 170 passages and a test shows none can be returned. The planted document sits in a collection only `wisconsin_desk` may read; the same query from `regional_desk` cannot return it (tested). The tool has no argument for collection or identity.
+
+### One thing that surprised
+
+The first keyword search did not return the efficiency ratio's definition among its 20 passages for "How is the efficiency ratio defined?". PostgreSQL's built-in ranking (`ts_rank_cd`) does not weight rare words: "ratio" and "defined" appear in hundreds of passages and counted as much as "efficiency". The fix weights each matching word by ln(passages / passages containing it) and uses the built-in rank only for ties. After it, with no threshold applied, the right passage was in the top four for 14 of 16 questions instead of 13.
+
+Still failing: that same definition scores 1.53 with the re-ranker, under the threshold, because it is one sentence at the end of a passage about other terms. And a citation proves where a sentence came from, not that the passage supports it.

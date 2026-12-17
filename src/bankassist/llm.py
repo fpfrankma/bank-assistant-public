@@ -10,17 +10,11 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from typing import Any
-from urllib.parse import urlparse
 
 import httpx
 
 from bankassist import config
-
-LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
-
-
-class NotLocal(RuntimeError):
-    """The configured model address is not on this machine."""
+from bankassist.local_only import NotLocal, require_local  # noqa: F401  (NotLocal is part of this file's interface)
 
 
 @dataclass(frozen=True)
@@ -47,9 +41,7 @@ class LocalLlm:
         reasoning_effort: str = config.LLM_REASONING_EFFORT,
         http: httpx.AsyncClient | None = None,
     ) -> None:
-        if urlparse(base_url).hostname not in LOCAL_HOSTS:
-            raise NotLocal(f"{base_url} is not on this machine; hosted model APIs are not allowed")
-        self.url = base_url.rstrip("/") + "/chat/completions"
+        self.url = require_local(base_url).rstrip("/") + "/chat/completions"
         self.model = model
         self.reasoning_effort = reasoning_effort
         self.http = http or httpx.AsyncClient()

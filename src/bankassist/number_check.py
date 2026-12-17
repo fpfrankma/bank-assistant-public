@@ -12,7 +12,6 @@ not. A date written YYYY-MM-DD counts as one number.
 
 from __future__ import annotations
 
-import json
 import re
 from typing import Any
 
@@ -24,9 +23,15 @@ def numbers_in(text: str) -> list[str]:
     return [match.replace(",", "") for match in NUMBER.findall(text)]
 
 
-def numbers_in_results(results: list[dict[str, Any]]) -> set[str]:
-    """Every number that appears anywhere in the tool results."""
-    return set(numbers_in(json.dumps(results)))
+def numbers_in_results(results: Any) -> set[str]:
+    """Every number that appears anywhere in the tool results, in any text or numeric value."""
+    if isinstance(results, dict):
+        return set().union(*(numbers_in_results(value) for value in results.values()))
+    if isinstance(results, list):
+        return set().union(*(numbers_in_results(value) for value in results))
+    if isinstance(results, bool) or results is None:
+        return set()
+    return set(numbers_in(str(results)))
 
 
 def loose_numbers(results: list[dict[str, Any]]) -> set[str]:

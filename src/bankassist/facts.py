@@ -1,14 +1,18 @@
-"""Give every figure in a tool result an id, and remember where it came from.
+"""Give every figure and every passage in a tool result an id, and remember where it came from.
 
-The model is shown figures with ids (F1, F2, ...) and must refer to a figure
-by its id. This file keeps the book of those figures for one question: the
-value, its unit, and the metric, bank, quarter end and source it belongs to.
+The model is shown figures with ids (F1, F2, ...) and passages with ids
+(P1, P2, ...), and must refer to them by id. This file keeps the book for one
+question: each figure's value, unit, metric, bank, quarter end and source, and
+each passage's text, document, pages and address.
 """
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any
+
+from bankassist.number_check import NUMBER
 
 
 @dataclass(frozen=True)
@@ -41,10 +45,14 @@ class FactBook:
     definitions: dict[str, dict[str, Any]] = field(default_factory=dict)  # metric name -> description
     sources: set[str] = field(default_factory=set)
     results: list[dict[str, Any]] = field(default_factory=list)  # every tool result, as returned
+    passages: dict[str, dict[str, Any]] = field(default_factory=dict)  # P1 -> passage, as returned
+    numbers: dict[str, tuple[str, str]] = field(default_factory=dict)  # N1 -> (passage id, the number as printed)
 
     def add(self, tool: str, result: dict[str, Any]) -> dict[str, Any]:
         """Record a tool result and return the version of it the model is shown."""
         self.results.append(result)
+        if tool == "search_guidance" and result.get("ok"):
+            return self._add_passages(result)
         if tool != "get_metric" or not result.get("ok"):
             return result
         metric = result["metric"]
@@ -75,6 +83,36 @@ class FactBook:
             "banks": result["banks"],
             "figures": shown,
         }
+
+    def _add_passages(self, result: dict[str, Any]) -> dict[str, Any]:
+        """Give each passage an id (P1, P2, ...), and each number inside it an id (N1, N2, ...).
+
+        The model is shown the passage with every number replaced by its id, so
+        it has no digits to copy. To repeat a number it writes the id, and code
+        puts the number back."""
+        self.sources.add(f"Document passage index version {result['index_version']}")
+        shown = []
+        for passage in result["passages"]:
+            known = {p["passage_id"]: pid for pid, p in self.passages.items()}
+            pid = known.get(passage["passage_id"]) or f"P{len(self.passages) + 1}"
+            self.passages[pid] = passage
+            shown.append({"id": pid, "document": self._mask(passage["document"]["title"], pid),
+                          "text": self._mask(passage["text"], pid)})
+        view: dict[str, Any] = {"ok": True, "passages": shown}
+        if not shown:
+            view["note"] = result.get("note", "no passage found")
+        return view
+
+    def _mask(self, text: str, pid: str) -> str:
+        def number_id(match: re.Match) -> str:
+            for nid, owner in self.numbers.items():  # the same number in the same passage keeps one id
+                if owner == (pid, match.group(0)):
+                    return "{" + nid + "}"
+            nid = f"N{len(self.numbers) + 1}"
+            self.numbers[nid] = (pid, match.group(0))
+            return "{" + nid + "}"
+
+        return NUMBER.sub(number_id, text)
 
     def _new(self, label: str, value: str | None, unit: str, who: str, when: str, metric: str,
              note: str | None = None) -> Fact:

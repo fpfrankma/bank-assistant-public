@@ -41,7 +41,7 @@ def test_over_mcp_a_bank_outside_the_callers_list_is_refused(reader) -> None:
             ("get_metric", {**roa, "certs": [27210], "tenant": "regional_desk"}),
         ],
     )
-    assert tools == ["find_bank", "list_metrics", "get_metric"]
+    assert tools == ["find_bank", "list_metrics", "get_metric", "search_guidance"]
     (allowed_error, allowed), (refused_error, refused), (sneaky_error, sneaky) = results
     assert allowed_error is False and allowed["values"][0]["value"] == "1.30"
     assert refused_error is True and refused["error"] == "permission_denied"

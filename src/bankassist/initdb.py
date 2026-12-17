@@ -23,7 +23,7 @@ READER_ROLE = "bank_reader"
 def init_db(owner_dsn: str, reader_password: str, reset: bool = False) -> None:
     with psycopg.connect(owner_dsn) as conn:
         if reset:
-            conn.execute("DROP TABLE IF EXISTS financials, institutions, load_state")
+            conn.execute("DROP TABLE IF EXISTS financials, institutions, load_state, chunks, documents, index_state")
         conn.execute(SCHEMA_FILE.read_text(encoding="utf-8"))
         exists = conn.execute(
             "SELECT 1 FROM pg_roles WHERE rolname = %s", (READER_ROLE,)
@@ -37,7 +37,9 @@ def init_db(owner_dsn: str, reader_password: str, reset: bool = False) -> None:
         # The reader may look at the tables and do nothing else. Stage 3's
         # tools connect as this role, so a tool cannot write even if asked to.
         conn.execute(
-            sql.SQL("GRANT SELECT ON institutions, financials, load_state TO {}").format(
+            sql.SQL(
+                "GRANT SELECT ON institutions, financials, load_state, documents, chunks, index_state TO {}"
+            ).format(
                 sql.Identifier(READER_ROLE)
             )
         )

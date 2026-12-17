@@ -6,7 +6,7 @@ model either asks for tools, or writes a draft answer. The loop stops when:
     - a draft passes the number check          -> answered
     - the model says it cannot answer          -> refused
     - a tool refuses on permission             -> refused, at once
-    - a second draft fails the number check    -> refused
+    - a second draft fails the checks          -> refused
     - MAX_STEPS model calls have been made     -> refused
     - TIME_LIMIT_SECONDS have passed           -> refused
 """
@@ -21,6 +21,7 @@ from typing import Any, Awaitable, Callable, Protocol
 import httpx
 
 from bankassist import config
+from bankassist.citation_check import citations_in, misplaced_numbers, passage_numbers_in, tidy, uncited_sentences
 from bankassist.compose import compose, placeholders_in
 from bankassist.facts import FactBook
 from bankassist.llm import LlmReply
@@ -43,6 +44,8 @@ class AgentResult:
     reason: str | None = None  # why it was refused, as a short code
     detail: str = ""  # the full reason, for logs; may quote what the model wrote
     facts_used: list[str] = field(default_factory=list)
+    passages_cited: list[str] = field(default_factory=list)  # stored passage ids, e.g. "ffiec-rc-n#12"
+    body: str = ""  # the answer without the footer: the model's sentences with figures put in
     tool_calls: list[dict[str, Any]] = field(default_factory=list)  # name, arguments, ok
     steps: int = 0
     prompt_tokens: int = 0
@@ -101,7 +104,7 @@ async def run_agent(
                 messages.append({"role": "tool", "tool_call_id": call.id, "content": json.dumps(book.add(call.name, outcome))})
             continue
 
-        draft = reply.content.strip()
+        draft = tidy(reply.content.strip())
         if draft.startswith(DECLINE_MARK):
             reason = draft[len(DECLINE_MARK):].lstrip(": ").strip()
             # The model's reason is shown only if it contains no number of its own.
@@ -113,30 +116,50 @@ async def run_agent(
         if problem is None:
             result.status, result.reason = "answered", None
             result.text = compose(draft, book)
+            result.body = result.text.split("\n\nFigures\n")[0].split("\n\nPassages\n")[0]
             result.facts_used = placeholders_in(draft)
+            result.passages_cited = [book.passages[p]["passage_id"] for p in citations_in(draft)]
             result.seconds = clock() - started
             return result
         if redraft_used:
             # The detail quotes the blocked numbers, so it goes to the log and not to the user.
-            return refuse("blocked_by_number_check", problem, show=False)
+            return refuse("blocked_by_check", problem, show=False)
         redraft_used = True
         messages.append({"role": "user", "content": (
             f"Your draft was not accepted: {problem}. Rewrite it. Use the ids in curly braces "
-            "for every figure, write dates as YYYY-MM-DD, and type no other digits."
+            "for every figure and for every number from a passage, end every sentence taken from a "
+            "passage with that passage's id in square brackets, and type no digits yourself."
         )})
 
     return refuse("step_limit", f"no answer within {max_steps} model calls")
 
 
 def _check(draft: str, book: FactBook) -> str | None:
-    """The number post-check. Returns what is wrong, or None if the draft may be shown."""
+    """The post-checks. Returns everything that is wrong, or None if the draft may be shown.
+
+        1. every id the draft uses exists
+        2. every sentence points at a figure or a passage     (no citation, no claim)
+        3. a number taken from a passage sits in a sentence that cites that passage
+        4. the model typed no number itself
+        5. every number in the final text is found in a tool result
+    """
     unknown = [fact_id for fact_id in placeholders_in(draft) if fact_id not in book.facts]
+    unknown += [passage_id for passage_id in citations_in(draft) if passage_id not in book.passages]
+    unknown += [number_id for number_id in passage_numbers_in(draft) if number_id not in book.numbers]
     if unknown:
-        return f"it refers to figures that do not exist: {unknown}"
+        return f"it refers to ids that do not exist: {unknown}"
+    problems = []
+    uncited = uncited_sentences(draft)
+    if uncited:
+        problems.append(f"these sentences point at no figure and no passage: {uncited}")
+    misplaced = misplaced_numbers(draft, {nid: pid for nid, (pid, _) in book.numbers.items()})
+    if misplaced:
+        problems.append(f"these number ids are used in a sentence that does not cite their passage: {misplaced}")
     typed = typed_numbers(draft, book.results)
     if typed:
-        return f"it contains numbers typed by the model: {typed}"
-    leftover = unverified_numbers(compose(draft, book), book.results)
-    if leftover:
-        return f"the final text contains numbers found in no tool result: {leftover}"
-    return None
+        problems.append(f"it contains numbers typed by the model: {typed}")
+    if not problems:
+        leftover = unverified_numbers(compose(draft, book), book.results)
+        if leftover:
+            problems.append(f"the final text contains numbers found in no tool result: {leftover}")
+    return "; ".join(problems) or None

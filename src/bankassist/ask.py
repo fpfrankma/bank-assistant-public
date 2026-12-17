@@ -53,8 +53,10 @@ async def main() -> None:
     parser = argparse.ArgumentParser(description="Ask the bank-data assistant one question.")
     parser.add_argument("question")
     parser.add_argument("--tenant", required=True, help="who is asking, e.g. wisconsin_desk")
+    parser.add_argument("--why", action="store_true", help="also print why an answer was refused, for the operator")
     args = parser.parse_args()
 
+    sys.stdout.reconfigure(encoding="utf-8")  # passages contain curly quotes; a Windows console may not default to UTF-8
     llm = LocalLlm()
     loading = await warm_up(llm)
     result = await ask(args.question, args.tenant, llm)
@@ -65,6 +67,8 @@ async def main() -> None:
         f"{result.prompt_tokens}+{result.completion_tokens} tokens, {result.seconds:.1f} s; "
         f"model warm-up {loading:.1f} s]"
     )
+    if args.why and result.detail:
+        print(f"[why: {result.detail}]")
 
 
 if __name__ == "__main__":

@@ -75,4 +75,20 @@ def tool_schemas(metric_names: list[str]) -> dict[str, dict[str, Any]]:
                 "oneOf": [{"required": ["certs"]}, {"required": ["state"]}],
             },
         },
+        "search_guidance": {
+            "description": (
+                "Search stored regulator documents (Call Report instructions, FDIC and FFIEC "
+                "definitions and guidance) for passages about how something is defined or "
+                "reported. Returns the passages that pass a relevance threshold, or none."
+            ),
+            "input_schema": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["query"],
+                "properties": {
+                    "query": {"type": "string", "minLength": 3, "maxLength": 300,
+                              "description": "What to look for, as a plain question or phrase."},
+                },
+            },
+        },
     }

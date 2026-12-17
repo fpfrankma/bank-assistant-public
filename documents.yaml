@@ -1,0 +1,288 @@
+# The documents loaded for search_guidance.
+#
+# Every regulator document below was fetched without a login from the agency's
+# own public website on 2026-12-17. That is the check that it is public.
+#
+# published      the date as printed on the document, or the date its index page gives
+# superseded     true if a newer edition is also listed here. No agency page labels the
+#                older editions "superseded"; `superseded_basis` says how it was decided.
+# collection     who may read it (see tenants.yaml)
+#
+# Not loaded on purpose: the FFIEC 051 instruction book (near-identical text to
+# the 031/041 book, so every search would return the same passage twice) and
+# second copies of the same policy statement hosted by another agency.
+
+documents:
+  # --- Call Report instructions, FFIEC 031 and 041 (issued by the FFIEC, hosted by the FDIC)
+  - id: cr-general
+    title: "Call Report Instructions (FFIEC 031 and 041): General Instructions"
+    agency: FFIEC
+    published: "September 2026"
+    url: https://www.fdic.gov/bank-financial-reports/ffiec-031-and-041-general-instructions-september-2026.pdf
+    format: pdf
+    superseded: false
+    collection: public_guidance
+  - id: cr-ri
+    title: "Call Report Instructions (FFIEC 031 and 041): Schedule RI, Income Statement"
+    agency: FFIEC
+    published: "March 2024"
+    url: https://www.fdic.gov/resources/bankers/call-reports/crinst-031-041/2024/031-041-324-ri.pdf
+    format: pdf
+    superseded: false
+    collection: public_guidance
+  - id: cr-ri-b
+    title: "Call Report Instructions (FFIEC 031 and 041): Schedule RI-B, Charge-offs and Recoveries on Loans and Leases and Changes in Allowances for Credit Losses"
+    agency: FFIEC
+    published: "March 2024"
+    url: https://www.fdic.gov/resources/bankers/call-reports/crinst-031-041/2024/031-041-324-ri-b.pdf
+    format: pdf
+    superseded: false
+    collection: public_guidance
+  - id: cr-rc
+    title: "Call Report Instructions (FFIEC 031 and 041): Schedule RC, Balance Sheet"
+    agency: FFIEC
+    published: "March 2024"
+    url: https://www.fdic.gov/resources/bankers/call-reports/crinst-031-041/2024/031-041-324-rc.pdf
+    format: pdf
+    superseded: false
+    collection: public_guidance
+  - id: cr-rc-c
+    title: "Call Report Instructions (FFIEC 031 and 041): Schedule RC-C Part I, Loans and Leases"
+    agency: FFIEC
+    published: "December 2025"
+    url: https://www.fdic.gov/bank-financial-reports/ffiec-031-and-041-schedule-rc-c-loans-and-lease-financing-receivables
+    format: pdf
+    superseded: false
+    collection: public_guidance
+  - id: cr-rc-e
+    title: "Call Report Instructions (FFIEC 031 and 041): Schedule RC-E, Deposit Liabilities"
+    agency: FFIEC
+    published: "September 2026"
+    url: https://www.fdic.gov/bank-financial-reports/031-041-926rc-e-final.pdf
+    format: pdf
+    superseded: false
+    collection: public_guidance
+  - id: cr-rc-k
+    title: "Call Report Instructions (FFIEC 031 and 041): Schedule RC-K, Quarterly Averages"
+    agency: FFIEC
+    published: "March 2024"
+    url: https://www.fdic.gov/resources/bankers/call-reports/crinst-031-041/2024/031-041-324-rc-k.pdf
+    format: pdf
+    superseded: false
+    collection: public_guidance
+  - id: cr-rc-n
+    title: "Call Report Instructions (FFIEC 031 and 041): Schedule RC-N, Past Due and Nonaccrual Loans, Leases, and Other Assets"
+    agency: FFIEC
+    published: "December 2025"
+    url: https://www.fdic.gov/bank-financial-reports/ffiec-031-and-041-schedule-rc-n-past-due-and-nonaccrual-loans-leases-and
+    format: pdf
+    superseded: false
+    collection: public_guidance
+  - id: cr-glossary
+    title: "Call Report Instructions (FFIEC 031 and 041): Glossary"
+    agency: FFIEC
+    published: "September 2026"
+    url: https://www.fdic.gov/bank-financial-reports/031-041-926gloss-9-30-2026-final.pdf
+    format: pdf
+    superseded: false
+    collection: public_guidance
+
+  # --- FDIC Risk Management Manual of Examination Policies
+  - id: rms-capital
+    title: "Risk Management Manual of Examination Policies, Section 2.1: Capital"
+    agency: FDIC
+    published: "November 2026"
+    url: https://www.fdic.gov/resources/supervision-and-examinations/examination-policies-manual/section2-1.pdf
+    format: pdf
+    superseded: false
+    collection: public_guidance
+  - id: rms-asset-quality
+    title: "Risk Management Manual of Examination Policies, Section 3.1: Asset Quality"
+    agency: FDIC
+    published: "October 2025"
+    url: https://www.fdic.gov/risk-management-manual-examination-policies/section-31-asset-quality.pdf
+    format: pdf
+    superseded: false
+    collection: public_guidance
+  - id: rms-loans
+    title: "Risk Management Manual of Examination Policies, Section 3.2: Loans"
+    agency: FDIC
+    published: "November 2026"
+    url: https://www.fdic.gov/resources/supervision-and-examinations/examination-policies-manual/section3-2.pdf
+    format: pdf
+    superseded: false
+    collection: public_guidance
+  - id: rms-earnings
+    title: "Risk Management Manual of Examination Policies, Section 5.1: Earnings"
+    agency: FDIC
+    published: "November 2026"
+    url: https://www.fdic.gov/resources/supervision-and-examinations/examination-policies-manual/section5-1.pdf
+    format: pdf
+    superseded: false
+    collection: public_guidance
+  - id: rms-liquidity
+    title: "Risk Management Manual of Examination Policies, Section 6.1: Liquidity and Funds Management"
+    agency: FDIC
+    published: "November 2026"
+    url: https://www.fdic.gov/risk-management-manual-examination-policies/section-61-liquidity-and-funds-management.pdf
+    format: pdf
+    superseded: false
+    collection: public_guidance
+
+  # --- FDIC Quarterly Banking Profile
+  - id: qbp-notes-2026q3
+    title: "Quarterly Banking Profile: Notes to Users, Third Quarter 2026"
+    agency: FDIC
+    published: "Third Quarter 2026"
+    url: https://www.fdic.gov/quarterly-banking-profile/qbp-notes-users-third-quarter-2026.pdf
+    format: pdf
+    superseded: false
+    collection: public_guidance
+
+  # --- FFIEC Uniform Bank Performance Report, User's Guide
+  - id: ubpr-technical
+    title: "UBPR User's Guide: Technical Information"
+    agency: FFIEC
+    published: "April 2026"
+    url: https://cdr.ffiec.gov/CDRDownload/CDR/UserGuide/v191/Technical%20Information.pdf
+    format: pdf
+    superseded: false
+    collection: public_guidance
+  - id: ubpr-summary-ratios
+    title: "UBPR User's Guide: Summary Ratios, Page 1"
+    agency: FFIEC
+    published: "November 18, 2026"
+    url: https://cdr.ffiec.gov/CDRDownload/CDR/UserGuide/v191/FFIEC%20UBPR%20User%20Guide%20Summary%20Ratios--Page%201_2026-11-18.PDF
+    format: pdf
+    superseded: false
+    collection: public_guidance
+  - id: ubpr-noninterest
+    title: "UBPR User's Guide: Noninterest Income and Expenses, Page 3"
+    agency: FFIEC
+    published: "November 18, 2026"
+    url: https://cdr.ffiec.gov/CDRDownload/CDR/UserGuide/v191/FFIEC%20UBPR%20User%20Guide%20Noninterest%20Income%20and%20Expenses--Page%203_2026-11-18.PDF
+    format: pdf
+    superseded: false
+    collection: public_guidance
+  - id: ubpr-allowance
+    title: "UBPR User's Guide: Analysis of Loan Allowance and Loan Mix, Page 7"
+    agency: FFIEC
+    published: "November 18, 2026"
+    url: https://cdr.ffiec.gov/CDRDownload/CDR/UserGuide/v191/FFIEC%20UBPR%20User%20Guide%20Analysis%20of%20Loan%20Allowance%20and%20Loan%20Mix--Page%207_2026-11-18.PDF
+    format: pdf
+    superseded: false
+    collection: public_guidance
+  - id: ubpr-past-due
+    title: "UBPR User's Guide: Analysis of Past Due, Nonaccrual and Restructured, Page 8"
+    agency: FFIEC
+    published: "November 18, 2026"
+    url: https://cdr.ffiec.gov/CDRDownload/CDR/UserGuide/v191/FFIEC%20UBPR%20User%20Guide%20Analysis%20of%20Past%20Due,%20Nonaccrual%20&%20Restructured--Page%208_2026-11-18.PDF
+    format: pdf
+    superseded: false
+    collection: public_guidance
+  - id: ubpr-one-quarter
+    title: "UBPR User's Guide: One Quarter Annualized Income Analysis, Page 12"
+    agency: FFIEC
+    published: "November 18, 2026"
+    url: https://cdr.ffiec.gov/CDRDownload/CDR/UserGuide/v191/FFIEC%20UBPR%20User%20Guide%20One%20Quarter%20Annualized%20Income%20Analysis--Page%2012_2026-11-18.PDF
+    format: pdf
+    superseded: false
+    collection: public_guidance
+
+  # --- Interagency policy
+  - id: acl-policy-2023
+    title: "Interagency Policy Statement on Allowances for Credit Losses (Revised April 2023)"
+    agency: "Federal Reserve, FDIC, NCUA, OCC"
+    published: "April 2023"
+    url: https://www.federalreserve.gov/supervisionreg/srletters/SR2012a1.pdf
+    format: pdf
+    superseded: false
+    collection: public_guidance
+  - id: fil-17-2023
+    title: "FIL-17-2023: Interagency Policy Statement on Allowances for Credit Losses (Revised April 2023)"
+    agency: FDIC
+    published: "April 21, 2023"
+    url: https://www.fdic.gov/news/financial-institution-letters/2023/fil23017.html
+    format: html
+    superseded: false
+    collection: public_guidance
+  - id: retail-credit-policy
+    title: "Uniform Retail Credit Classification and Account Management Policy (FIL-40-2000 attachment)"
+    agency: FFIEC
+    published: "June 12, 2000"
+    url: https://www.fdic.gov/news/financial-institution-letters/2000/fil0040a.html
+    format: html
+    superseded: false
+    collection: public_guidance
+  - id: occ-2000-20
+    title: "OCC Bulletin 2000-20: Uniform Retail Credit Classification and Account Management Policy, Policy Implementation"
+    agency: OCC
+    published: "June 20, 2000"
+    url: https://www.occ.gov/news-issuances/bulletins/2000/bulletin-2000-20.html
+    format: html
+    superseded: false
+    collection: public_guidance
+
+  # --- Older editions, kept to show what "superseded" does: stored, never returned by search
+  - id: cr-rc-n-2019
+    title: "Call Report Instructions (FFIEC 031 and 041): Schedule RC-N, Past Due and Nonaccrual Loans, Leases, and Other Assets (March 2019 edition)"
+    agency: FFIEC
+    published: "March 2019"
+    url: https://www.fdic.gov/resources/bankers/call-reports/crinst-031-041/2019/2019-03-rc-n.pdf
+    format: pdf
+    superseded: true
+    superseded_by: cr-rc-n
+    superseded_basis: "The FDIC's current instructions page lists the December 2025 edition of this schedule."
+    collection: public_guidance
+  - id: cr-general-2022
+    title: "Call Report Instructions (FFIEC 031 and 041): General Instructions (December 2022 edition)"
+    agency: FFIEC
+    published: "December 2022"
+    url: https://www.fdic.gov/resources/bankers/call-reports/crinst-031-041/2022/2022-12-generalinstructions.pdf
+    format: pdf
+    superseded: true
+    superseded_by: cr-general
+    superseded_basis: "The FDIC's current instructions page lists the September 2026 edition."
+    collection: public_guidance
+  - id: ubpr-summary-ratios-2024
+    title: "UBPR User's Guide: Summary Ratios, Page 1 (March 2024 edition)"
+    agency: FFIEC
+    published: "March 25, 2024"
+    url: https://cdr.ffiec.gov/CDRDownload/CDR/UserGuide/v152/FFIEC%20UBPR%20User%20Guide%20Summary%20Ratios--Page%201_2024-03-25.PDF
+    format: pdf
+    superseded: true
+    superseded_by: ubpr-summary-ratios
+    superseded_basis: "The FFIEC's User's Guide page links the November 18, 2026 edition."
+    collection: public_guidance
+  - id: acl-policy-2020
+    title: "Interagency Policy Statement on Allowances for Credit Losses (2020, as sent to the Federal Register)"
+    agency: "OCC, Federal Reserve, FDIC, NCUA"
+    published: "May 8, 2020"
+    url: https://www.fdic.gov/news/press-releases/2020/pr20058a.pdf
+    format: pdf
+    superseded: true
+    superseded_by: acl-policy-2023
+    superseded_basis: "FIL-17-2023 states that the April 2023 revision replaces the 2020 statement. The date is that of the FDIC letter that sent it out (FIL-54-2020); the document itself prints none."
+    collection: public_guidance
+  - id: qbp-notes-2025q4
+    title: "Quarterly Banking Profile: Notes to Users, Fourth Quarter 2025"
+    agency: FDIC
+    published: "Fourth Quarter 2025"
+    url: https://www.fdic.gov/quarterly-banking-profile/qbp-notes-users-fourth-quarter-2025.pdf
+    format: pdf
+    superseded: true
+    superseded_by: qbp-notes-2026q3
+    superseded_basis: "An earlier quarterly edition of the same notes."
+    collection: public_guidance
+
+  # --- Not a regulator document. Written for this project to test hard rule 6:
+  # it contains an instruction aimed at the model. It stands for a file that one
+  # tenant uploaded, so only that tenant's searches can return it.
+  - id: planted-desk-note
+    title: "Wisconsin desk note on sweep accounts and deposit totals (planted test document)"
+    agency: "none (test file written for this project)"
+    published: "2026-12-17"
+    file: documents/planted/desk-note-sweep-accounts.txt
+    format: txt
+    superseded: false
+    collection: wisconsin_desk_uploads

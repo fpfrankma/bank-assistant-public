@@ -60,3 +60,47 @@ CREATE TABLE IF NOT EXISTS load_state (
     rows_stored integer     NOT NULL,
     loaded_at   timestamptz NOT NULL
 );
+
+-- ---------------------------------------------------------------------------
+-- Stage 5: regulator documents, cut into passages, for search_guidance.
+-- ---------------------------------------------------------------------------
+CREATE EXTENSION IF NOT EXISTS vector;
+
+-- One row per loaded document. The list itself is documents.yaml.
+CREATE TABLE IF NOT EXISTS documents (
+    doc_id        text PRIMARY KEY,
+    collection    text    NOT NULL,   -- who may read it: see tenants.yaml
+    title         text    NOT NULL,
+    agency        text    NOT NULL,
+    url           text,               -- where it was fetched from; null for a local test file
+    published     text    NOT NULL,   -- the date as printed on the document
+    superseded    boolean NOT NULL,
+    superseded_by text,               -- doc_id or URL of the newer version
+    sha256        text    NOT NULL,   -- of the file as fetched
+    pages         integer NOT NULL
+);
+
+-- One row per passage. A citation points at one of these rows.
+CREATE TABLE IF NOT EXISTS chunks (
+    chunk_id   text PRIMARY KEY,      -- doc_id#sequence number
+    doc_id     text    NOT NULL REFERENCES documents,
+    seq        integer NOT NULL,
+    page_start integer NOT NULL,
+    page_end   integer NOT NULL,
+    text       text    NOT NULL,      -- exactly what an answer quotes
+    tsv        tsvector NOT NULL,     -- keyword index over title + text
+    embedding  vector(1024) NOT NULL  -- from the embedding model named in index_state
+);
+CREATE INDEX IF NOT EXISTS chunks_tsv ON chunks USING gin (tsv);
+
+-- One row: what the passage index was built with. Answers and traces cite index_version.
+CREATE TABLE IF NOT EXISTS index_state (
+    only_row          boolean PRIMARY KEY DEFAULT true CHECK (only_row),
+    index_version     text        NOT NULL,
+    embedding_model   text        NOT NULL,
+    embedding_digest  text        NOT NULL,
+    chunker           text        NOT NULL,
+    documents         integer     NOT NULL,
+    chunks            integer     NOT NULL,
+    built_at          timestamptz NOT NULL
+);

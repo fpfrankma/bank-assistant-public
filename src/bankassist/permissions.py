@@ -1,7 +1,9 @@
-"""Who the caller is and which banks they may see.
+"""Who the caller is, which banks they may see and which documents they may read.
 
 This is the only place that answers "may this caller see this bank?". Every
-tool calls `require_banks` before it touches the data.
+bank tool calls `require_banks` before it touches the data. Document search
+takes the caller's collections and puts them in its query, so a passage
+outside them cannot be returned.
 """
 
 from __future__ import annotations
@@ -28,6 +30,7 @@ class UnknownTenant(Exception):
 class Caller:
     tenant: str
     banks: frozenset[int]  # FDIC certificate numbers this caller may see
+    collections: frozenset[str] = frozenset()  # document collections this caller may read
 
 
 def load_caller(tenant: str, path: Path = TENANTS_FILE) -> Caller:
@@ -35,7 +38,8 @@ def load_caller(tenant: str, path: Path = TENANTS_FILE) -> Caller:
     tenants = yaml.safe_load(path.read_text(encoding="utf-8"))["tenants"]
     if tenant not in tenants:
         raise UnknownTenant(f"no tenant named {tenant!r}")
-    return Caller(tenant, frozenset(tenants[tenant]["banks"]))
+    entry = tenants[tenant]
+    return Caller(tenant, frozenset(entry["banks"]), frozenset(entry.get("document_collections", [])))
 
 
 def require_banks(caller: Caller, certs: list[int]) -> None:

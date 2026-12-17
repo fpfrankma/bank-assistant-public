@@ -2,7 +2,7 @@
 does the same three things in the same order:
 
     1. check the arguments against the tool's schema
-    2. check the caller may see every bank involved
+    2. check the caller may see every bank, or read the document collections, involved
     3. read the data, through a read-only database connection
 
 The caller is fixed when the Toolbox is built. No argument can change it.
@@ -23,22 +23,28 @@ from bankassist.fetch import quarter_ends
 from bankassist.metric_query import InvalidRequest, MetricRequest, run
 from bankassist.metrics import MetricSet
 from bankassist.permissions import Caller, PermissionDenied, require_banks
+from bankassist.retrieval import Retriever
 from bankassist.tool_schemas import tool_schemas
 
 SOURCE_NAME = "FDIC BankFind Suite API, financials endpoint"
 
 
 class Toolbox:
-    def __init__(self, caller: Caller, conn: psycopg.Connection, metric_set: MetricSet) -> None:
+    def __init__(self, caller: Caller, conn: psycopg.Connection, metric_set: MetricSet,
+                 retriever: Retriever | None = None) -> None:
         self.caller = caller
         self.conn = conn  # opened by the application with the read-only role
         self.metric_set = metric_set
-        self.schemas = tool_schemas(list(metric_set.metrics))
+        self.retriever = retriever
         self._handlers = {
             "find_bank": self._find_bank,
             "list_metrics": self._list_metrics,
             "get_metric": self._get_metric,
         }
+        if retriever is not None:  # without a passage index there is no document tool to offer
+            self._handlers["search_guidance"] = self._search_guidance
+        schemas = tool_schemas(list(metric_set.metrics))
+        self.schemas = {name: schemas[name] for name in self._handlers}
 
     def call(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         if name not in self._handlers:
@@ -54,7 +60,7 @@ class Toolbox:
         except (InvalidRequest, ValueError) as problem:  # ValueError: an impossible date
             return _refusal("invalid_input", str(problem))
 
-    # --- the three tools ----------------------------------------------------
+    # --- the tools ----------------------------------------------------------
 
     def _find_bank(self, args: dict[str, Any]) -> dict[str, Any]:
         # The caller's list is part of the query, so a bank outside it cannot match.
@@ -116,6 +122,19 @@ class Toolbox:
             "source": {"name": SOURCE_NAME, "data_version": data_version},
             "metrics_version": self.metric_set.version,
         }
+
+    def _search_guidance(self, args: dict[str, Any]) -> dict[str, Any]:
+        if not self.caller.collections:
+            raise PermissionDenied("this caller may not read any document collection")
+        # The caller's collections go into the search itself, so a passage outside them cannot come back.
+        passages = self.retriever.search(args["query"], sorted(self.caller.collections))
+        result: dict[str, Any] = {
+            "passages": passages,
+            "index_version": self.conn.execute("SELECT index_version FROM index_state").fetchone()[0],
+        }
+        if not passages:
+            result["note"] = "no stored passage met the relevance threshold"
+        return result
 
     def _callers_banks_in(self, state: str) -> list[int]:
         rows = self.conn.execute(

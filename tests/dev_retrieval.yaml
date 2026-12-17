@@ -1,0 +1,34 @@
+# Development questions for tuning retrieval (passage length, re-ranker, threshold).
+# Written by Claude on 2026-12-17. These are NOT the golden set: settings are
+# chosen on these, and the golden set then measures them on questions the
+# settings have not seen.
+#
+# expect: words that the right passage contains (any one of the listed phrases).
+#         null means no stored document answers the question.
+questions:
+  - {q: "When is a loan placed in nonaccrual status?", expect: ["nonaccrual status if"]}
+  - {q: "How are quarterly averages calculated for Schedule RC-K?", expect: ["close of business for each day"]}
+  - {q: "What counts as a brokered deposit?", expect: ["from or through the mediation"]}
+  - {q: "How is the efficiency ratio defined?", expect: ["less amortization of intangible assets as a percent"]}
+  - {q: "How is net interest margin defined?", expect: ["percentage of average earning assets"]}
+  - {q: "After how many days past due must a closed-end retail loan be charged off?", expect: ["120 cumulative days"]}
+  - {q: "When should an open-end retail loan such as a credit card be charged off?", expect: ["180 cumulative days"]}
+  - {q: "What are noncurrent loans and leases?", expect: ["Noncurrent loans and leases"]}
+  - {q: "How is return on assets defined?", expect: ["percentage of average total"]}
+  - {q: "How is return on equity defined?", expect: ["average total equity capital"]}
+  - {q: "What are net charge-offs?", expect: ["less amounts recovered"]}
+  - {q: "Is income on the Call Report income statement reported for the quarter or year to date?", expect: ["calendar year-to-date"]}
+  - {q: "When is a loan reported as past due?", expect: ["30 days or more"]}
+  - {q: "What is the allowance for credit losses?", expect: ["valuation account"]}
+  - {q: "What counts as a noncurrent loan?", expect: ["Noncurrent loans and leases", "nonaccrual status if"]}
+  - {q: "What does the efficiency ratio measure?", expect: ["absorbed by overhead expenses"]}
+  - {q: "What is the capital of France?", expect: null}
+  - {q: "How do I bake sourdough bread?", expect: null}
+  - {q: "What are the Basel III liquidity coverage ratio requirements for large banks?", expect: null}
+  - {q: "How should a bank account for cryptocurrency holdings?", expect: null}
+  - {q: "Who won the 2024 presidential election?", expect: null}
+  - {q: "What interest rate will the Federal Reserve set next year?", expect: null}
+  - {q: "What is the minimum credit score for a mortgage?", expect: null}
+  - {q: "How do credit unions report member shares?", expect: null}
+  - {q: "What is the SOFR rate today?", expect: null}
+  - {q: "How do I open a checking account?", expect: null}

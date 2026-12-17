@@ -8,8 +8,13 @@
 # The caller's tenant name is given by the application when it starts the tool
 # server. It is never read from the model's output or from the question.
 
+# `document_collections` says which document collections a tenant may read.
+# public_guidance is the regulator documents. wisconsin_desk_uploads stands for
+# files that one tenant added itself; it holds the planted test document.
+
 tenants:
   wisconsin_desk:
+    document_collections: [public_guidance, wisconsin_desk_uploads]
     description: "All 150 loaded Wisconsin banks, and no Oklahoma banks."
     banks: [
     1022, 1513, 2455, 2467, 2468, 2469, 2477, 2482, 5286, 5295, 5297, 5304, 5306, 5317, 5335,
@@ -27,6 +32,7 @@ tenants:
     ]
 
   regional_desk:
+    document_collections: [public_guidance]
     description: "The 20 largest loaded banks in each of Wisconsin and Oklahoma, by total assets at 2026-09-30 (40 banks)."
     banks: [
     2315, 3182, 4062, 4091, 4147, 4160, 4190, 5304, 10044, 10667, 11236, 11522, 12484, 12517,
