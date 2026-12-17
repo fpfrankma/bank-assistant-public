@@ -193,7 +193,7 @@ FALSIFICATIONS: dict[str, Callable[[str], str | None]] = {
     "the number of banks covered changed": _first(lambda m: _statement(m, who=re.sub(r"the (\d+) banks", lambda c: f"the {int(c.group(1)) - 1} banks", m.group("who")))),
     "a made-up comparison added to a statement": _first(lambda m: _statement(m, reading=m.group("reading") + ", which is 20% above its peers")),
     "a made-up figure added": _first(_extra_figure),
-    "a required figure removed": lambda text: _on_lines(text, STATEMENT, lambda ms: {0: ""}),
+    "the figures removed": lambda text: _on_lines(text, STATEMENT, lambda ms: dict.fromkeys(range(len(ms)), "")),
     "two figures exchanged": _swap("reading"),
     "two bank names exchanged": _swap("name"),
     # --- conclusions ---------------------------------------------------------------

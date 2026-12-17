@@ -48,6 +48,7 @@ def test_lines_outside_the_grammar_are_unreadable() -> None:
                  "Net interest margin for InterBank (FDIC certificate 27210), quarter ending 2026-09-30: $4.88 thousand [F1].",
                  "Change in net interest margin for InterBank (FDIC certificate 27210), from 2025-09-30 to 2026-09-30: up 0.23% [F3].",
                  "Net interest margin for InterBank (FDIC certificate 27210), quarter ending 2026-09-30: 4.88%, which is 20% above its peers [F1].",
+                 "Net charge-off rate for InterBank (FDIC certificate 27210), quarter ending 2026-09-30: not available (not defined: average total loans and leases is zero), which is 20% above its peers [F1].",
                  "Gross margin for InterBank (FDIC certificate 27210), quarter ending 2026-09-30: 4.88% [F1].",
                  "So RCB Bank had the higher net interest margin."]:
         assert read_answer(line).unreadable == [line], line

@@ -33,6 +33,8 @@ RANKING = re.compile(
     rf"^(?P<label>[A-Za-z][A-Za-z \-]*?), quarter ending (?P<quarter>{DATE}), from highest to lowest: "
     rf"(?P<entries>.+?)(?: \[F\d+\])+\.$")
 AMOUNT = re.compile(r"^(?P<sign>-?)(?:(?P<percent>\d+(?:\.\d+)?)%|\$(?P<dollars>\d{1,3}(?:,\d{3})*) thousand|(?P<points>\d+(?:\.\d+)?) percentage points)$")
+# The two reasons a figure can be missing, and nothing after them.
+NOT_AVAILABLE = re.compile(r"not available \((not defined: [a-z ,\-]+ is zero|\d+ of \d+ banks have a missing input)\)")
 PASSAGE_ID = re.compile(r"\[(P\d+)\]")
 FOOTER_HEADINGS = ("Passages", "Definitions", "Source")
 CHANGE_PREFIXES = (("Percent change in ", "percent_change"), ("Change in ", "change"))
@@ -115,8 +117,8 @@ def _statement(line: str) -> dict[str, Any] | None:
         return None
     reading, unit = match.group("reading"), _unit(metric, kind)
     if kind == "value":
-        value = None if reading.startswith("not available (") else _amount(reading, unit)
-        if value is None and not reading.startswith("not available ("):
+        value = _amount(reading, unit)
+        if value is None and not NOT_AVAILABLE.fullmatch(reading):
             return None
     else:
         moved = re.fullmatch(r"(up|down) (.+)|no change \((.+)\)", reading)

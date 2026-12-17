@@ -46,14 +46,14 @@ def figure(conn, metric: str, certs: list[int], quarter: str) -> Decimal | None:
         total = conn.execute(
             f"SELECT sum({PUBLISHED[metric]}) FROM financials WHERE cert = ANY(%s) AND repdte = %s", (certs, quarter)
         ).fetchone()[0]
-        return _round(total, "1")
+        return None if total is None else _round(total, "1")  # None: no such bank or quarter is loaded
     numerator, denominator = TOTALS[metric]
     top, bottom = conn.execute(
         f"SELECT sum({numerator}), sum({denominator}) FROM financials WHERE cert = ANY(%s) AND repdte = %s",
         (certs, quarter),
     ).fetchone()
-    if bottom == 0:
-        return None  # the FDIC publishes 0 here; this project says "not defined"
+    if not bottom:
+        return None  # zero: the FDIC publishes 0 here and this project says "not defined". None: nothing is loaded
     if len(certs) == 1 and metric != "return_on_equity":
         # One bank: take the FDIC's published ratio. (ROE is published already rounded, so it is recomputed.)
         published = conn.execute(

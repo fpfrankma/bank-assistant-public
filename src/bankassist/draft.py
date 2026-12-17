@@ -7,8 +7,8 @@ A draft can hold two kinds of thing:
                     statements.py writes the sentence.
     document claims sentences that end with a passage id, such as [P1]. These are the
                     model's own words about a stored passage, and they are checked here:
-                    the passage must exist, the sentence must contain no number typed
-                    by the model, and a number id ({N3}) must belong to a cited passage.
+                    the passage must exist, the sentence must say something, it must contain
+                    no number typed by the model, and a number id ({N3}) must belong to a cited passage.
 
 A sentence with neither is a claim from the model's memory. If the answer has
 document claims, such a sentence blocks the draft (no citation, no claim). If
@@ -21,7 +21,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from bankassist.citation_check import CITATION, FIGURE_ID, PASSAGE_NUMBER, sentences, tidy
+from bankassist.citation_check import CITATION, FIGURE_ID, MIN_WORDS, PASSAGE_NUMBER, sentences, tidy
 from bankassist.facts import FactBook
 from bankassist.number_check import numbers_in
 
@@ -74,7 +74,12 @@ def _claim_problems(sentence: str, cited: list[str], book: FactBook) -> list[str
                  if nid in book.numbers and book.numbers[nid][0] not in cited]
     if misplaced:
         problems.append(f"these number ids are used in a sentence that does not cite their passage: {misplaced}")
+    if len(ANY_ID.sub(" ", sentence).split()) < MIN_WORDS:
+        problems.append(f"a passage id alone is not an answer; write what the passage says: {sentence!r}")
     typed = numbers_in(ANY_ID.sub(" ", sentence))
     if typed:
-        problems.append(f"this sentence contains numbers typed by the model: {typed}")
+        # Say which id to write. The model must still write the id; code puts the number in.
+        ids = {numbers_in(printed)[0]: nid for nid, (pid, printed) in book.numbers.items() if pid in cited and numbers_in(printed)}
+        hints = [f"write {{{ids[n]}}} where you typed {n}" for n in typed if n in ids]
+        problems.append(f"this sentence contains numbers typed by the model: {typed}" + (f" ({'; '.join(hints)})" if hints else ""))
     return problems

@@ -57,7 +57,14 @@ def test_a_document_claim_is_kept_and_its_number_is_put_back_by_code() -> None:
 
 def test_a_document_claim_may_not_contain_a_number_typed_by_the_model() -> None:
     reading = read_draft("A loan is nonaccrual after 90 days in default [P1].", book_of(SEARCH_RESULT))
-    assert reading.problems == ["this sentence contains numbers typed by the model: ['90']"]
+    assert reading.problems == ["this sentence contains numbers typed by the model: ['90'] (write {N1} where you typed 90)"]
+    from_memory = read_draft("A loan is nonaccrual after 120 days in default [P1].", book_of(SEARCH_RESULT))
+    assert from_memory.problems == ["this sentence contains numbers typed by the model: ['120']"]
+
+
+def test_a_passage_id_with_no_sentence_is_not_a_claim() -> None:
+    reading = read_draft("{P1}", book_of(SEARCH_RESULT))
+    assert "a passage id alone is not an answer" in reading.problems[0]
 
 
 def test_a_claim_must_cite_a_passage_that_exists_and_owns_the_numbers_it_uses() -> None:

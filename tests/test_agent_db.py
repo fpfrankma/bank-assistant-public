@@ -140,6 +140,8 @@ def test_when_the_model_declines_its_reason_is_logged_and_never_shown(reader) ->
     result, _ = run(reader, ["CANNOT_ANSWER: it is probably around 12 percent, and forecasts are not available."])
     assert (result.reason, result.text) == ("model_declined", REFUSAL)
     assert result.detail == "it is probably around 12 percent, and forecasts are not available."
+    braced, _ = run(reader, ["{CANNOT_ANSWER: need specific bank names}"])
+    assert (braced.reason, braced.detail) == ("model_declined", "need specific bank names")
 
 
 def test_a_refusal_says_which_lookup_came_back_empty_in_fixed_words(reader) -> None:

@@ -139,8 +139,8 @@ def draft_step(run: Run, reply: LlmReply) -> None:
     result, book = run.result, run.book
     draft = reply.content.strip()
     result.draft = draft
-    if draft.startswith(DECLINE_MARK):
-        run.refuse("model_declined", draft[len(DECLINE_MARK):].lstrip(": ").strip())
+    if draft.lstrip("{[ ").startswith(DECLINE_MARK):  # the model sometimes wraps it in a brace
+        run.refuse("model_declined", draft.split(DECLINE_MARK, 1)[1].strip(":}] "))
         return
     if not book.any_data:
         run.refuse("no_verified_data", "no tool returned data for this question")
