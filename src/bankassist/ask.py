@@ -13,16 +13,23 @@ import asyncio
 import sys
 import time
 
+import psycopg
+
 from bankassist import config
 from bankassist.agent import AgentResult, run_agent
 from bankassist.llm import LocalLlm
 from bankassist.session import tool_session
+from bankassist.trace import Tracer, todays_file
+from bankassist.versions import current_versions
 
 
 async def ask(question: str, tenant: str, llm: LocalLlm | None = None) -> AgentResult:
+    with psycopg.connect(config.READER_DSN, autocommit=True) as conn:
+        versions = current_versions(conn)
+    tracer = Tracer(todays_file(), {"tenant": tenant, "versions": versions})
     async with tool_session(tenant) as (specs, call_tool):
         system_prompt = config.SYSTEM_PROMPT_FILE.read_text(encoding="utf-8")
-        return await run_agent(question, llm or LocalLlm(), call_tool, specs, system_prompt)
+        return await run_agent(question, llm or LocalLlm(), call_tool, specs, system_prompt, tracer=tracer)
 
 
 async def warm_up(llm: LocalLlm) -> float:
@@ -48,7 +55,7 @@ async def main() -> None:
         f"\n[{result.status}{'' if not result.reason else ': ' + result.reason}; "
         f"{result.steps} model calls, {len(result.tool_calls)} tool calls, "
         f"{result.prompt_tokens}+{result.completion_tokens} tokens, {result.seconds:.1f} s; "
-        f"model warm-up {loading:.1f} s]"
+        f"model warm-up {loading:.1f} s; trace {result.request_id}]"
     )
     if args.why and result.detail:
         print(f"[why: {result.detail}]")

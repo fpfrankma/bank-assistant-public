@@ -33,20 +33,22 @@ from bankassist.rerank import Reranker
 from bankassist.retrieval import Retriever
 from bankassist.retrieval_report import hit, measure
 from bankassist.session import tool_session
+from bankassist.trace import Tracer, todays_file
 from bankassist.versions import current_versions
 
 EVAL_DIR = config.PROJECT_ROOT / "eval"
 GOLDEN, BASELINE, RUNS = EVAL_DIR / "golden.yaml", EVAL_DIR / "baseline.json", EVAL_DIR / "runs"
 
 
-async def answer_all(entries: list[dict[str, Any]], llm: LocalLlm) -> dict[str, dict[str, Any]]:
+async def answer_all(entries: list[dict[str, Any]], llm: LocalLlm, versions: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """Ask every question as its tenant. One tool server per tenant, reused for that tenant's questions."""
     prompt = config.SYSTEM_PROMPT_FILE.read_text(encoding="utf-8")
     results: dict[str, dict[str, Any]] = {}
     for tenant in dict.fromkeys(entry["tenant"] for entry in entries):
         async with tool_session(tenant) as (specs, call_tool):
             for entry in (e for e in entries if e["tenant"] == tenant):
-                results[entry["id"]] = asdict(await run_agent(entry["question"], llm, call_tool, specs, prompt))
+                tracer = Tracer(todays_file(), {"tenant": tenant, "versions": versions, "golden_id": entry["id"]})
+                results[entry["id"]] = asdict(await run_agent(entry["question"], llm, call_tool, specs, prompt, tracer=tracer))
                 print(f"  {entry['id']} {results[entry['id']]['status']}", file=sys.stderr, flush=True)
     return results
 
@@ -90,9 +92,11 @@ async def main() -> int:
     llm = LocalLlm()
     await warm_up(llm)
     started = datetime.now().isoformat(timespec="seconds")
-    results = await answer_all(entries, llm)
     with psycopg.connect(config.READER_DSN, autocommit=True) as conn:
-        run = {"started": started, "versions": current_versions(conn),
+        versions = current_versions(conn)
+    results = await answer_all(entries, llm, versions)
+    with psycopg.connect(config.READER_DSN, autocommit=True) as conn:
+        run = {"started": started, "versions": versions,
                "questions": mark_all(entries, results, conn), "retrieval": retrieval_alone(entries, conn)}
 
     baseline = json.loads(BASELINE.read_text(encoding="utf-8")) if BASELINE.exists() and not args.only else None

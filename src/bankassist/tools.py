@@ -12,6 +12,7 @@ model sees a plain reason it can pass on.
 
 from __future__ import annotations
 
+import time
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
@@ -54,8 +55,14 @@ class Toolbox:
             jsonschema.validate(arguments, self.schemas[name]["input_schema"])
         except jsonschema.ValidationError as problem:
             return _refusal("invalid_input", problem.message)
+        began = time.monotonic()
         try:
-            return {"ok": True, **self._handlers[name](arguments)}
+            result = {"ok": True, **self._handlers[name](arguments)}
+            # For the trace only. The agent loop removes it before the model or any check sees the result.
+            result["timing_ms"] = {"total": round((time.monotonic() - began) * 1000, 1)}
+            if name == "search_guidance":
+                result["timing_ms"].update(getattr(self.retriever, "last_timing_ms", {}))
+            return result
         except PermissionDenied as problem:
             return _refusal("permission_denied", str(problem))
         except (InvalidRequest, ValueError) as problem:  # ValueError: an impossible date

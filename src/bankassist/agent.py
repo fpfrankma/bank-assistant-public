@@ -26,6 +26,7 @@ from bankassist.compose import compose, placeholders_in
 from bankassist.facts import FactBook
 from bankassist.llm import LlmReply
 from bankassist.number_check import iso_dates, typed_numbers, unverified_numbers
+from bankassist.trace import Tracer
 
 REFUSAL = "I can't answer that from data I can verify."
 DECLINE_MARK = "CANNOT_ANSWER"
@@ -52,6 +53,7 @@ class AgentResult:
     prompt_tokens: int = 0
     completion_tokens: int = 0
     seconds: float = 0.0
+    request_id: str = ""  # the id its trace is filed under
 
 
 async def run_agent(
@@ -63,6 +65,23 @@ async def run_agent(
     max_steps: int = config.MAX_STEPS,
     time_limit_s: float = config.TIME_LIMIT_SECONDS,
     clock: Callable[[], float] = time.monotonic,
+    tracer: Tracer | None = None,
+) -> AgentResult:
+    """Answer one question. Everything that happens is recorded under one request id."""
+    tracer = tracer or Tracer()  # with no file to write to, spans are kept in memory and dropped
+    with tracer.span("request", question=question, **tracer.details) as span:
+        result = await _loop(question, llm, call_tool, tool_specs, system_prompt, max_steps, time_limit_s, clock, tracer)
+        span.update(status=result.status, reason=result.reason, detail=result.detail, model_calls=result.steps,
+                    tool_calls=len(result.tool_calls), prompt_tokens=result.prompt_tokens,
+                    completion_tokens=result.completion_tokens, figures=result.figures,
+                    passages_cited=result.passages_cited)
+    result.request_id = tracer.request_id
+    return result
+
+
+async def _loop(
+    question: str, llm: Llm, call_tool: ToolCaller, tool_specs: list[dict[str, Any]], system_prompt: str,
+    max_steps: int, time_limit_s: float, clock: Callable[[], float], tracer: Tracer,
 ) -> AgentResult:
     started = clock()
     book = FactBook()
@@ -83,10 +102,15 @@ async def run_agent(
         remaining = time_limit_s - (clock() - started)
         if remaining <= 0:
             return refuse("time_limit", f"no answer within {time_limit_s:.0f} seconds")
-        try:
-            reply = await llm.chat(messages, tool_specs, timeout_s=remaining)
-        except httpx.TimeoutException:
-            return refuse("time_limit", f"no answer within {time_limit_s:.0f} seconds")
+        with tracer.span("model_call", step=result.steps + 1) as span:
+            try:
+                reply = await llm.chat(messages, tool_specs, timeout_s=remaining)
+            except httpx.TimeoutException:
+                span["timed_out"] = True
+                return refuse("time_limit", f"no answer within {time_limit_s:.0f} seconds")
+            span.update(prompt_tokens=reply.prompt_tokens, completion_tokens=reply.completion_tokens,
+                        first_token_ms=None if reply.first_token_s is None else round(reply.first_token_s * 1000, 1),
+                        asked_for=[call.name for call in reply.tool_calls] or "draft")
         result.steps += 1
         result.prompt_tokens += reply.prompt_tokens
         result.completion_tokens += reply.completion_tokens
@@ -94,10 +118,15 @@ async def run_agent(
 
         if reply.tool_calls:
             for call in reply.tool_calls:
-                if call.arguments is None:
-                    outcome = {"ok": False, "error": "invalid_input", "message": "arguments were not valid JSON"}
-                else:
-                    outcome = await call_tool(call.name, call.arguments)
+                with tracer.span("tool_call", tool=call.name, arguments=call.arguments) as span:
+                    if call.arguments is None:
+                        outcome = {"ok": False, "error": "invalid_input", "message": "arguments were not valid JSON"}
+                    else:
+                        outcome = await call_tool(call.name, call.arguments)
+                    span.update(ok=bool(outcome.get("ok")), error=outcome.get("error"),
+                                inside_tool_ms=outcome.pop("timing_ms", None),
+                                passages=[[p["passage_id"], p["score"]] for p in outcome.get("passages", [])],
+                                figures=len(outcome.get("values", [])))
                 result.tool_calls.append({"name": call.name, "arguments": call.arguments, "ok": bool(outcome.get("ok"))})
                 if outcome.get("error") == "permission_denied":
                     return refuse("permission_denied", outcome["message"])
@@ -113,7 +142,9 @@ async def run_agent(
         if not book.any_data:
             return refuse("no_verified_data", "no tool returned data for this question")
 
-        problem = _check(draft, book)
+        with tracer.span("checks") as span:
+            problem = _check(draft, book)
+            span["problem"] = problem
         if problem is None:
             result.status, result.reason = "answered", None
             result.text = compose(draft, book)

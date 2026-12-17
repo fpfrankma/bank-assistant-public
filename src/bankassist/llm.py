@@ -8,6 +8,7 @@ must be on this machine: any other host is refused before a request is made.
 from __future__ import annotations
 
 import json
+import time
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -31,6 +32,8 @@ class LlmReply:
     tool_calls: list[ToolCall] = field(default_factory=list)
     prompt_tokens: int = 0
     completion_tokens: int = 0
+    first_token_s: float | None = None  # seconds from sending the request to the first piece of the reply
+    total_s: float = 0.0
 
 
 class LocalLlm:
@@ -49,28 +52,55 @@ class LocalLlm:
     async def chat(
         self, messages: list[dict[str, Any]], tools: list[dict[str, Any]], timeout_s: float
     ) -> LlmReply:
+        """One model call. The reply is streamed so the time to its first token can be measured."""
         body: dict[str, Any] = {
             "model": self.model,
             "messages": messages,
             "temperature": 0,
             "seed": 7,
             "max_tokens": 600,
+            "stream": True,
+            "stream_options": {"include_usage": True},
         }
         if tools:
             body["tools"] = tools
         if self.reasoning_effort:
             body["reasoning_effort"] = self.reasoning_effort
-        response = await self.http.post(self.url, json=body, timeout=timeout_s)
-        response.raise_for_status()
-        payload = response.json()
-        message = payload["choices"][0]["message"]
-        usage = payload.get("usage") or {}
+        started = time.monotonic()
+        first_token_s: float | None = None
+        content, calls, usage = "", {}, {}
+        async with self.http.stream("POST", self.url, json=body, timeout=timeout_s) as response:
+            response.raise_for_status()
+            async for line in response.aiter_lines():
+                if not line.startswith("data: ") or line == "data: [DONE]":
+                    continue
+                chunk = json.loads(line[len("data: "):])
+                usage = chunk.get("usage") or usage
+                for choice in chunk.get("choices", []):
+                    delta = choice.get("delta", {})
+                    if first_token_s is None and (delta.get("content") or delta.get("tool_calls")):
+                        first_token_s = time.monotonic() - started
+                    content += delta.get("content") or ""
+                    for piece in delta.get("tool_calls") or []:  # a server may send a call in several pieces
+                        call = calls.setdefault(piece.get("index", len(calls)), {"id": "", "name": "", "arguments": ""})
+                        call["id"] = piece.get("id") or call["id"]
+                        call["name"] += piece.get("function", {}).get("name") or ""
+                        call["arguments"] += piece.get("function", {}).get("arguments") or ""
+        ordered = [calls[index] for index in sorted(calls)]
+        message: dict[str, Any] = {"role": "assistant", "content": content}
+        if ordered:
+            message["tool_calls"] = [
+                {"id": c["id"], "type": "function", "function": {"name": c["name"], "arguments": c["arguments"]}}
+                for c in ordered
+            ]
         return LlmReply(
             message=message,
-            content=message.get("content") or "",
-            tool_calls=[_tool_call(raw) for raw in message.get("tool_calls") or []],
+            content=content,
+            tool_calls=[_tool_call(raw) for raw in message.get("tool_calls", [])],
             prompt_tokens=usage.get("prompt_tokens", 0),
             completion_tokens=usage.get("completion_tokens", 0),
+            first_token_s=first_token_s,
+            total_s=time.monotonic() - started,
         )
 
 

@@ -50,7 +50,9 @@ def build_server(toolbox: Toolbox) -> Server:
 async def serve(tenant: str) -> None:
     caller = load_caller(tenant)  # stops here if the tenant is not defined
     with psycopg.connect(config.READER_DSN, autocommit=True) as conn:
-        retriever = Retriever(conn, Embedder(), Reranker())  # the re-ranker loads on first use
+        reranker = Reranker()
+        reranker.load_in_background()  # 6 to 9 s; done while the model is still deciding which tool to call
+        retriever = Retriever(conn, Embedder(), reranker)
         server = build_server(Toolbox(caller, conn, load_metrics(), retriever))
         async with stdio_server() as (read_stream, write_stream):
             await server.run(read_stream, write_stream, server.create_initialization_options())

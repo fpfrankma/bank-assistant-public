@@ -12,7 +12,9 @@ superseded, can be put forward at all: both searches carry that condition.
 
 from __future__ import annotations
 
+import math
 import re
+import time
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -52,6 +54,7 @@ class Retriever:
     def __init__(self, conn: psycopg.Connection, embedder: EmbedsText, reranker: ScoresPassages,
                  threshold: float = config.RELEVANCE_THRESHOLD) -> None:
         self.conn, self.embedder, self.reranker, self.threshold = conn, embedder, reranker, threshold
+        self.last_timing_ms: dict[str, float] = {}  # how long each step of the latest search took
 
     def keyword(self, query: str, collections: list[str]) -> list[str]:
         """Passages that share words with the query, rarest shared words first.
@@ -63,20 +66,32 @@ class Retriever:
         PostgreSQL's own ts_rank has no such weighting, so it only breaks ties."""
         stemmed = self.conn.execute("SELECT plainto_tsquery('english', %s)::text", (query,)).fetchone()[0]
         words = sorted(set(re.findall(r"'(?:[^']|'')+'", stemmed)))  # each still in its quotes
+        any_word = " | ".join(words)
         if not words:
             return []
+        # Step 1: one weight per query word, worked out once.
+        total = self.conn.execute("SELECT count(*) FROM chunks").fetchone()[0]
+        weights = {
+            word: math.log(total / (1 + containing))
+            for word, containing in self.conn.execute(
+                "SELECT w, (SELECT count(*) FROM chunks WHERE tsv @@ to_tsquery('simple', w)) FROM unnest(%s::text[]) AS w",
+                (words,)).fetchall()
+        }
+        # Step 2: score every passage that contains any of the words. ts_rank_cd is slow, so it is
+        # only worked out for passages that score at least as well as the last one that can be returned.
+        score = " + ".join("CASE WHEN c.tsv @@ to_tsquery('simple', %s) THEN %s::float ELSE 0 END" for _ in words)
         rows = self.conn.execute(
-            f"""WITH words AS (
-                    SELECT w, ln((SELECT count(*) FROM chunks)::float
-                                 / (1 + (SELECT count(*) FROM chunks WHERE tsv @@ to_tsquery('simple', w)))) AS weight
-                    FROM unnest(%(words)s::text[]) AS w)
-                SELECT c.chunk_id
-                FROM chunks c JOIN documents d USING (doc_id), to_tsquery('simple', %(any)s) q
-                WHERE {SCOPE} AND c.tsv @@ q
-                ORDER BY (SELECT sum(weight) FROM words WHERE c.tsv @@ to_tsquery('simple', w)) DESC,
-                         ts_rank_cd(c.tsv, q) DESC, c.chunk_id
-                LIMIT %(n)s""",
-            {"words": words, "any": " | ".join(words), "collections": collections, "n": config.CANDIDATES_PER_SEARCH},
+            f"""WITH scored AS (
+                    SELECT c.chunk_id, c.tsv, {score} AS score
+                    FROM chunks c JOIN documents d USING (doc_id)
+                    WHERE {SCOPE.replace("%(collections)s", "%s")} AND c.tsv @@ to_tsquery('simple', %s)),
+                cut AS (SELECT score FROM scored ORDER BY score DESC OFFSET %s LIMIT 1)
+                SELECT chunk_id FROM scored
+                WHERE score >= COALESCE((SELECT score FROM cut), 0)
+                ORDER BY score DESC, ts_rank_cd(tsv, to_tsquery('simple', %s)) DESC, chunk_id
+                LIMIT %s""",
+            [*(value for word in words for value in (word, weights[word])), collections, any_word,
+             config.CANDIDATES_PER_SEARCH - 1, any_word, config.CANDIDATES_PER_SEARCH],
         ).fetchall()
         return [row[0] for row in rows]
 
@@ -91,10 +106,18 @@ class Retriever:
 
     def scored(self, query: str, collections: list[str]) -> list[Found]:
         """Every re-ranked candidate, best first, before the threshold is applied."""
-        keyword, vector = self.keyword(query, collections), self.vector(query, collections)
+        clock = time.monotonic
+        t0 = clock()
+        keyword = self.keyword(query, collections)
+        t1 = clock()
+        vector = self.vector(query, collections)  # includes the call to the embedding model
+        t2 = clock()
         pool = fuse([keyword, vector])[: config.RERANK_POOL]
         texts = dict(self.conn.execute("SELECT chunk_id, text FROM chunks WHERE chunk_id = ANY(%s)", (pool,)).fetchall())
-        scores = self.reranker.scores(query, [texts[chunk_id] for chunk_id in pool])
+        scores = self.reranker.scores(query, [texts[chunk_id] for chunk_id in pool])  # the first call also loads the model
+        t3 = clock()
+        self.last_timing_ms = {"keyword": round((t1 - t0) * 1000, 1), "embed_and_vector": round((t2 - t1) * 1000, 1),
+                               "rerank": round((t3 - t2) * 1000, 1)}
         rank = lambda ranking, item: ranking.index(item) + 1 if item in ranking else None
         found = [Found(c, s, rank(keyword, c), rank(vector, c)) for c, s in zip(pool, scores)]
         return sorted(found, key=lambda f: (-f.score, f.chunk_id))

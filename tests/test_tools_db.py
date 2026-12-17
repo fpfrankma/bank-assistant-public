@@ -66,7 +66,9 @@ def test_the_arguments_cannot_name_a_different_caller(wisconsin) -> None:
 
 
 def test_find_bank_only_searches_the_callers_list(wisconsin, regional) -> None:
-    assert wisconsin.call("find_bank", {"name": "InterBank"}) == {"ok": True, "matches": []}
+    nothing = wisconsin.call("find_bank", {"name": "InterBank"})
+    assert nothing.pop("timing_ms")["total"] >= 0  # how long the tool took, kept for the trace
+    assert nothing == {"ok": True, "matches": []}
     found = regional.call("find_bank", {"name": "interbank"})["matches"]
     assert found == [{"cert": 27210, "name": "InterBank", "city": "Oklahoma City", "state": "OK"}]
 
