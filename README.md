@@ -48,7 +48,7 @@ flowchart LR
 
 ## Example interactions
 
-These are real outputs from commit 0a68fad. Long lines are wrapped here, and the definition is shortened (`...`). The last line of each is the status line `ask` prints after the answer.
+These are real outputs from commit 0a68fad (no later commit changes how answers are written). Long lines are wrapped here, and the definition is shortened (`...`). The last line of each is the status line `ask` prints after the answer.
 
 ```
 > python -m bankassist.ask --tenant regional_desk "Which had the higher net interest margin in the latest quarter, InterBank or RCB Bank?"
@@ -121,7 +121,7 @@ The evaluator (`answer_reader.py`, `grade.py`) parses every line of an answer as
 | Second set, 25 questions (`eval/holdout.yaml`) | 3 | 24 (96%) each | 80.5% to 99.3% | 0 / 0 / 0 | pass |
 | Second set, first run, before any use for development | 1 (code 94cd701) | 22 (88%) | 70.0% to 95.8% | 0 / 0 / 0 | below today's 90% floor |
 
-Measured on code version 0a68fad, as recorded in each run file (`eval/runs/2026-12-17T181618.json` to `T182657-holdout.json`; the later commit 806d80d changes only a test helper). The same numbers were measured on the previous code version (380c364). In these 225 questions, the question check sent a draft back 3 times, all for one question (H06), and each time the second draft passed. How to read these numbers:
+Measured on code version 8221dd0, as recorded in each run file (`eval/runs/2026-12-17T184712.json` to `T185735-holdout.json`). The same numbers were measured on the two previous code versions (0a68fad and 380c364). In these 225 questions, the question check sent a draft back 3 times, all for one question (H06), and each time the second draft passed. How to read these numbers:
 - The system was tuned on the development set, so 94% is not an accuracy estimate.
 - The second set was written by a separate agent that never saw the code. Its first run (88%) is the nearest thing here to an unseen measurement. Since then it has been used to fix defects and to choose between designs, so it is now development data too.
 - Neither set was written by a person.
@@ -132,20 +132,20 @@ Measured on code version 0a68fad, as recorded in each run file (`eval/runs/2026-
 
 | Answers falsified | Falsified copies | Caught by a hard gate |
 | --- | --- | --- |
-| 40 correct development answers | 729 | 729 |
-| 20 correct answers from the second set | 370 | 370 |
+| 40 correct development answers | 736 | 736 |
+| 20 correct answers from the second set | 373 | 373 |
 
 Two outside reviewers' scripts run offline against stored answers. `review/bank_review_round4.py` has 5 controls and 9 regressions, and `review/bank_release_checks.py` has 4 controls and 9 checks. All pass now. On the commits they reviewed, every regression and check failed.
 
-**Serving** (the 225 traced questions above, on commit 0a68fad)
+**Serving** (the 225 traced questions above, on commit 8221dd0)
 
 | Measure | Result |
 | --- | --- |
-| Time per question | median 2.2 s, 95th percentile 4.4 s, longest 5.5 s |
-| Time to first token of a written reply | median 0.14 s |
+| Time per question | median 2.2 s, 95th percentile 3.8 s, longest 5.8 s |
+| Time to first token of a written reply | median 0.12 s |
 | Generation speed | 76 tokens per second |
 | GPU memory | 5.9 GB chat model, 0.7 GB embedding model |
-| Where the time goes | model calls 88%, tool calls 12%, checks under 0.1% |
+| Where the time goes | model calls 89%, tool calls 11%, checks under 0.1% |
 | Retrieval alone, 10 development document questions | right passage returned for 7 (D01, D04 and D07 missed; D07 still passes end to end) |
 
 The answer is not streamed: the checks need the whole draft before anything is shown.

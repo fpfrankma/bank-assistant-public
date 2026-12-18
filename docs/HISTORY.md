@@ -19,6 +19,7 @@ The code was written by Claude (an AI coding assistant) through Claude Code. The
 | Review 3 | Six edge cases closed; structured-request experiment measured, not adopted | Done 2026-12-17 |
 | Review 4 | Nine findings fixed; seven more of the same kinds found and fixed; H06 closed by a code reading of the question | Done 2026-12-17 (380c364) |
 | Release | Public documentation, pinned dependencies, offline CI, a clean-checkout test fix; every evaluation rerun on 0a68fad | Done 2026-12-17 |
+| Release review | Nine findings fixed; database tests made safe; every evaluation rerun on 8221dd0 | Done 2026-12-17 |
 
 ## The independent review of 2026-12-17: what was found and what was done
 
@@ -254,4 +255,11 @@ Every measurement taken during the project, oldest first within each block. Rows
 | Retrieval alone, 10 development document questions, since the fourth review's rubric change | 7 (D01, D04, D07 missed) |
 | Tests, 806d80d | 508 pass (305 need no database); same in a fresh clone with a fresh environment from `requirements/full.txt` (install 3 min) |
 | Offline checks as CI runs them, fresh clone, `requirements/ci.txt` | 305 tests pass, review script 14 of 14, no database, no torch |
+| Release review, 8221dd0: development | 47, 47 (release pass, no question changed); LangGraph 47 |
+| Release review, 8221dd0: second set (development data) | 24, 24, 24 (release pass); H25 declines; H06 sent back once per run for the kind of figure, then passed |
+| Release review, 8221dd0: falsified copies, 44 kinds | development 736 of 736; second set 373 of 373 |
+| Release review, 8221dd0: serving, 225 traced questions | median 2.2 s, 95th percentile 3.8 s, longest 5.8 s; first token 0.12 s; 76 tokens per second; model calls 89% of the time |
+| Release review: stored runs re-marked with the stricter refusal and id reading | 0a68fad runs unchanged: 47 of 50; 24 of 25 three times |
+| Release review: review scripts | `review/bank_review_round4.py` 14 of 14; `review/bank_release_checks.py` 13 of 13 (on 507dbca: 4 of 13) |
+| Tests, 8221dd0 | 528 pass (324 need no database) |
 | Structured-request experiment (not adopted) | development 46, 46, 46 (T01 gate); holdout 23, 23, 23 (H15); variant without required period: 47; 22, 22, 22 |
