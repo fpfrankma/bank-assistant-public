@@ -422,3 +422,7 @@ Enforce the kind of figure, and only hint at the period. The first two versions 
 ### One thing that failed
 
 The check itself, twice. Both strict versions read every question in both sets correctly, and the first passed the development set. They failed on questions nobody had written yet. Testing a reader of English against the 75 questions it was written beside measures little; the reviewers' own phrasings are now most of its 69 tests.
+
+## After the release review: loosen what reads unreliably
+
+A last review found four more ways the question check read English wrongly or too loosely. Two were the same mistake: the check enforced in both directions. A question with no change word must not be answered with a change alone, which fixed H06. A question with a change word had to be answered with a change, and that direction refused "Rates rose in 2024. What was the full-year ROA in 2025?" answered with the 2025 value. A change word can be background, so that direction is gone: such a question may be answered with either kind. This removes a rule instead of adding one, and in the fourth review's dry run over 552 stored answers that direction had never fired. The other two findings were a change for another bank accepted beside the asked values, and a year "0000" crashing the reader. The rest of the review hardened the evaluator's reading of refusals and ids, and made every request to the model server ignore proxy settings in the environment. See HISTORY.md, the release review.

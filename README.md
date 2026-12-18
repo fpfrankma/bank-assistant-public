@@ -31,7 +31,7 @@ flowchart LR
 2. The model calls four read-only tools: `find_bank`, `list_metrics`, `get_metric` and `search_guidance`. Each tool validates its arguments against a JSON Schema and checks the caller's permissions before it reads anything. The database then applies row-level security as a second, independent layer.
 3. Each figure in a tool result gets an id (`F1`, `F2`, …) and each passage gets an id (`P1`, …). The model's draft is read only for those ids. Its sentences are discarded.
 4. Code writes one fixed sentence per figure, takes "up" or "down" from the sign, ranks figures when two compare, and quotes each chosen passage whole. A footer gives the definitions, the formula and the exact data versions.
-5. Before anything is shown, every number is checked against the tool results and every quotation against the passages the search returned. A rule-based reading of the question also checks that a value question was not answered with a change. A failed draft is sent back once. If it fails again, the answer is a fixed refusal.
+5. Before anything is shown, every number is checked against the tool results and every quotation against the passages the search returned. A rule-based reading of the question also checks that a question asking only for values was not answered with a change. A failed draft is sent back once. If it fails again, the answer is a fixed refusal.
 
 ### The hard rules, and where each is enforced
 
@@ -44,7 +44,7 @@ flowchart LR
 | Every document claim cites a stored passage | A document claim *is* a stored passage, quoted whole with its id and source (`compose.py`). The model writes no claim of its own. |
 | Tool output and documents are untrusted | They reach the model only as tool messages. The permission and number checks hold whatever the model does. A planted document containing instructions is part of the test set. |
 | Step and time limits | 6 model calls and 120 seconds per question, checked again when each reply arrives. |
-| Nothing leaves the machine | `local_only.py` refuses any model address that is not this machine. LangGraph's hosted tracing is switched off before import. |
+| Nothing leaves the machine | `local_only.py` refuses any model address that is not this machine, and requests to the model server ignore proxy settings in the environment. LangGraph's hosted tracing is switched off before import. |
 
 ## Example interactions
 
@@ -128,14 +128,14 @@ Measured on code version 0a68fad, as recorded in each run file (`eval/runs/2026-
 
 **The evaluator, attacked**
 
-`tamper.py` takes every correctly answered question and falsifies the answer in up to 43 ways. Examples: a digit, sign, unit, bank, certificate, quarter or metric; up for down; a reversed ranking; an added made-up figure or cited sentence; an invented id; a changed formula or data version; an edited, shortened or paraphrased quotation; a wrong page or address; a digit in another script; an impossible date; a control character.
+`tamper.py` takes every correctly answered question and falsifies the answer in up to 44 ways. Examples: a digit, sign, unit, bank, certificate, quarter or metric; up for down; a reversed ranking; an added made-up figure or cited sentence; an invented id; a changed formula or data version; an edited, shortened or paraphrased quotation; a wrong page or address; a digit in another script; an impossible date; a control character; a passage id with a leading zero.
 
 | Answers falsified | Falsified copies | Caught by a hard gate |
 | --- | --- | --- |
 | 40 correct development answers | 729 | 729 |
 | 20 correct answers from the second set | 370 | 370 |
 
-`review/bank_review_round4.py` is an outside reviewer's script: 5 controls and 9 regressions, run offline against stored answers. All 14 pass. On the commit it reviewed, all 9 regressions failed.
+Two outside reviewers' scripts run offline against stored answers. `review/bank_review_round4.py` has 5 controls and 9 regressions, and `review/bank_release_checks.py` has 4 controls and 9 checks. All pass now. On the commits they reviewed, every regression and check failed.
 
 **Serving** (the 225 traced questions above, on commit 0a68fad)
 
@@ -181,14 +181,15 @@ Only `load`, `rerank` and `load_docs` use the network, and they only download pu
 
 ```bash
 pip install -r requirements/ci.txt && pip install --no-deps -e .
-python -m pytest -m "not db"                       # 305 tests
+python -m pytest -m "not db"                       # 324 tests
 python review/bank_review_round4.py                # 14 checks against the stored answers in eval/
+python review/bank_release_checks.py               # 13 checks: question reading, refusals, ids, local-only clients
 ```
 
 **Full**, with the database loaded and the models available:
 
 ```bash
-python -m pytest                                   # all 508 tests
+python -m pytest                                   # all 528 tests
 python -m bankassist.evaluate                      # 50 development questions; exit code 1 if the release condition fails
 python -m bankassist.evaluate --set holdout        # the second set
 python -m bankassist.evaluate --loop langgraph     # the same, through the LangGraph loop
@@ -200,11 +201,11 @@ python -m bankassist.trace_report                  # serving numbers from today'
 
 - **The choice of passage is still the model's.** A quotation cannot misstate its source, but it can be the wrong passage, or one more than needed. Relevance is checked only through each question's expected phrases.
 - **Quotations can be long and start mid-sentence.** Passages are at most 90 words, split from PDF text.
-- **The period is read from the question but not enforced.** Code enforces the *kind* of figure: a question asking for a value is not answered with a change. Quarters named in free English proved too unreliable to enforce, so a mismatch only triggers a hint to the model. A wrong-period answer is caught by the evaluator, not the runtime.
+- **The period is read from the question but not enforced.** Code enforces the *kind* of figure in one direction: a question with no change word is not answered with a change alone. A question with a change word may be answered with either kind, because the word may be background ("Rates rose in 2024. What was the ROA in 2025?"). Quarters named in free English proved too unreliable to enforce, so a mismatch only triggers a hint to the model. A wrong-period answer is caught by the evaluator, not the runtime.
 - **Short glossary definitions are missed.** Two development questions (D01, D04) fail because the right passage scores under the relevance threshold, so the assistant refuses.
 - **The model sometimes declines answerable questions,** and it is sensitive to its prompt. Three rewritten prompts scored 41, 43 and 40 of 50 against 47 for the released one, with all gates at zero each time.
 - **Not exactly repeatable.** At temperature 0, wording and occasionally the chosen figure vary between runs.
-- **No person-written questions, and no untouched set.** The metric definitions and both question sets were drafted by AI, while the specification asks for a person to write them.
+- **No person-written questions, and no untouched set.** The metric definitions and both question sets were drafted by AI. The specification asks for a person to write them, and the project owner chose to keep the AI drafts. Both sets have been used for development.
 - **Coverage.** Banks that closed or merged are not loaded, so past-quarter state totals leave them out. Five older document editions are marked superseded by inference. A data reload during a question refuses the answer rather than retrying. The vLLM swap is by configuration only and untested.
 - **Cold starts.** Loading the model takes 12 to 44 s. The first document question takes about 8 s while the re-ranker loads.
 
@@ -216,8 +217,8 @@ python -m bankassist.trace_report                  # serving numbers from today'
 | `metrics.yaml`, `tenants.yaml`, `documents.yaml` | The metric menu with FDIC field definitions, the two simulated tenants, the document list |
 | `prompts/` | The released prompt (`system_v3.txt`) and the trial prompts that were measured and not adopted |
 | `eval/` | Question sets, the baseline run, every evaluation run, and a traced slow answer |
-| `tests/` | 508 tests; those marked `db` need the loaded database |
-| `review/` | The fourth independent review's regression script |
+| `tests/` | 528 tests; those marked `db` need the loaded database, and never change what they did not create |
+| `review/` | Two independent reviewers' regression scripts, run offline against stored answers |
 | `experiments/` | Designs that were built, measured and rejected, with their numbers |
 | `docs/SPECIFICATION.md` | The specification the project was built from, including the eight hard rules |
 | `docs/DESIGN.md` | One section per build stage and per review: the decision that mattered, the rejected alternative, what failed |

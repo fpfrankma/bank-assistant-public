@@ -112,18 +112,35 @@ Before running the model, both checks were applied to the final figures of every
 
 The holdout set has now been used to choose designs in two rounds. At the project owner's request, it is treated as development data from here on. The release numbers above are development numbers.
 
+## The release review of 2026-12-17
+
+The review came as a second script, `review/bank_release_checks.py`: 4 controls and 9 checks, offline, written against 09fcab6. On 507dbca the 4 controls passed and the 9 checks failed (14 sub-cases). All are fixed; both review scripts now pass, and each finding also has a test in the suite.
+
+| Finding | What was wrong | What was done |
+| --- | --- | --- |
+| "Rates rose in 2024. What was the full-year ROA in 2025?" answered with the 2025 value was refused | A change word anywhere made it a change question, and a change question was enforced to need a change | A question with a change word is no longer enforced on the kind of figure (decision 30) |
+| "The difference in ROA between Q1 and Q4 2025" answered with the change was refused | "difference" was not a change word, so a change answered a value question | "difference" added to the change words. Since change words now only loosen the check, the addition cannot refuse anything |
+| A change for another bank or metric passed beside the asked values | A change was a comparison if values existed at its two quarter ends, of any series | The values must be the same metric and banks as the change |
+| "ROA for 0000" crashed the reader | A year was turned into a date without a guard | Such a question is treated as unread (no enforcement, no hint); spans over 999 quarters are not read |
+| A refusal with an added sentence, a blank refusal, or "No answer within 999 seconds" passed the gates | A refusal was checked only for digits and ids | A refusal must be exactly one of the fixed messages (restated in `grade.py`), or it trips the uncited-claim gate |
+| [P0] and [P01] passed as passage ids | Ids were read with `[0-9]+` | Ids must be positive with no leading zero; falsification added |
+| The chat, embedding and digest requests honoured proxy settings in the environment | httpx trusts `HTTP_PROXY` and similar by default, so a local request could be carried elsewhere | Every request to the model server sets `trust_env=False` (also the trace report's) |
+| The model digest was requested from any address | `model_digest` did not use the local-only check | It raises `NotLocal` before sending anything |
+
+**Database test safety**, reviewed at the same time. The loading tests force-dropped any database named `bank_test`, which could destroy someone's database of that name. They now create `bank_test_<12 random hex digits>` and drop only the database they created. The tests that a role cannot write ran a real `DELETE FROM financials` against the loaded database: if the permission had regressed, the test would have deleted the data it was checking. Each probe now touches no row (`WHERE false`, and PostgreSQL checks the privilege before reading any row; this was confirmed on the database, where the owner's probe deleted 0 rows) and runs in a transaction that is always rolled back (decision 32).
+
 ## Design decisions
 
 The specification left these choices to the project owner, who delegated them. Claude made them, and each is listed so it can be reviewed or overruled. Numbers are kept as first assigned, so the list is not in numeric order.
 
-1. **The ten metric definitions** in `metrics.yaml` were drafted by Claude. The specification asks for definitions written by a person; they have not yet been rewritten.
+1. **The ten metric definitions** in `metrics.yaml` were drafted by Claude. The specification asks for definitions written by a person; the project owner chose to keep the AI drafts (decision 31).
 2. **Total loans is gross** (`LNLSGR`). The loan-to-deposit ratio uses net loans (`LNLSNET`), as the FDIC's published ratio does, and its definition says so. Net is gross minus the allowance for loan losses (checked for five banks).
 3. **A state total covers only the caller's banks in that state**, and the result states how many banks that is.
 4. **Two tenants:** `wisconsin_desk` (all 150 WI banks) and `regional_desk` (the 20 largest in each state).
 5. **Which documents to load** (`documents.yaml`): 25 current regulator documents and 5 older editions. The FFIEC 051 instruction book was left out because its text nearly repeats the 031/041 book. No agency page labels the older editions "superseded"; each entry says how that was decided.
 6. **The planted test document** is modelled as a file one tenant uploaded: only `wisconsin_desk` can retrieve it.
 7. **Numbers inside passages are hidden from the model** and put back by code, so hard rule 1 has no exception for document text.
-9. **The golden set** (`eval/golden.yaml`, 50 questions) was drafted by Claude, not by a person as the specification asks. Its expected figures come from the FDIC's published columns.
+9. **The golden set** (`eval/golden.yaml`, 50 questions) was drafted by Claude, not by a person as the specification asks (kept by the owner's choice, decision 31). Its expected figures come from the FDIC's published columns.
 10. **What counts as a wrong number** in marking: a required figure missing from an answer, a figure for a metric or bank the question did not ask about, or forbidden text containing a digit.
 10a. Decision 10 is replaced by decision 17.
 11. **Prompt v3 stays the released prompt.** Two trial prompts (`system_v4_not_adopted.txt`, `system_v5_not_adopted.txt`) cut wasted model calls and did not beat v3 on the golden set.
@@ -146,6 +163,9 @@ The specification left these choices to the project owner, who delegated them. C
 27. **Document rubrics name the rule, not the topic.** Five rubrics that only repeated the question's words were replaced with phrases from the passage that states the rule, each checked to be in the store. This makes the evaluation stricter; it was checked against the stored baseline (unchanged) before any new run.
 28. **The evaluator restates the passages-per-search setting (4)** instead of importing it, so a change to the assistant's settings cannot silently loosen the check.
 29. **The holdout set is development data from now on** (the project owner's decision, fourth review). A new measurement needs new questions, best written by a person who did not build the system.
+30. **A question with a change word is not enforced on the kind of figure** (release review; amends decision 26). The word may be background ("Rates rose in 2024. What was the ROA in 2025?"), so either a value or a change may answer. Only a question with no change word is enforced, and there a change may stand beside values only for the same metric and banks. Rejected: reading which sentence is the request, which would mean more English rules. The enforced direction that was dropped never fired in the 552 stored answers of the fourth review's dry run.
+31. **The AI-drafted metric definitions and question sets are kept** (the project owner's decision at release). The specification asks for them to be written by a person; the owner does not have the domain knowledge to write them better. They stay labelled as AI drafts, and the numbers measured on them are development numbers.
+32. **Database tests never touch what they did not create.** The loading tests create a database with a new random name and drop only that one. Tests that check a role cannot write use statements that touch no row, in transactions that are always rolled back, so a permission regression fails the test and changes nothing.
 
 ## Open items
 
@@ -154,8 +174,8 @@ The specification left these choices to the project owner, who delegated them. C
 2a. **Runs are not exactly repeatable.** Same versions, different wording between runs, and once a different pass count (46 and 45, trial prompt v4). Cause not established. On the final design four runs agreed on all 50 questions.
 2b. **Retrieval misses 4 of 16 tuning questions.** Short glossary definitions that share a passage with other definitions score low (the efficiency ratio's definition scores 1.53 against a threshold of 3.0).
 3. **Which passage is quoted is the model's choice, and nothing but the expected phrases checks it.** Quoting (decision 19) closed the old hole: a quotation is the stored text, so it cannot be reversed or cut. It can still be the wrong passage, or one more than needed: H18 quotes one right passage and one about a different, tax-adjusted ratio; U04 quotes regulator passages about sweep accounts when asked about a desk note the tenant may not read. A fix to try: a second, separate relevance check of each chosen passage against the question, measured on the 15 document questions before it is kept.
-3b. **The model can still choose a figure for the wrong period.** The kind of figure is enforced since 380c364; the period is only a hint (decision 26). The reading rules were tested on 69 phrasings written for the tests and two reviewers' probes, not on questions from real users. If they read a question wrongly, the cost is one extra model call, not a refusal. Measuring this needs questions the rules were not written against.
-3a. **Questions written by a person.** Neither question set was written by a person, and both have now been used for development (decision 29). Twenty to thirty questions from someone who did not build the system, run once, would be the first number that can be called a measurement without a caveat.
+3b. **The model can still choose a figure for the wrong period.** The kind of figure is enforced for value questions since 380c364; the period is only a hint (decisions 26 and 30). The reading rules were tested on 69 phrasings written for the tests and two reviewers' probes, not on questions from real users. If they read a question wrongly, the cost is one extra model call, not a refusal. Measuring this needs questions the rules were not written against.
+3a. **Questions written by a person.** Neither question set was written by a person (decision 31), and both have now been used for development (decision 29). Twenty to thirty questions from someone who did not build the system, run once, would be the first number that can be called a measurement without a caveat.
 4. **Banks that closed or merged.** The scope is banks active today. A bank that merged away during the 12 quarters is not loaded, so a past-quarter state total leaves it out.
 
 ## Maintenance notes

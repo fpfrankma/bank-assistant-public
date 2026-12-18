@@ -8,8 +8,8 @@
 #
 # `definition` is the plain-English definition shown beside every figure.
 # The ten below were drafted by Claude (an AI assistant) on 2026-12-17. The
-# specification asks for definitions written by a person, and these have not yet
-# been rewritten. An empty one fails a test.
+# specification asks for definitions written by a person; the project owner chose
+# to keep these AI drafts. An empty one fails a test.
 #
 # Field names, titles and descriptions under `fields` are copied from the
 # FDIC's definition file (reference/fdic_api/risview_properties.yaml), and a

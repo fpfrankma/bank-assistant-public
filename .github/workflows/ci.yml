@@ -31,5 +31,7 @@ jobs:
           python -m pip install --no-deps -e .
       - name: Tests that need no database or model
         run: python -m pytest -m "not db" -q
-      - name: Fourth review's regression checks, against stored answers
-        run: python review/bank_review_round4.py
+      - name: Independent reviewers' regression checks, against stored answers
+        run: |
+          python review/bank_review_round4.py
+          python review/bank_release_checks.py
