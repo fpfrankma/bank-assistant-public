@@ -23,6 +23,7 @@ class Embedder:
                 f"{self.base_url}/embeddings",
                 json={"model": self.model, "input": texts[start:start + BATCH]},
                 timeout=300,
+                trust_env=False,  # no proxy from the environment: the request stays on this machine
             )
             response.raise_for_status()
             vectors += [item["embedding"] for item in sorted(response.json()["data"], key=lambda d: d["index"])]

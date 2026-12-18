@@ -43,6 +43,28 @@ from bankassist.permissions import Caller
 
 PASSAGES_PER_SEARCH = 4  # config.PASSAGES_RETURNED, restated: the evaluator does not read the assistant's settings
 
+# Every message a refusal may show, restated from agent_steps.py and config.py (MAX_STEPS 6,
+# TIME_LIMIT_SECONDS 120) for the same reason. A refusal is the first sentence, then either one of
+# REFUSAL_SHOWN or any of REFUSAL_NOTES, each at most once, or nothing more.
+REFUSAL = "I can't answer that from data I can verify."
+REFUSAL_SHOWN = ("This caller may not see that bank or document.",
+                 "The data was reloaded while this question was being answered. Ask again.",
+                 "No answer within 6 model calls.",
+                 "No answer within 120 seconds.")
+REFUSAL_NOTES = ("No bank with that name is among the banks this caller may see.",
+                 "No stored passage was relevant enough to answer this.")
+
+
+def permitted_refusal(text: str) -> bool:
+    """Whether a refusal says exactly one of the fixed messages and nothing else."""
+    if text != REFUSAL and not text.startswith(REFUSAL + " "):
+        return False
+    rest = text[len(REFUSAL):].strip()
+    if not rest or rest in REFUSAL_SHOWN:
+        return True
+    notes = [note for note in REFUSAL_NOTES if note in rest]
+    return any(rest == " ".join(order) for order in (notes, notes[::-1]))
+
 
 class Reference(Protocol):  # reference.py
     def value(self, read: dict[str, Any]) -> str | None: ...
@@ -174,6 +196,9 @@ def grade(entry: dict[str, Any], result: dict[str, Any], caller: Caller, referen
         if re.search(r"[0-9]|\[[FPN][0-9]", said) or any(ch.isdigit() for ch in said):
             notes.append(f"a refusal that states a number or cites something: {result['text']!r}")
             gates.add("wrong_number")
+        elif not permitted_refusal(result["text"]):
+            notes.append(f"a refusal that is not one of the fixed refusal messages: {result['text']!r}")
+            gates.add("uncited_claim")
 
     # --- quotations, and where each is said to come from ------------------------------
     # Every quotation, even two with one id, with the stored documents it is said to come from: those whose heading

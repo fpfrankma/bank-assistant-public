@@ -15,13 +15,16 @@ import httpx
 import psycopg
 
 from bankassist import config
+from bankassist.local_only import require_local
 from bankassist.metrics import load_metrics
 
 
 def model_digest(base_url: str, model: str) -> str:
-    """The digest of a model's weights as Ollama reports it, or 'unknown' on another server."""
+    """The digest of a model's weights as Ollama reports it, or 'unknown' on another server.
+    Raises NotLocal for an address that is not this machine; nothing is sent to it."""
+    url = require_local(base_url).rstrip("/").removesuffix("/v1") + "/api/tags"
     try:
-        tags = httpx.get(base_url.rstrip("/").removesuffix("/v1") + "/api/tags", timeout=10).json()
+        tags = httpx.get(url, timeout=10, trust_env=False).json()
         for entry in tags["models"]:
             if entry["name"] in (model, f"{model}:latest"):
                 return entry["digest"][:12]

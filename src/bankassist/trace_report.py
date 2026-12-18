@@ -17,6 +17,7 @@ from typing import Any
 import httpx
 
 from bankassist import config
+from bankassist.local_only import NotLocal, require_local
 from bankassist.trace import read, todays_file
 
 
@@ -102,8 +103,9 @@ def _wait_for_answer(spans: list[dict[str, Any]]) -> float | None:
 def model_memory() -> list[str]:
     """Memory each loaded model holds, as Ollama reports it. Another server would need its own way to ask."""
     try:
-        models = httpx.get(config.LLM_BASE_URL.removesuffix("/v1") + "/api/ps", timeout=10).json()["models"]
-    except (httpx.HTTPError, KeyError, ValueError):
+        url = require_local(config.LLM_BASE_URL).removesuffix("/v1") + "/api/ps"
+        models = httpx.get(url, timeout=10, trust_env=False).json()["models"]
+    except (NotLocal, httpx.HTTPError, KeyError, ValueError):
         return ["Model memory: not available from this server"]
     return [f"Model memory: {m['name']} holds {m['size'] / 1e9:.1f} GB, of which {m['size_vram'] / 1e9:.1f} GB on the GPU" for m in models]
 

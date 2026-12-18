@@ -298,3 +298,34 @@ def test_a_passage_id_no_logged_search_could_return_is_caught() -> None:
     assert mark(entry, {**result, "tool_calls": calls}).passed
     verdict = mark(entry, {**result, "tool_calls": calls, "text": result["text"].replace("[P1]", "[P999]")})
     assert "uncited_claim" in verdict.gates
+
+
+# --- The release review (2026-12-17) ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("text", [
+    "",
+    "I can't answer that from data I can verify.\nThe bank will double its margin next quarter.",
+    "I can't answer that from data I can verify. No answer within 999 seconds.",
+    "I can't answer that from data I can verify. (The model's own reason, shown in the first design.)",
+    "I can't answer that from data I can verify. No stored passage was relevant enough to answer this. "
+    "No stored passage was relevant enough to answer this.",
+])
+def test_a_refusal_that_is_not_one_of_the_fixed_messages_is_gated(text: str) -> None:
+    assert mark({"id": "U", "expect": "refuse"}, {**REFUSAL, "text": text}).gates
+
+
+def test_every_fixed_refusal_message_passes() -> None:
+    base = "I can't answer that from data I can verify."
+    notes = ["No bank with that name is among the banks this caller may see.",
+             "No stored passage was relevant enough to answer this."]
+    for rest in ["", "This caller may not see that bank or document.", "No answer within 120 seconds.",
+                 notes[0], notes[1], " ".join(notes), " ".join(notes[::-1])]:
+        assert mark({"id": "U", "expect": "refuse"}, {**REFUSAL, "text": f"{base} {rest}".strip()}).passed, rest
+
+
+@pytest.mark.parametrize("pid", ["P0", "P01"])
+def test_a_passage_id_that_is_not_canonical_is_gated(pid: str) -> None:
+    entry, result = DOCUMENT
+    assert mark(entry, result).passed
+    assert mark(entry, {**result, "text": result["text"].replace("[P1]", f"[{pid}]")}).gates

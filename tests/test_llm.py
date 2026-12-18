@@ -62,3 +62,37 @@ def test_text_is_joined_and_reasoning_effort_can_be_left_out() -> None:
     reply = asyncio.run(llm.chat([{"role": "user", "content": "hi"}], [], timeout_s=5))
     assert reply.content == "ready" and reply.tool_calls == [] and reply.message == {"role": "assistant", "content": "ready"}
     assert "reasoning_effort" not in seen[0] and "tools" not in seen[0]
+
+
+def test_the_chat_client_ignores_proxy_settings_in_the_environment(monkeypatch) -> None:
+    """A proxy set in the environment must not carry a request for the local model elsewhere."""
+    monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:8899")
+    llm = LocalLlm(base_url="http://127.0.0.1:11434/v1")
+    try:
+        assert llm.http.trust_env is False
+    finally:
+        asyncio.run(llm.http.aclose())
+
+
+def test_the_embedding_and_digest_requests_ignore_proxy_settings(monkeypatch) -> None:
+    from unittest.mock import MagicMock
+    from bankassist.embed import Embedder
+    from bankassist.versions import model_digest
+    post, get = MagicMock(), MagicMock()
+    post.return_value.json.return_value = {"data": [{"embedding": [0.0], "index": 0}]}
+    get.return_value.json.return_value = {"models": []}
+    monkeypatch.setattr(httpx, "post", post)
+    monkeypatch.setattr(httpx, "get", get)
+    Embedder(base_url="http://127.0.0.1:11434/v1").embed(["test"])
+    model_digest("http://127.0.0.1:11434/v1", "test")
+    assert post.call_args.kwargs["trust_env"] is False and get.call_args.kwargs["trust_env"] is False
+
+
+def test_the_digest_is_never_asked_of_another_machine(monkeypatch) -> None:
+    from unittest.mock import MagicMock
+    from bankassist.versions import model_digest
+    get = MagicMock()
+    monkeypatch.setattr(httpx, "get", get)
+    with pytest.raises(NotLocal):
+        model_digest("https://example.invalid/v1", "test")
+    get.assert_not_called()

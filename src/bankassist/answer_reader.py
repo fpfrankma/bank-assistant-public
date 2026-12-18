@@ -30,15 +30,15 @@ from bankassist.independent import AMOUNTS, LABELS
 DATE = r"[0-9]{4}-[0-9]{2}-[0-9]{2}"  # [0-9], not \d: \d also matches digits of other scripts, which look like others
 STATEMENT = re.compile(
     rf"^(?P<label>[A-Za-z][A-Za-z \-]*?) for (?P<who>.+), "
-    rf"(?:quarter ending (?P<quarter>{DATE})|from (?P<start>{DATE}) to (?P<end>{DATE})): (?P<reading>.+) \[(?P<id>F[0-9]+)\]\.$")
+    rf"(?:quarter ending (?P<quarter>{DATE})|from (?P<start>{DATE}) to (?P<end>{DATE})): (?P<reading>.+) \[(?P<id>F[1-9][0-9]*)\]\.$")
 RANKING = re.compile(
     rf"^(?P<label>[A-Za-z][A-Za-z \-]*?), quarter ending (?P<quarter>{DATE}), from highest to lowest: "
-    rf"(?P<entries>.+?)(?P<ids>(?: \[F[0-9]+\])+)\.$")
-QUOTE = re.compile(r'^"(?P<text>.+)" \[(?P<id>P[0-9]+)\]$')
+    rf"(?P<entries>.+?)(?P<ids>(?: \[F[1-9][0-9]*\])+)\.$")
+QUOTE = re.compile(r'^"(?P<text>.+)" \[(?P<id>P[1-9][0-9]*)\]$')
 AMOUNT = re.compile(r"^(?P<sign>-?)(?:(?P<percent>[0-9]+(?:\.[0-9]+)?)%|\$(?P<dollars>[0-9]{1,3}(?:,[0-9]{3})*) thousand|(?P<points>[0-9]+(?:\.[0-9]+)?) percentage points)$")
 # The two reasons a figure can be missing, and nothing after them.
 NOT_AVAILABLE = re.compile(r"not available \((not defined: [a-z ,\-]+ is zero|[0-9]+ of [0-9]+ banks have a missing input|[0-9]+ of [0-9]+ banks have no report for this quarter)\)")
-PASSAGE_ID = re.compile(r"\[(P[0-9]+)\]")
+PASSAGE_ID = re.compile(r"\[(P[1-9][0-9]*)\]")
 FOOTER_HEADINGS = ("Passages", "Definitions", "Source")
 CHANGE_PREFIXES = (("Percent change in ", "percent_change"), ("Change in ", "change"))
 
@@ -73,7 +73,7 @@ def read_answer(text: str) -> Answer:
         elif line.strip() and any(unicodedata.category(ch) == "Cc" for ch in line):
             answer.unreadable.append(line)
         elif line.strip() and section == "Passages":
-            match = re.match(r"^\[(P[0-9]+)\] ", line)
+            match = re.match(r"^\[(P[1-9][0-9]*)\] ", line)
             if match and match.group(1) not in answer.headings:
                 answer.headings[match.group(1)] = line  # a second line for the same id is unreadable, not dropped
             else:
@@ -188,7 +188,7 @@ def _ranking(line: str) -> dict[str, Any] | None:
     metric = _metric(match.group("label"), capital=True) if match else None
     if metric is None or not _real_date(match.group("quarter")):
         return None
-    entries, ids = [], re.findall(r"F[0-9]+", match.group("ids"))
+    entries, ids = [], re.findall(r"F[1-9][0-9]*", match.group("ids"))
     if len(match.group("entries").split("; ")) != len(ids) or len(ids) < 2:
         return None  # a ranking ranks at least two figures, one id for each
     for entry in match.group("entries").split("; "):

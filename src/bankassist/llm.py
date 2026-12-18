@@ -47,7 +47,8 @@ class LocalLlm:
         self.url = require_local(base_url).rstrip("/") + "/chat/completions"
         self.model = model
         self.reasoning_effort = reasoning_effort
-        self.http = http or httpx.AsyncClient()
+        # trust_env=False: a proxy set in the environment (HTTP_PROXY and the like) must not carry a local request elsewhere.
+        self.http = http or httpx.AsyncClient(trust_env=False)
 
     async def chat(
         self, messages: list[dict[str, Any]], tools: list[dict[str, Any]], timeout_s: float

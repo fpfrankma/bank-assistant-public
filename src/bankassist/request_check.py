@@ -6,19 +6,22 @@ figure that answers another question. Asking the model to state its intent more 
 moved such mistakes to other questions (experiments/README.md). So code reads the question
 itself, by fixed rules, in two parts that are trusted differently:
 
-    operation  a value, or a change. Enforced: a draft that answers with the other kind is
-               sent back once, then refused. A question with no change word asks for values;
-               a change may stand beside them only as the difference between two values the
-               draft also shows (a comparison).
+    operation  a value, or a change. Enforced in one direction only: a question with no change
+               word asks for values, and a draft that answers it with a change is sent back once,
+               then refused. A change may stand beside values only as the difference between two
+               values of the same series (metric and banks) that the draft also shows. A question
+               with a change word is not enforced: the word may be background ("Rates rose in
+               2024. What was the ROA in 2025?"), so either a value or a change may answer it.
     period     which quarter ends, and whether a change is asked as a percentage. A hint only:
                on a mismatch the model is told once what the question appears to ask, and its
-               second choice stands. A change question limits the kind only when both of its ends
-               were read: "I ask because rates rose" is a change word about something else. Two rounds of review showed that free English ("the last
+               second choice stands. A change question gets a period hint only when both of its
+               ends were read. Two rounds of review showed that free English ("the last
                two quarters of 2025", "acquired in 2024", two questions in one sentence) is
                read wrongly often enough that enforcing the period would refuse correct answers.
 
 Bank names are taken out of the question first ("River Falls State Bank" is not a fall).
-Every rule is about English, not about a test question.
+Every rule is about English, not about a test question. A question the rules cannot read (a year
+"0000", a span of a million quarters) is treated as unread: nothing is enforced and no hint is given.
 """
 
 from __future__ import annotations
@@ -41,7 +44,7 @@ ORDINAL = r"(" + "|".join(ORDINALS) + r")"
 
 CHANGE_WORDS = re.compile(
     r"\b(chang(e|ed|es|ing)|gr(ow|ew|own|owth|owing|ows)|increas(e|ed|es|ing)|decreas(e|ed|es|ing)|"
-    r"declin(e|ed|es|ing)|r(ise|ose|isen|ising)|fall (by|from|to)|f(ell|allen|alling)|drop(ped|s)?|went (up|down)|"
+    r"declin(e|ed|es|ing)|differences?|r(ise|ose|isen|ising)|fall (by|from|to)|f(ell|allen|alling)|drop(ped|s)?|went (up|down)|"
     r"go(ne)? (up|down)|mov(ed|es|ing)|move (up|down|from|between|over|in|during)|year[- ]over[- ]year|yoy|"
     r"since (the |last |q[1-4]|\d|" + MONTH + r"|start|beginning|end|prior|previous))")
 TREND_WORDS = re.compile(r"\b(trend(s|ed|ing)?|trajectory|over time|history|compar(e|ed|es|ing|ison)|versus|vs\.?)\b")
@@ -51,7 +54,7 @@ LATEST_WORDS = re.compile(r"\b((the )?(latest|most recent|this|current|last)( re
 YEAR_ON_YEAR = re.compile(r"\b(year[- ]over[- ]year|year[- ]on[- ]year|yoy)\b")
 SINCE_LAST_QUARTER = re.compile(r"\b(since|from) (the )?(last|previous|prior) quarter\b")
 EACH_QUARTER = re.compile(r"\b(?:(?:each|every) quarter(?:[- ]end)?s?|quarterly)(?: [\w']+){0,3}? (?:of|in|during|for) (\d{4})(?: and (\d{4}))?\b")
-LAST_N = re.compile(r"\b(?:last|past|previous|recent|trailing) (\d+|" + "|".join(WORDS) + r") quarters\b")
+LAST_N = re.compile(r"\b(?:last|past|previous|recent|trailing) (\d{1,3}|" + "|".join(WORDS) + r") quarters\b")
 # A word left in the question after every rule has run that still talks about a period: the reading is not certain.
 UNREAD_PERIOD = re.compile(r"\b(q[1-4]|[1-4]q|quarters?|quarterly|halfs?|halves|h[12]|year|years|annual|fiscal|fy|"
                            + "|".join(m for m in MONTHS if m != "may") + r")\b")  # "may" is far more often a verb
@@ -126,7 +129,10 @@ def _named_quarter_ends(text: str, latest: date) -> tuple[list[date], str]:
     take(r"\b(?:last|previous|prior) year\b", lambda m: date(latest.year - 1, 12, 31))
     take(r"\b(?:this year|year[- ]to[- ]date|ytd)\b", lambda m: latest)
     for match in re.finditer(YEAR_AFTER, text):  # a year after a period word: its last quarter end
-        found.append(date(int(match.group(1) or match.group(2)), 12, 31))
+        try:
+            found.append(date(int(match.group(1) or match.group(2)), 12, 31))
+        except ValueError:  # "0000"
+            found.append(None)
     text = re.sub(YEAR_AFTER, " ", text)
     text = re.sub(r"\b(?:year[- ]end|full[- ]year|calendar|fiscal year|(?:the |a )?quarter[- ]?end(?:s|ing|ed)?|quarter ending)\b", " ", text)
     return found, text  # None, or a date that is not a quarter end, marks a phrase read and not understood
@@ -134,7 +140,14 @@ def _named_quarter_ends(text: str, latest: date) -> tuple[list[date], str]:
 
 def read_request(question: str, first: date, latest: date, names: tuple[str, ...] = ()) -> Request:
     """The operation and period the question states, given the first and latest quarter ends loaded and the
-    names of the banks the tools returned."""
+    names of the banks the tools returned. A question that cannot be read is treated as unread."""
+    try:
+        return _read_request(question, first, latest, names)
+    except (ValueError, OverflowError):  # a date that cannot exist; arithmetic past year 1 or 9999
+        return Request()
+
+
+def _read_request(question: str, first: date, latest: date, names: tuple[str, ...]) -> Request:
     text = " ".join(question.lower().replace("\u2019", "'").split())
     for name in sorted(names, key=len, reverse=True):
         text = text.replace(name.lower(), " the bank ")
@@ -203,14 +216,14 @@ def read_request(question: str, first: date, latest: date, names: tuple[str, ...
 
 
 def wrong_operation(request: Request, chosen: list[Fact]) -> str | None:
-    """Enforced: why the chosen figures are the wrong kind (a change for a value question, or the reverse)."""
-    if request.operation is None or not chosen:
+    """Enforced: why the chosen figures are the wrong kind: a change for a question that asks for values.
+    A question with a change word may be answered with either kind, so it is not checked here."""
+    if request.operation != "value" or not chosen:
         return None
     changes = [f for f in chosen if f.kind != "value"]
-    if request.operation == "change":
-        return None if changes else "the question asks for a change, and no figure chosen is a change"
-    shown = {f.quarters[0] for f in chosen if f.kind == "value" and f.value is not None}
-    wrong = [f.id for f in changes if not set(f.quarters) <= shown]  # a change is a comparison only beside both values
+    shown = {(f.metric, f.certs, f.state, f.quarters[0]) for f in chosen if f.kind == "value" and f.value is not None}
+    # A change is a comparison only beside both of its values, for the same metric and the same banks.
+    wrong = [f.id for f in changes if not {(f.metric, f.certs, f.state, q) for q in f.quarters} <= shown]
     if wrong:
         return f"the question asks for values, not a change; {', '.join(wrong)} is a change"
     return None

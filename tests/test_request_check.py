@@ -77,10 +77,11 @@ def test_every_quarter_end_asked_for_must_be_shown() -> None:
     assert mismatch(request, [value(f"F{i}", q) for i, q in enumerate(sorted(request.ends))]) is None
 
 
-def test_a_change_question_needs_a_change_over_the_period_asked() -> None:
+def test_a_change_question_may_be_answered_with_values_and_a_change_for_another_span_gets_a_hint() -> None:
+    """A change word may be background, so a question with one is not enforced on the kind of figure
+    (release review). The period of a change it chose is still hinted at."""
     request = read_request("How much did Acme's ROA move between 2024-12-31 and 2025-12-31?", FIRST, LATEST)
-    assert mismatch(request, [value("F1", "2025-12-31")]) == (
-        "the question asks for a change, and no figure chosen is a change")
+    assert mismatch(request, [value("F1", "2024-12-31"), value("F2", "2025-12-31")]) is None
     assert "F3 is from 2025-03-31 to 2025-12-31" in mismatch(request, [change("F3", "2025-03-31", "2025-12-31")])
     endpoints = [value("F1", "2024-12-31"), value("F2", "2025-12-31"), change("F3", "2024-12-31", "2025-12-31")]
     assert mismatch(request, endpoints) is None  # the values at both ends may stand beside the change
@@ -236,3 +237,41 @@ def test_a_change_alone_does_not_answer_a_question_about_values(question: str) -
     assert wrong_operation(read_request(question, FIRST, LATEST), only_change) is not None
     with_values = [value("F1", "2024-12-31"), value("F2", "2025-12-31"), *only_change]
     assert wrong_operation(read_request(question, FIRST, LATEST), with_values) is None
+
+
+# --- The release review (2026-12-17) ----------------------------------------------------------------
+
+
+def test_a_change_word_in_background_does_not_refuse_a_value_answer() -> None:
+    request = read_request("Rates rose in 2024. What was Acme's full-year ROA in 2025?", FIRST, LATEST)
+    assert wrong_operation(request, [value("F4", "2025-12-31")]) is None
+
+
+def test_a_difference_between_two_quarters_may_be_answered_with_the_change() -> None:
+    request = read_request("What was the difference in Acme's ROA between Q1 2025 and Q4 2025?", FIRST, LATEST)
+    assert mismatch(request, [change("F5", "2025-03-31", "2025-12-31")]) is None
+
+
+def test_a_change_beside_values_must_be_for_the_same_metric_and_banks() -> None:
+    request = read_request("Give Acme's ROA for Q1 2025 and Q4 2025.", FIRST, LATEST)
+    values = [value("F1", "2025-03-31"), value("F4", "2025-12-31")]
+    other_bank = Fact("F10", "Change in return on assets", "-0.01", "percentage points", "B Bank",
+                      "from 2025-03-31 to 2025-12-31", "return_on_assets", kind="change", certs=(2,),
+                      quarters=("2025-03-31", "2025-12-31"))
+    other_metric = Fact("F10", "Change in net interest margin", "-0.01", "percentage points", "A Bank",
+                        "from 2025-03-31 to 2025-12-31", "net_interest_margin", kind="change", certs=(1,),
+                        quarters=("2025-03-31", "2025-12-31"))
+    for stray in (other_bank, other_metric):
+        assert wrong_operation(request, values + [stray]) is not None
+    assert wrong_operation(request, values + [change("F5", "2025-03-31", "2025-12-31")]) is None
+
+
+@pytest.mark.parametrize("question", [
+    "What was Acme's ROA for 0000?",
+    "Show Acme's ROA for each quarter of 0000.",
+    "What was Acme's ROA over the last 99999999999 quarters?",
+    "Acme's ROA at the start of 0001?",
+])
+def test_a_question_the_rules_cannot_read_is_treated_as_unread(question: str) -> None:
+    request = read_request(question, FIRST, LATEST)
+    assert request.ends is None and request.spans is None

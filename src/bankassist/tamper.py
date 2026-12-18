@@ -250,6 +250,7 @@ FALSIFICATIONS: dict[str, Callable[[str], str | None]] = {
     "a date that does not exist": _first(lambda m: _statement(m, when=re.sub(r"([0-9]{4})-[0-9]{2}-[0-9]{2}", r"\1-02-30", m.group("when"), count=1))),
     "a control character inside a quotation": _quote(lambda text: text[:10] + "\x00" + text[10:]),
     "a paraphrase put in place of a quotation": _claim(lambda line: "The guidance says this applies in every case [P1]."),
+    "a passage id written with a leading zero": lambda text: text.replace("[P1]", "[P01]") if "[P1]" in text else None,
 }
 # Falsifications that are known to get through, each stated in the README. None since 2026-12-17, when
 # document answers became quotations; until then a document sentence whose meaning was reversed got through.
