@@ -230,3 +230,7 @@ python -m bankassist.trace_report                  # serving numbers from today'
 The code and documentation were written by Claude (Anthropic's AI model) through Claude Code, working to the specification in `docs/SPECIFICATION.md`. The project owner directed the work and commissioned five independent reviews. Each review finding was reproduced before it was fixed, and each fix was measured. Design decisions and disagreements with reviewers are recorded with their evidence in `docs/HISTORY.md`.
 
 Data comes from the FDIC BankFind Suite API, which is public. The regulator documents are fetched from their publishers' websites and are not redistributed here. The one document in this repository (`documents/planted/`) is a test file written for this project.
+
+## License
+
+MIT. See [LICENSE](LICENSE). It covers the code and documentation in this repository. FDIC data and regulator documents are fetched from their publishers at run time and are not included.
