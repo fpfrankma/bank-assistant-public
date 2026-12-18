@@ -396,3 +396,29 @@ The third review confirmed the second round of fixes and found six edge cases. A
 The review's main point was H06: asked for Bank 7's full-year 2025 return on assets, the assistant gave the change over 2025. The proposal was a structured request (metric, operation, bank, period) with the eligible results limited to it. Built as a required `operation` argument, it did what it was designed to do: with `operation: value` no change figure exists to choose. H06 passed. But H09 and H14 then failed in every run, because the model left out the period and the tool defaulted to the latest quarter. With the period required too, H09 and H14 passed, and T01 ("last four quarters") and H15 ("each quarter end of 2025") failed in every run. The development set fell from 47 to 46 with a hard gate, so under the project's own release rule the change could not ship. It is kept as a patch with its numbers (`experiments/README.md`).
 
 The lesson for this system: a structure the model has to fill in is still the model's judgment. The fix that would not depend on it is code that reads the period phrase in the question and checks the tool call against it. That is open item 3b.
+
+## After the fourth review: read the question, but trust only what reads reliably
+
+### What was built
+
+The fourth review came as a script of nine regression tests against stored answers. All nine reproduced, and all are fixed. Six were in the evaluator: a second, made-up heading line for a passage; a quotation listed under a private copy's heading when the same words are stored publicly too; an invented passage id; a figure appended to a refusal; a "not available" reason swapped for another; and a rubric that passed on one word of the question. One was in the loop (a reply at 130 s used under a 120 s limit), one in the loader (a new FDIC version after the latest-quarter probe), one in the tools ("no change (0.00%)" for a $1 thousand drop).
+
+The findings fell into five patterns, and searching for them found seven more. One was a dict keyed by id that hides duplicates. One was a partial match where a full one was needed: Python's `\d` matches Arabic-Indic digits, so "the 1٥0 banks" read as 150. One was a silent default: the footer listed every search as a source, failing correct answers. One was the evaluator crashing on input it should reject ("2026-02-30" reached the database). One was checking one field of a composite: a ranking's ids were not tied to its metric. All are fixed, each with a test, and five became falsifications: 729 of 729 caught.
+
+And H06: `request_check.py` reads the question with fixed rules and checks the figures the model chose.
+
+### The decision that mattered
+
+Enforce the kind of figure, and only hint at the period. The first two versions enforced both. Two reviewers, writing their own questions, found 31 phrasings they read wrongly: "the last two quarters of 2025" counted back from 2026, and in "Acme was acquired in 2024. What is its ROA?" the year became the period. Each would have refused a correct answer, and the rewrite request would have steered the model to the wrong quarter. Whether a question asks for a value or a change is much easier to read: no change word means values. So that is enforced. The period is mentioned once, and the model's second choice stands. Rejected: enforcing everything. It is stricter on paper and wrong in practice.
+
+### Three questions a senior engineer would ask
+
+**Isn't a regex reader of English exactly what you said you wouldn't trust?** Yes, which is why only one decision rests on it. The dry run: across 552 stored answers, the enforced check fires on one, the H06 failure, and on no answer that passed.
+
+**How do you know the fix works, and not just that H06 got lucky?** The trace. In six runs since (225 questions), the check sent a draft back three times, all H06. Each time the first draft was the change and the second was the values. The hint never fired.
+
+**Can you still quote 96% on the holdout?** No. The holdout has been used to pick between designs twice, so it is development data now. Twenty questions the owner writes would be the first clean number.
+
+### One thing that failed
+
+The check itself, twice. Both strict versions read every question in both sets correctly and passed the development set. They failed on questions nobody had written yet. Testing a reader of English against the 75 questions it was written beside measures nothing; the reviewers' own phrasings are now 31 of its 69 tests.

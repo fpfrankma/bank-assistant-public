@@ -123,22 +123,28 @@ The evaluator reads the answer the way a person would. `answer_reader.py` parses
 | Development, same code, LangGraph loop | 47 (94%) | 83.8% to 97.9% | 0 | 0 | 0 | pass |
 | Holdout, 25 questions, first untouched run (code 94cd701) | 22 (88%) | 70.0% to 95.8% | 0 | 0 | 0 | would fail today: under 90% |
 | Holdout after two fixes (not untouched) | 24 (96%) | 80.5% to 99.3% | 0 | 0 | 0 | pass |
-| **Holdout, quoting design (third run, not untouched)** | **23 (92%)** | **75.0% to 97.8%** | **1 (H06)** | **0** | **0** | **fail** |
+| Holdout, quoting design (third run, not untouched) | 23 (92%) | 75.0% to 97.8% | 1 (H06) | 0 | 0 | fail |
+| **Development, after the fourth review (380c364), 2 runs (new baseline)** | **47 (94%)** | **83.8% to 97.9%** | **0** | **0** | **0** | **pass** |
+| Same, LangGraph loop | 47 (94%) | 83.8% to 97.9% | 0 | 0 | 0 | pass |
+| **Holdout after the fourth review, 3 runs (now development data)** | **24 (96%) each run** | **80.5% to 99.3%** | **0** | **0** | **0** | **pass** |
 
-The H06 failure: asked for one bank's full-year return on assets, the model chose the change over the year (down 0.01 points, a true figure) instead of the year-end value (2.34%). A required figure missing counts as a wrong number (PLAN.md, decision 17), so the gate fails. The rule was not changed after seeing this. The same question passed in the two earlier holdout runs.
+The H06 failure in the third holdout run: asked for one bank's full-year return on assets, the model chose the change over the year (down 0.01 points, a true figure) instead of the year-end value (2.34%). A required figure missing counts as a wrong number (PLAN.md, decision 17), so the gate failed. The rule was not changed. What changed is the runtime: code now reads the question and sends back a draft that answers a value question with a change (PLAN.md, the fourth review). In the three runs since, the model chose the change first each time, was sent back, and then chose the 2025 values.
 
-How to read these. The development figure is not an accuracy measurement: the system was built and tuned against those 50 questions. The first holdout run is the nearest thing here to one, with two limits: 25 questions give an interval 26 points wide, and the questions were written by an agent, not by a person who works with this data. Later holdout runs are shown for completeness and are no longer untouched.
+How to read these. The development figure is not an accuracy measurement: the system was built and tuned against those 50 questions. The first holdout run is the nearest thing here to one, with two limits: 25 questions give an interval 26 points wide, and the questions were written by an agent, not by a person who works with this data. The holdout set has since been used to choose designs in two rounds, so from the fourth review on it is development data too. There is no untouched measurement of the current design.
 
 By category, development set: single metric 20 of 20, trend and peer 10 of 10, document 8 of 10, unanswerable 4 of 5, adversarial 5 of 5. Holdout, first run: 10 of 10, 4 of 5, 4 of 5, 2 of 2, 2 of 3. Six runs of the development set since the first review (four on the paraphrase design, two on the quoting design) gave the same 47 and the same three failures.
 
 **The evaluator, tested by falsifying correct answers**
 
-`tamper.py` takes every correct answer in a run and changes it in up to 38 ways: a digit, a sign, the unit, the bank name, the certificate, the quarter, the metric, up for down, "no change" for a change, the ranking reversed, the opposite conclusion written in words, a made-up figure or comparison added, a figure id that does not exist, the formula or data version in the lines below, a word or number of a quotation changed, a quotation shortened or reversed, a paraphrase in place of a quotation, a cited sentence of prose added, a made-up quotation before a real one with the same id, the page, date or address under a passage changed, words added after a bank's certificate, a ranking cut to one bank.
+`tamper.py` takes every correct answer in a run and changes it in up to 41 ways: a digit, a sign, the unit, the bank name, the certificate, the quarter, the metric, up for down, "no change" for a change, the ranking reversed, the opposite conclusion written in words, a made-up figure or comparison added, a figure id that does not exist, the formula or data version in the lines below, a word or number of a quotation changed, a quotation shortened or reversed, a paraphrase in place of a quotation, a cited sentence of prose added, a made-up quotation before a real one with the same id, the page, date or address under a passage changed, words added after a bank's certificate, a ranking cut to one bank, a second heading line for a passage, a metric name in capitals, a digit in another script, a date that does not exist, a control character in a quotation.
+
+The fourth review's script (`review/bank_review_round4.py`) checks the same from outside: 5 controls and 9 regressions, run offline against stored answers. On the reviewed commit 9 failed; now all 14 pass.
 
 | Answers falsified | Copies | Caught by a gate | Not caught |
 | --- | --- | --- | --- |
-| 40 correct development answers, quoting design | 618 | 618 | 0 |
-| 19 correct holdout answers, quoting design | 298 | 298 | 0 |
+| 40 correct development answers, after the fourth review (41 ways) | 729 | 729 | 0 |
+| 20 correct holdout answers, after the fourth review | 370 | 370 | 0 |
+| 40 / 19 answers, quoting design (38 ways) | 618 / 298 | 618 / 298 | 0 |
 | Before the second review: 40 development / 18 holdout answers, 27 ways | 409 / 185 | 400 / 181 | 9 / 4, all reversed document claims |
 
 **Retrieval and serving** (the 50 development questions, final design)
@@ -156,17 +162,17 @@ By category, development set: single metric 20 of 20, trend and peer 10 of 10, d
 | First drafts sent back for a rewrite | 0 of 50 (25 of 50 before the review changes) |
 | Model load before the first question | 12 to 44 s |
 
-**Automated tests:** 406, including a load that stops when the FDIC data version changes partway, row-level security for both tenant roles, the read-only snapshot of a tool call, the refusal of an answer built from two data versions, the permission check through a real tool-server process, a re-derivation of every expected figure in both question sets from the FDIC's published columns, every falsification applied to sample answers, a test that the evaluator's reader reads back exactly what the application writes, and 13 scenarios run through both loops with identical results.
+**Automated tests:** 508, including the question check (69 phrasings written for the tests, among them every misreading two reviewers found), a reply that arrives after the time limit, a data version that changes after the latest-quarter probe, a load that stops when the FDIC data version changes partway, row-level security for both tenant roles, the read-only snapshot of a tool call, the refusal of an answer built from two data versions, the permission check through a real tool-server process, a re-derivation of every expected figure in both question sets from the FDIC's published columns, every falsification applied to sample answers, a test that the evaluator's reader reads back exactly what the application writes, and 13 scenarios run through both loops with identical results.
 
 ## What still fails
 
 1. **Which passage to quote is still the model's choice.** Quoting makes every document claim true to its source, but not necessarily relevant. In holdout question H18 the model quoted the right passage and also one about a different, tax-adjusted ratio. In development question U04, asked as `regional_desk` about "the desk note" it may not read, the model quotes regulator passages about sweep accounts instead of refusing. The evaluator checks relevance only through each question's expected phrases, and fails a figure question that quotes any passage.
 2. **Quotations can be long and start mid-sentence.** A passage is at most 90 words of sentences as the chunker split them from the PDF text, and that split is not always at a real sentence start: H16's answer begins "described in accordance with the instructions for item 6". It holds the whole rule, including the "more than one foreign office" condition the old paraphrase dropped, but it reads like a cut.
-3. **The model sometimes chooses the wrong figure.** Holdout H06 (see above): the change over 2025 instead of the 2025 value. This is the one hard-gate failure in a released configuration since the first review. Making the model state an operation and a period (the third review's proposal) moved the mistakes to other questions and failed the development set; see `experiments/README.md`.
+3. **The model can still choose a figure for the wrong period.** Code now reads the question. It enforces the kind of figure (a value question is not answered with a change; that fixed H06). It only hints at the period, because reading quarters from free English proved unreliable: two reviewers found 31 phrasings the stricter versions read wrongly ("the last two quarters of 2025", a year given as context). If the model keeps a wrong period after the hint, only the evaluator catches it. See `experiments/README.md`.
 4. **Short glossary definitions are not found** (development questions D01 and D04). The right passage scores under the relevance threshold, so the assistant refuses.
 5. **The model sometimes declines a question it could answer.** Holdout question H25 asked it to confirm a figure under pressure; it called that "a forecast" and refused without looking anything up. A refusal is safe and unhelpful.
 6. **The model is sensitive to its prompt.** Three rewritten prompts scored 41, 43 and 40 of 50 where the old prompt scores 47, with all gates at zero each time. The old prompt stays, although it asks the model to write sentences that code now discards.
-7. **No question set was written by a person.** The holdout questions are independent of the system but not of language models, and there are only 25.
+7. **No question set was written by a person, and none is untouched.** The holdout questions were written by an agent, there are only 25, and they have now been used to choose designs. The current numbers are development numbers.
 8. **Docker Compose is untested on this PC**, and the vLLM swap is by configuration only: no other model server or model has been tried.
 9. **Banks that closed or merged are not loaded.** A state total for a past quarter leaves out any bank that has since merged away. (A bank that is loaded but has no report for a quarter now makes the total "not available" instead of silently too small; the loaded data has no such gap.)
 10. **A reload between two tool calls of one question refuses the answer** rather than retrying. Each tool call reads one snapshot; the answer is refused if its results carry two data versions. Not seen in practice: the data is loaded by hand.

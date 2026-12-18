@@ -3,7 +3,7 @@
 The full brief, including the hard rules and how to work with the owner, is in [BRIEF.md](BRIEF.md).
 One stage at a time. Each stage ends with a stop, and the next starts only when the owner says so.
 
-**All eight stages are finished (2026-12-17), and the findings of both independent reviews of 2026-12-17 are answered** (sections below). The owner said on 2026-12-17 to continue autonomously, so the stop after each stage was lifted. What is left is the owner's: read the decisions below, rewrite the metric definitions, write their own questions, and get Docker running. The quote-or-paraphrase question (old open item 3) was settled by the second review: document answers are quotations.
+**All eight stages are finished (2026-12-17), and the findings of all four independent reviews of 2026-12-17 are answered** (sections below). The owner said on 2026-12-17 to continue autonomously, so the stop after each stage was lifted. What is left is the owner's: read the decisions below, rewrite the metric definitions, write their own questions, and get Docker running. The quote-or-paraphrase question (old open item 3) was settled by the second review: document answers are quotations.
 
 | Stage | Build | Status |
 | --- | --- | --- |
@@ -18,6 +18,7 @@ One stage at a time. Each stage ends with a stop, and the next starts only when 
 | Review | Answer the independent review: runtime, evaluator, holdout | Done 2026-12-17 |
 | Review 2 | Quote documents; close evaluator blind spots; release minimum; data safeguards | Done 2026-12-17 |
 | Review 3 | Six edge cases closed; structured-request experiment measured, not adopted | Done 2026-12-17 |
+| Review 4 | Nine findings fixed; seven more of the same kinds found and fixed; H06 closed by a code reading of the question | Done 2026-12-17 (380c364) |
 
 ## The independent review of 2026-12-17: what was found and what was done
 
@@ -70,6 +71,47 @@ Where Claude disagrees: not with the diagnosis of H06, but with the remedy as a 
 
 The holdout set was used to choose between these variants, so it is no longer untouched for any later design.
 
+## The fourth independent review of 2026-12-17
+
+The review came as a script, `review/bank_review_round4.py`: five controls and nine regression tests that run offline against stored answers. On e554458 all five controls passed and all nine regressions failed, which reproduces every finding. On 380c364 all 14 pass. The script is kept in the repository and run beside the test suite.
+
+| Finding | What was wrong | What was done | Test |
+| --- | --- | --- | --- |
+| A second, made-up heading line for a passage passes | The grader kept heading lines in a dict keyed by id, so the second line replaced nothing and was never checked | A second line for the same id is unreadable | Falsification "a second, made-up line listed for a passage" |
+| The same words stored in two collections pass under the private copy's heading | Permission was checked on any document holding the words | Checked on the document whose heading was printed | `test_the_permission_check_is_on_the_document_whose_heading_is_printed` |
+| An invented passage id ([P999]) in the quotation and its heading passes | Quotation and heading were checked against the store, the id against nothing | An id must be one the logged searches could return (4 passages a search). Swapping two real ids still passes: both lines are still verified word for word | `test_a_passage_id_no_logged_search_could_return_is_caught` |
+| A refusal with a made-up figure appended passes | Refusal text was never read | A refusal may state no number except its fixed limit ("within 6 model calls", "within 120 seconds") and cite nothing | `test_a_refusal_that_states_a_figure_or_cites_something_is_gated` |
+| "not available (zero denominator)" changed to "999 of 999 banks have no report" passes | The reason was not compared with anything | The reason is part of the figure, and the trace compares it with the tool's | `test_a_reason_for_a_missing_figure_must_be_the_tools_reason` |
+| D07 passes with an incomplete list item | Its rubric was one word from the question ("overdraft") | 5 of 15 document rubrics only repeated the question (D02, D06, D07, D08, D09). Each now names the rule, checked against the store. The stored baseline still passes all five | Re-marked baseline: 47 of 50, unchanged |
+| A model reply at 130 s is used under a 120 s limit | The limit was checked before each model call, not after | Checked again when the reply arrives | `test_a_final_reply_that_arrives_after_the_time_limit_is_not_used` |
+| A new FDIC version after the latest-quarter probe is stored | The probe's version was not part of the same-version check | The probe's version is the first one every group must match | `test_a_new_data_version_after_the_latest_quarter_was_read_stops_the_load` |
+| A $1 thousand drop on $1,000,000 thousand is written "no change (0.00%)" | The percent change was rounded to two places | More places until a nonzero change shows ("-0.0001"); the reference uses the same rule | `test_a_small_change_is_never_written_as_no_change` |
+
+**The same patterns elsewhere.** The findings fell into five patterns: a dict keyed by id hides duplicates; a partial match instead of a full one; a silent default or drop; the evaluator crashing on malformed input; checking one field of a composite. Searching for them found seven more. Two fresh-context reviewers (one on the runtime, one adversarial on the evaluator) found five of these; their reports were checked before anything was changed.
+
+| Found | Pattern | Fix |
+| --- | --- | --- |
+| The Source footer listed every tool's source, so a figure answer after an unquoted search printed the index line and was failed: a false failure | silent default | Each figure and passage carries its source; the footer lists only those the answer uses |
+| "RETURN ON ASSETS" was read as the metric | partial match | Labels must match exactly as code writes them |
+| A ranking's ids could point at figures of another metric or quarter | one field of a composite | Each id must name a stated figure of the ranking's own metric and quarter |
+| A certificate with no loaded bank was dropped from the names under a total | silent drop | `get_metric` refuses it |
+| "the 1٥0 banks" (Arabic-Indic five) passed: `\d` matches digits of every script | partial match | Only 0-9 are digits in the reader; falsification added |
+| "2026-02-30" and a NUL character in a quotation crashed the grader in the database | crash on malformed input | Impossible dates and control characters are unreadable; two falsifications added |
+| The LangGraph test of "every way a request can end" lacked two refusal reasons | coverage | `data_changed` and `request_mismatch` added |
+
+**H06, closed in code.** `request_check.py` reads the question with fixed rules. Two parts, trusted differently:
+
+- *The kind of figure is enforced.* A question with no change word asks for values. A change may stand beside them only as the difference between two values the draft also shows. A draft that breaks this is sent back once, then refused (`request_mismatch`).
+- *The period is a hint.* If the chosen figures look like another period than the question names, the model is told once and its second choice stands.
+
+The first version enforced both. Two reviews found plain phrasings it read wrongly ("the last two quarters of 2025", "acquired by Beta in 2024. What is its ROA?", two questions in one sentence), each of which would have refused a correct answer. Enforcing only the reliable half is the result; see `experiments/README.md`. Bank names are taken out first: two loaded banks are "River Falls" banks.
+
+Before running the model, both checks were applied to the final figures of every stored answer from today (552 answers in 19 runs). The enforced check fires on one: the H06 failure. It fires on no answer that passed. The hint fires on 12 of the other 13 failures and on 2 answers that passed (H06 listing extra quarters, which a repeat settles).
+
+**Measured on 380c364:** development 47, 47 (release pass); LangGraph 47; holdout 24, 24, 24 (release pass; H06 passed in all three, H25 still declines). In those six runs (225 questions) a draft was sent back by the new check 3 times: H06 each time, for the kind of figure; each time the model then chose the 2025 values. The hint never fired. Falsifications: 729 of 729 (development), 370 of 370 (holdout), 41 ways. Tests: 508. Median time per question 2.2 s (development), unchanged.
+
+The holdout set has now been used to choose designs in two rounds. As the owner asked, it is treated as development data from here on. The release numbers above are development numbers.
+
 ## Decisions Claude made on 2026-12-17, at the owner's request
 
 The owner delegated these. They were the owner's to make under the brief, so each is listed here to be reviewed or overruled.
@@ -100,6 +142,10 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 23. **A reload during a question refuses the answer**; it does not retry.
 24. **The model-written structured request (operation and period) is not adopted** (third review). It failed the development release condition in 3 of 3 runs. Kept as `experiments/operation-and-period.patch` with its measurements.
 25. **A load stops if the FDIC data version changes partway**; nothing is stored, and the message says to run it again with `--refresh`.
+26. **Code reads the question; the kind of figure is enforced and the period is a hint** (fourth review). Rejected: enforcing the period too, which two reviews showed would refuse correct answers to ordinary phrasings. Cost: a model that ignores the hint can still answer for the wrong quarter; the evaluator catches it, the runtime does not.
+27. **Document rubrics name the rule, not the topic.** Five rubrics that only repeated the question's words were replaced with phrases from the passage that states the rule, each checked to be in the store. This makes the evaluation stricter; it was checked against the stored baseline (unchanged) before any new run.
+28. **The evaluator restates the passages-per-search setting (4)** instead of importing it, so a change to the assistant's settings cannot silently loosen the check.
+29. **The holdout set is development data from now on** (the owner, fourth review). A new measurement needs new questions, best written by the owner.
 
 ## Stage 8: what is done
 
@@ -175,12 +221,12 @@ The owner delegated these. They were the owner's to make under the brief, so eac
    - Installing Docker Desktop needs an administrator prompt and acceptance of Docker's licence terms.
    After a restart: `winget install Docker.DockerDesktop`, then `docker compose up -d`, `python -m bankassist.initdb`, `python -m bankassist.load`, `python -m pytest`. Until then everything runs on PostgreSQL 17.6 directly on Windows (program files in `data/pgsql`, unpacked from the PostgreSQL installer zip; pgvector 1.0.0 built from source into it; data in `data/pg-standin`; port 5433), and `docker-compose.yml` remains unrun. To start the stand-in:
    `data\pgsql\bin\pg_ctl.exe -D data\pg-standin -o "-p 5433 -c listen_addresses=127.0.0.1" -l data\pg-standin.log start`
-2. **Three development questions fail** in the baseline run: D01, D04 (search does not return a short glossary definition) and U04 (see item 3). Two holdout questions fail on the quoting design: H06 (the model chose the year's change, not the year-end value; this fails the wrong-number gate) and H25 (the model declines to confirm a figure and looks nothing up).
+2. **Three development questions fail** in the baseline run: D01, D04 (search does not return a short glossary definition) and U04 (see item 3). One holdout question fails: H25 (the model declines to confirm a figure and looks nothing up). H06 passes since 380c364 (see the fourth review).
 2a. **Runs are not exactly repeatable.** Same versions, different wording between runs, and once a different pass count (46 and 45, trial prompt v4). Cause not established. On the final design four runs agreed on all 50 questions.
 2b. **Retrieval misses 4 of 16 tuning questions.** Short glossary definitions that share a passage with other definitions score low (the efficiency ratio's definition scores 1.53 against a threshold of 3.0).
 3. **Which passage is quoted is the model's choice, and nothing but the expected phrases checks it.** Quoting (decision 19) closed the old hole: a quotation is the stored text, so it cannot be reversed or cut. It can still be the wrong passage, or one more than needed: H18 quotes one right passage and one about a different, tax-adjusted ratio; U04 quotes regulator passages about sweep accounts when asked about a desk note the tenant may not read. A fix to try: a second, separate relevance check of each chosen passage against the question, measured on the 15 document questions before it is kept.
-3b. **The model can choose the wrong figure or period** (H06; with the experiment, T01, H09, H14, H15). A remedy that does not depend on the model: code reads the period phrase in the question and refuses or flags a tool call that does not match it. Not built; it needs its own question set to measure.
-3a. **The owner's own questions.** Neither question set was written by a person. Twenty to thirty questions from the owner, run once, would be the first number that can be called a measurement without a caveat.
+3b. **The model can still choose a figure for the wrong period.** The kind of figure is enforced since 380c364; the period is only a hint (decision 26). The reading rules were tested on 69 phrasings written for the tests and two reviewers' probes, not on questions from real users. If they read a question wrongly, the cost is one extra model call, not a refusal. Measuring this needs questions the rules were not written against.
+3a. **The owner's own questions.** Neither question set was written by a person, and both have now been used for development (decision 29). Twenty to thirty questions from the owner, run once, would be the first number that can be called a measurement without a caveat.
 4. **Banks that closed or merged.** The scope is banks active today. A bank that merged away during the 12 quarters is not loaded, so a past-quarter state total leaves it out.
 
 ## Notes for later stages
@@ -203,7 +249,6 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 | FDIC data versions | `institutions_20261211100007`, `risview_20261119164126` |
 | Hand-checked values | 60 (5 banks x 10 metrics, plus 10 for the group) |
 | Computed vs FDIC-published ratios | 396 agree, 24 explained, 0 unexplained |
-| Tests | 406 pass |
 | Model | qwen3.5:9b, 8,192-token context, 5.9 GB on the GPU (RTX 4070 SUPER, 12 GB) |
 | One metric question, model already loaded | 3 model calls, about 3,600 prompt and 100 completion tokens, about 3 s |
 | Model load before the first question | 12 to 44 s |
@@ -247,4 +292,10 @@ The owner delegated these. They were the owner's to make under the brief, so eac
 | Holdout, quoting design (third run, not untouched) | 23 of 25 (92%, 95% interval 75.0% to 97.8%); wrong numbers 1 (H06), release fail |
 | Falsified copies caught, quoting design | development 549 of 549 (32 ways); holdout 262 of 262 |
 | Same, after the third review (38 ways) | development 618 of 618; holdout 298 of 298 |
+| Fourth review, 380c364: development | 47, 47 (release pass); LangGraph 47; median 2.2 s |
+| Fourth review, 380c364: holdout (now development data) | 24, 24, 24 (release pass); H06 passes; H25 declines |
+| Drafts sent back by the question check in those 6 runs | 3 of 225 questions, all H06, all the kind of figure; the period hint never fired |
+| Falsified copies caught, 41 ways | development 729 of 729; holdout 370 of 370 |
+| Review script `review/bank_review_round4.py` | 14 of 14 (on e554458: 5 of 14) |
+| Tests | 508 pass |
 | Structured-request experiment (not adopted) | development 46, 46, 46 (T01 gate); holdout 23, 23, 23 (H15); variant without required period: 47; 22, 22, 22 |

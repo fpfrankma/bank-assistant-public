@@ -23,3 +23,26 @@ development release condition. The holdout runs above were used to make this dec
 the holdout set is not untouched for any later design either.
 
 The run files are in `eval/runs/` (2026-12-17T160205 to T162219).
+
+## The question check, enforced in full (2026-12-17, replaced the same day)
+
+After the structured-request experiment, the fix moved into code: `request_check.py` reads
+the operation and the period from the question and checks the chosen figures. The first two
+versions enforced everything (the kind of figure, the quarter ends, the percent): a draft
+that disagreed was sent back once, then refused.
+
+| Version | Development (50) | Holdout | Review |
+| --- | --- | --- | --- |
+| 1: dates as ISO, "Qn YYYY", bare years | 47, release pass (run 2026-12-17T165239) | one run, 24 of 25; which version it loaded is not certain, so it is not counted | 19 phrasings read wrongly: "Q3 of 2025" and "Jun 30, 2025" fell to the bare-year rule and became December; a year given as context became the period; "since last quarter" asked for a zero-length change |
+| 2: month names, half-years, years only after a period word, "limit only when certain" | not run | not run | 12 more phrasings that would refuse a correct answer: "the last two quarters of 2025", "acquired by Beta in 2024. What is its ROA?", two questions in one sentence, a percent word about another metric |
+
+Neither failed the question sets, which the rules read correctly. They failed on phrasings
+an analyst could type, found by two reviewers who wrote their own. Each misreading of a
+period would have refused a correct answer and, through the rewrite request, steered the
+model to the wrong quarter.
+
+The released version (380c364) keeps what read reliably and lowers the rest to a hint:
+the kind of figure is enforced, the period is mentioned once and the model's second choice
+stands. Every phrasing both reviewers found is now a test (`tests/test_request_check.py`):
+none of them may be enforced. Versions 1 and 2 were not kept as patches; they differ from
+the released file only in the rules described above.
