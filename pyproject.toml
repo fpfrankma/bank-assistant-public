@@ -11,7 +11,10 @@ dependencies = [
     "mcp>=2.3,<3",
     "pypdf>=5",
     "sentence-transformers>=3",
+    "huggingface_hub>=1",  # imported directly by rerank.py
 ]
+# Exact versions used for the published results: requirements/full.txt (everything)
+# and requirements/ci.txt (the offline checks).
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "langgraph>=1.3,<2"]  # LangGraph is only used by the optional stage 8 loop
