@@ -48,7 +48,7 @@ flowchart LR
 
 ## Example interactions
 
-These are real outputs. Definitions are shortened with `...`.
+These are real outputs from commit 0a68fad. Long lines are wrapped here, and the definition is shortened (`...`). The last line of each is the status line `ask` prints after the answer.
 
 ```
 > python -m bankassist.ask --tenant regional_desk "Which had the higher net interest margin in the latest quarter, InterBank or RCB Bank?"
@@ -62,8 +62,12 @@ Net interest margin: Net interest income (interest earned minus interest paid) f
 as a percentage of average earning assets over the same period. Formula: 100 * sum(NIMA) / sum(ERNAST5). ...
 
 Source
-FDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 00daaa5e1efd
+FDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version 4110262da702
+
+[answered; 4 model calls, 5 tool calls, 7902+284 tokens, 4.9 s; model warm-up 0.6 s; trace 5553aeaa343f444b]
 ```
+
+The model chose F2 and F3. Code wrote every word above, including which bank is higher.
 
 The same bank, asked by the other tenant, which may not see Oklahoma banks:
 
@@ -71,6 +75,8 @@ The same bank, asked by the other tenant, which may not see Oklahoma banks:
 > python -m bankassist.ask --tenant wisconsin_desk "What was InterBank's net interest margin last quarter?"
 
 I can't answer that from data I can verify. No bank with that name is among the banks this caller may see.
+
+[refused: model_declined; 2 model calls, 1 tool calls, 3391+47 tokens, 1.4 s; model warm-up 0.1 s; trace 3713a075584b4345]
 ```
 
 A document question is answered with the passage itself and where it comes from:
@@ -78,15 +84,18 @@ A document question is answered with the passage itself and where it comes from:
 ```
 > python -m bankassist.ask --tenant wisconsin_desk "How many days after the report date does a bank have to submit its Call Report?"
 
-"FFIEC 031 and 041 10a GENERAL INSTRUCTIONS Due Date The CDR must receive an institution's completed Call Report, in electronic
+"FFIEC 031 and 041 10a GENERAL INSTRUCTIONS Due Date The CDR must receive an institution’s completed Call Report, in electronic
 form, no later than 30 calendar days after the report date. For a bank that has more than one foreign office, other than a
-"shell" branch or IBF, the due date is 35 calendar days after the report date. ..." [P1]
+“shell” branch or IBF, the due date is 35 calendar days after the report date. If the due date falls on a weekend or holiday,
+the report must be received on the next business day. No other extensions of the due date are permitted." [P1]
 
 Passages
-[P1] Call Report Instructions (FFIEC 031 and 041): General Instructions | FFIEC | September 2026 | page 13 | https://www.fdic.gov/...
+[P1] Call Report Instructions (FFIEC 031 and 041): General Instructions | FFIEC | September 2026 | page 13 | https://www.fdic.gov/bank-financial-reports/ffiec-031-and-041-general-instructions-september-2026.pdf
 
 Source
 Document passage index version 11a0e3dd2b79
+
+[answered; 2 model calls, 1 tool calls, 4075+95 tokens, 6.0 s; model warm-up 0.1 s; trace 8c89996f061f4d9a]
 ```
 
 ## Measured results
@@ -112,7 +121,7 @@ The evaluator (`answer_reader.py`, `grade.py`) parses every line of an answer as
 | Second set, 25 questions (`eval/holdout.yaml`) | 3 | 24 (96%) each | 80.5% to 99.3% | 0 / 0 / 0 | pass |
 | Second set, first run, before any use for development | 1 (code 94cd701) | 22 (88%) | 70.0% to 95.8% | 0 / 0 / 0 | below today's 90% floor |
 
-Measured on commit 380c364. How to read these numbers:
+Measured on code version 0a68fad, as recorded in each run file (`eval/runs/2026-12-17T181618.json` to `T182657-holdout.json`; the later commit 806d80d changes only a test helper). The same numbers were measured on the previous code version (380c364). In these 225 questions, the question check sent a draft back 3 times, all for one question (H06), and each time the second draft passed. How to read these numbers:
 - The system was tuned on the development set, so 94% is not an accuracy estimate.
 - The second set was written by a separate agent that never saw the code. Its first run (88%) is the nearest thing here to an unseen measurement. Since then it has been used to fix defects and to choose between designs, so it is now development data too.
 - Neither set was written by a person.
@@ -128,16 +137,16 @@ Measured on commit 380c364. How to read these numbers:
 
 `review/bank_review_round4.py` is an outside reviewer's script: 5 controls and 9 regressions, run offline against stored answers. All 14 pass. On the commit it reviewed, all 9 regressions failed.
 
-**Serving** (the 50 development questions)
+**Serving** (the 225 traced questions above, on commit 0a68fad)
 
 | Measure | Result |
 | --- | --- |
-| Time per question | median 2.2 s, longest 5.8 s |
-| Time to first token of a written reply | median 0.11 s |
+| Time per question | median 2.2 s, 95th percentile 4.4 s, longest 5.5 s |
+| Time to first token of a written reply | median 0.14 s |
 | Generation speed | 76 tokens per second |
 | GPU memory | 5.9 GB chat model, 0.7 GB embedding model |
 | Where the time goes | model calls 88%, tool calls 12%, checks under 0.1% |
-| Retrieval alone, 10 development document questions | right passage returned for 8 |
+| Retrieval alone, 10 development document questions | right passage returned for 7 (D01, D04 and D07 missed; D07 still passes end to end) |
 
 The answer is not streamed: the checks need the whole draft before anything is shown.
 

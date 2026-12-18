@@ -18,6 +18,7 @@ The code was written by Claude (an AI coding assistant) through Claude Code. The
 | Review 2 | Quote documents; close evaluator blind spots; release minimum; data safeguards | Done 2026-12-17 |
 | Review 3 | Six edge cases closed; structured-request experiment measured, not adopted | Done 2026-12-17 |
 | Review 4 | Nine findings fixed; seven more of the same kinds found and fixed; H06 closed by a code reading of the question | Done 2026-12-17 (380c364) |
+| Release | Public documentation, pinned dependencies, offline CI, a clean-checkout test fix; every evaluation rerun on 0a68fad | Done 2026-12-17 |
 
 ## The independent review of 2026-12-17: what was found and what was done
 
@@ -226,4 +227,11 @@ Every measurement taken during the project, oldest first within each block. Rows
 | Falsified copies caught, 43 kinds | development 729 of 729; holdout 370 of 370 |
 | Review script `review/bank_review_round4.py` | 14 of 14 (on e554458: 5 of 14) |
 | Tests | 508 pass |
+| Release pass, 0a68fad: development | 47, 47 (release pass, no question changed); LangGraph 47 |
+| Release pass, 0a68fad: second set (development data) | 24, 24, 24 (release pass); H25 declines; H06 sent back once per run for the kind of figure, then passed |
+| Release pass, 0a68fad: falsified copies, 43 kinds | development 729 of 729; second set 370 of 370 |
+| Release pass, 0a68fad: serving, 225 traced questions | median 2.2 s, 95th percentile 4.4 s, longest 5.5 s; first token 0.14 s; 76 tokens per second; model calls 88% of the time |
+| Retrieval alone, 10 development document questions, since the fourth review's rubric change | 7 (D01, D04, D07 missed) |
+| Tests, 806d80d | 508 pass (305 need no database); same in a fresh clone with a fresh environment from `requirements/full.txt` (install 3 min) |
+| Offline checks as CI runs them, fresh clone, `requirements/ci.txt` | 305 tests pass, review script 14 of 14, no database, no torch |
 | Structured-request experiment (not adopted) | development 46, 46, 46 (T01 gate); holdout 23, 23, 23 (H15); variant without required period: 47; 22, 22, 22 |
