@@ -1,38 +1,52 @@
-"""Loading into a real PostgreSQL, in a scratch database called bank_test.
+"""Loading into a real PostgreSQL, in a disposable database that these tests create and then drop.
 
-These tests are skipped when no database server is reachable.
+The database gets a new random name on every run (bank_test_<12 hex digits>), so no existing database is
+ever dropped or reused: if the name were somehow taken, CREATE DATABASE fails and nothing is touched.
+Only the database this module created is dropped afterwards. Skipped when no server is reachable.
 """
 
 from __future__ import annotations
 
+import uuid
 from decimal import Decimal
 
 import psycopg
 import pytest
-from psycopg import conninfo
+from psycopg import conninfo, sql
 
 from bankassist import config, initdb, store
 from bankassist.fetch import Fetched
 
 pytestmark = pytest.mark.db
-TEST_DB = "bank_test"
+
+
+def disposable_name() -> str:
+    return f"bank_test_{uuid.uuid4().hex[:12]}"
 
 
 @pytest.fixture(scope="module")
 def dsns() -> tuple[str, str]:
-    """(owner DSN, reader DSN) for a freshly created scratch database."""
+    """(owner DSN, reader DSN) for a database created here, and dropped here only because it was created here."""
     try:
         admin = psycopg.connect(config.OWNER_DSN, autocommit=True, connect_timeout=3)
     except psycopg.OperationalError:
         pytest.skip("no PostgreSQL server at BANK_OWNER_DSN")
-    admin.execute(f"DROP DATABASE IF EXISTS {TEST_DB} WITH (FORCE)")
-    admin.execute(f"CREATE DATABASE {TEST_DB}")
-    owner = conninfo.make_conninfo(config.OWNER_DSN, dbname=TEST_DB)
-    reader = conninfo.make_conninfo(config.READER_DSN, dbname=TEST_DB)
-    initdb.init_db(owner, config.READER_PASSWORD, config.TENANT_PASSWORD)
-    yield owner, reader
-    admin.execute(f"DROP DATABASE IF EXISTS {TEST_DB} WITH (FORCE)")
-    admin.close()
+    name = disposable_name()
+    with admin:
+        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))  # fails, touching nothing, if taken
+        try:
+            owner = conninfo.make_conninfo(config.OWNER_DSN, dbname=name)
+            reader = conninfo.make_conninfo(config.READER_DSN, dbname=name)
+            # Roles are shared by the whole server: init_db creates only missing ones and changes no password.
+            initdb.init_db(owner, config.READER_PASSWORD, config.TENANT_PASSWORD)
+            yield owner, reader
+        finally:
+            admin.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name)))
+
+
+def test_the_disposable_database_name_is_new_each_time() -> None:
+    names = {disposable_name() for _ in range(100)}
+    assert len(names) == 100 and all(n.startswith("bank_test_") and n != "bank_test" for n in names)
 
 
 def institutions(certs: list[int]) -> Fetched:
@@ -92,16 +106,16 @@ def test_values_are_stored_exactly_and_missing_fields_are_null(dsns) -> None:
         assert row == ("2026-09-30", Decimal("7000"), Decimal("1.2345678901234567"), None)
 
 
-def test_the_reader_role_can_read_and_cannot_write(dsns) -> None:
+def test_the_reader_role_can_read_and_cannot_write(dsns, refused_write) -> None:
     with psycopg.connect(dsns[0]) as conn:
         store.replace_all(conn, institutions([1]), financials([1]))
     with psycopg.connect(dsns[1], autocommit=True) as reader:
         assert reader.execute("SELECT count(*) FROM institutions").fetchone()[0] == 1
         for statement in (
-            "INSERT INTO institutions (cert, name, stalp, active) VALUES (5, 'x', 'WI', 1)",
-            "UPDATE financials SET asset = 0",
-            "DELETE FROM financials",
-            "CREATE TABLE scratch (n integer)",
+            "INSERT INTO institutions (cert, name, stalp, active) SELECT 5, 'x', 'WI', 1 WHERE false",
+            "UPDATE financials SET asset = 0 WHERE false",
+            "DELETE FROM financials WHERE false",
+            "CREATE TABLE scratch (n integer)",  # rolled back if it were ever allowed
         ):
-            with pytest.raises(psycopg.errors.InsufficientPrivilege):
-                reader.execute(statement)
+            refused_write(reader, statement)
+        assert reader.execute("SELECT count(*) FROM financials").fetchone()[0] == 2

@@ -17,6 +17,24 @@ def pytest_configure(config: pytest.Config) -> None:
         Path(config.option.basetemp).parent.mkdir(parents=True, exist_ok=True)
 
 
+def _refuse_write(conn: psycopg.Connection, statement: str) -> None:
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        with conn.transaction(force_rollback=True):
+            conn.execute(statement)
+
+
+@pytest.fixture
+def refused_write():
+    """Assert that a write is refused for lack of privilege, and change nothing even if it is not.
+
+    Two guards, because these tests run against the real database: each statement is written to touch
+    no row ("WHERE false"; PostgreSQL checks the privilege before it looks at any row), and it runs in
+    a transaction that is always rolled back. If a permission ever regresses, the test fails and the
+    data is still intact.
+    """
+    return _refuse_write
+
+
 @pytest.fixture(scope="session")
 def reader() -> psycopg.Connection:
     """A read-only connection to the loaded database, or a skip if there is none."""

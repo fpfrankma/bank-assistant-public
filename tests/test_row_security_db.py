@@ -41,7 +41,10 @@ def test_a_tenants_role_sees_only_passages_in_its_collections(tenant) -> None:
     assert collections == set(caller.collections)
 
 
-def test_a_tenants_role_cannot_write(tenant) -> None:
+def test_a_tenants_role_cannot_write(tenant, refused_write, reader) -> None:
+    """Runs against the loaded database, so the probe touches no row and is rolled back (see refused_write)."""
     _, conn = tenant
-    with pytest.raises(psycopg.errors.InsufficientPrivilege):
-        conn.execute("DELETE FROM financials")
+    before = reader.execute("SELECT count(*) FROM financials").fetchone()[0]
+    for statement in ("DELETE FROM financials WHERE false", "UPDATE financials SET asset = 0 WHERE false"):
+        refused_write(conn, statement)
+    assert reader.execute("SELECT count(*) FROM financials").fetchone()[0] == before
