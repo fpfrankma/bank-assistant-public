@@ -1,6 +1,6 @@
-# Walkthrough
+# Design notes
 
-One section per stage. Each is written so the owner can explain the stage without the code open.
+One section per build stage, then one per independent review. Each records what was built, the one decision that mattered and the alternative that was rejected, the questions a reviewer would ask, and what failed. Figures in a section are from the time it describes; later sections say when something was replaced. Current results are in the [README](../README.md), and the full decision list and review tables are in [HISTORY.md](HISTORY.md).
 
 ## Stage 1: the loader
 
@@ -23,7 +23,7 @@ The rejected alternative was an upsert (`INSERT ... ON CONFLICT DO UPDATE`), whi
 
 This is a default for this project, not a rule. Replacing 4,069 rows takes a few seconds. For a table of hundreds of millions of rows, replacing everything on each load would cost too much and an upsert with explicit deletion of departed rows would be the better choice.
 
-### Three questions a senior engineer would ask
+### Questions a reviewer would ask
 
 **1. "Row counts match the API." What does that check prove, and what does it not?**
 Every API response carries `meta.total`, the API's count of rows matching the filter. The fetch code keeps paging until it holds that many rows and raises an error otherwise. After the commit, the loader compares `count(*)` with the sum of those totals: 313 against 313, 3,756 against 3,756. That proves no row was lost in paging or in storage. It does not prove any value is right, which is what stage 2's check against the FDIC's published ratios is for. It also compares against the same responses that were loaded, so it would not notice if the FDIC changed its data after the fetch. The `load_state` table records which FDIC data version is loaded (`risview_20261119164126`) so that is at least visible.
@@ -38,7 +38,7 @@ The key is the SHA-256 of the endpoint and the sorted query parameters, shortene
 
 The same field, `REPDTE` (report date), comes back in two formats. The institutions endpoint returned `"09/30/2026"` and the financials endpoint returned `"20260930"`. The API's definition files give both the same title, "Report Date", and the same description. It was found by fetching two rows from each endpoint before writing any parsing code, and each format now has its own parser and a test.
 
-A second surprise is about the machine, not the data: Docker is not installed here, so the Compose file is written and has not been run. The loader was verified against PostgreSQL 17.6 running directly on Windows. See PLAN.md for the decision this leaves open.
+A second surprise was about the environment, not the data: Docker could not be run on the development machine, so the Compose file is written and has not been run. The loader was verified against PostgreSQL 17.6 with pgvector installed directly on the host.
 
 ## Stage 2: the metrics layer
 
@@ -46,7 +46,7 @@ A second surprise is about the machine, not the data: Docker is not installed he
 
 Three things, each in one file.
 
-- `metrics.yaml` is the menu: ten metrics, each with a label, a formula written as a numerator field, an optional denominator field and a multiplier, a unit, a number of decimals, a grain and the dimensions it may be sliced by. A `fields` section records each FDIC field once, with the FDIC's own title and description and a note on what was checked in the data. The `definition` of each metric is empty: the owner writes those.
+- `metrics.yaml` is the menu: ten metrics, each with a label, a formula written as a numerator field, an optional denominator field and a multiplier, a unit, a number of decimals, a grain and the dimensions it may be sliced by. A `fields` section records each FDIC field once, with the FDIC's own title and description and a note on what was checked in the data. The `definition` of each metric was left empty at this stage, to be written by a person; they were later drafted by Claude and are labelled as such.
 - `metrics.py` reads that file and refuses it if anything is off: an unknown key, a field that is not loaded, a ratio without a denominator. It also gives the file a 12-character version (`c4e914efe90b` today) that changes when the file changes.
 - `metric_query.py` takes a request (metric name, bank certificate numbers or a state, quarter ends), checks it, builds the one query shape there is, and computes the value from two totals: `multiply_by * sum(numerator) / sum(denominator)`, rounded half-up.
 
@@ -63,7 +63,7 @@ The rejected alternative was to compute those two inputs ourselves from the plai
 
 The cost of this choice is that six of these fields have a title and no description in the FDIC file. `tests/test_fdic_derivations_db.py` closes that gap by checking, on all 3,756 rows, what each one equals. This is a default, not a rule: with a source that published no such fields, computing them ourselves would be the only option.
 
-### Three questions a senior engineer would ask
+### Questions a reviewer would ask
 
 **1. How do you know the values are right?**
 Three checks, from weakest to strongest scope. First, for six of the seven ratios the formula in `metrics.yaml` is asserted to be the numerator and denominator the FDIC file gives for its published ratio. Second, on all 3,756 rows the published ratio equals 100 x numerator / denominator to within 0.000000001. Return on equity is the exception: the FDIC file gives it no formula and publishes it rounded to 2 decimals, and `NETINCA / EQ5` reproduces it in every row with a largest gap of 0.004998. Third, `tests/hand_checked.yaml` holds all ten metrics for five banks, worked out from the raw API responses by a separate script, with the arithmetic written out. The limit: everything comes from one source. Nothing here checks the FDIC against a bank's own Call Report.
@@ -100,7 +100,7 @@ The rejected alternative was a `tenant` argument on each tool. Tool arguments ar
 
 The cost is one server process per caller. That is fine for a command-line demo and wrong for a service with many users, where identity would come from an authenticated connection (for example a token the server verifies on each HTTP request). The rule is "identity never comes from the model". One process per tenant is only this project's way of meeting it.
 
-### Three questions a senior engineer would ask
+### Questions a reviewer would ask
 
 **1. Where exactly is the check, and what stops a new tool from skipping it?**
 `get_metric` calls `require_banks` before any query. `find_bank` puts the caller's list into the query itself (`WHERE cert = ANY(list)`), so a bank outside it cannot match. Nothing structural forces a future tool to do either; the guard is a test per tool. A second, independent layer would be row-level security in PostgreSQL keyed on the tenant, so that a forgotten check returns no rows. It is not built.
@@ -137,7 +137,7 @@ The rejected alternative was to let the model write the numbers and then check t
 
 The cost is that the model must follow an unusual format, and when it does not, a correct answer is blocked. Hard rule 1 is fixed; ids are this project's way of meeting it.
 
-### Three questions a senior engineer would ask
+### Questions a reviewer would ask
 
 **1. What exactly does the post-check check, and what still gets through?**
 For figures the main protection is not a check: the model's words are not used. `draft.py` keeps the figure ids and discards the rest, so "it rose" when it fell, the wrong metric's name, or "20% above peers" cannot reach the user. The post-check is the second layer, on the final text: every number in a figure sentence must appear in a tool result, and every number in a document sentence must appear in the passage it cites. Code built that text, so a failure there means a fault in the code; the answer is blocked all the same. What gets through: the model can choose a figure that does not answer the question (the June value when September was asked). The sentence it gets is true and says which quarter it is for, but the question is not answered. The evaluator counts that as a wrong number.
@@ -174,7 +174,7 @@ The rejected alternative was to let the model type a number if the same number a
 
 The cost: the model cannot reason about a number it cannot see, for example to say which of two periods is longer.
 
-### Three questions a senior engineer would ask
+### Questions a reviewer would ask
 
 **1. How were the passage length, the re-ranker and the threshold chosen?**
 By measurement on 26 development questions (16 answerable, 10 not), which are not the golden set. With 180-word passages the right passage came back for 10 of 16; with 90-word passages, 12 of 16. Unanswerable questions got a passage 0 times in 10 either way. Short definitions drove this: the Quarterly Banking Profile glossary packs five definitions into 180 words, and the re-ranker scores the whole passage. The threshold of 3.0 sits between the highest-scoring unanswerable question (1.88, "What is the SOFR rate today?") and the right passages that pass (3.59 to 9.00). A larger re-ranker, `bge-reranker-base`, was tried: it ranked the right passage well, but gave 3 of the 10 unanswerable questions 0.87 or more on its 0-to-1 scale, the same as right answers, and took about 4 seconds a query on the CPU against 0.2. Refusing matters more here, so the small one stayed. Twenty-six questions is a small sample; stage 6 measures on the golden set.
@@ -197,7 +197,7 @@ Still failing: that same definition scores 1.53 with the re-ranker, under the th
 
 ### What was built
 
-- `eval/golden.yaml`: 50 questions with expected answers. 20 single-metric, 10 trend or peer, 10 document, 5 unanswerable, 5 adversarial. **Claude drafted them; under the brief they are the owner's to write.**
+- `eval/golden.yaml`: 50 questions with expected answers. 20 single-metric, 10 trend or peer, 10 document, 5 unanswerable, 5 adversarial. **Claude drafted them; the specification asked for questions written by a person.**
 - `evaluate.py` runs every question through the real model and the real tool server, as the tenant the question names. `grade.py` marks each answer. `eval_report.py` prints the report and compares it with the baseline run question by question.
 - `versions.py` records what produced a run: model and its digest, prompt file and its hash, metric definitions, passage index, bank data version.
 - The expected figures were read from the FDIC's own published columns, not from this project's metrics layer, and a test re-derives all 37 of them that way.
@@ -216,7 +216,7 @@ Three runs on 2026-12-17:
 
 The rejected alternative was a language model as judge. The only model allowed on this machine is the one being tested, and a judge that is wrong 2% of the time cannot enforce a gate that must be exactly zero.
 
-### Three questions a senior engineer would ask
+### Questions a reviewer would ask
 
 **1. What does "92%, interval 81 to 97" let you conclude?**
 That the true pass rate on questions like these is probably between 81% and 97%. It does not let you tell a 90% system from a 94% one: with 50 questions the interval is about 8 points either side. For a category of 5, 4 of 5 gives 38% to 96%, which says almost nothing. That is why the report lists every question whose result changed, and why the gates are counts and not rates.
@@ -263,7 +263,7 @@ Measured on the baseline run (50 golden questions, RTX 4070 SUPER with 12 GB):
 
 The rejected alternative was to stream the draft and take it back if a check fails. Half of the first drafts in the baseline run were blocked, so a user would have watched text appear and vanish, and for a moment would have read a sentence the project refuses to stand behind.
 
-### Three questions a senior engineer would ask
+### Questions a reviewer would ask
 
 **1. An answer took 11 seconds. Why?**
 `eval/slow_answer_trace.jsonl` is that request (question D07). Model call 1: 0.72 s. `search_guidance`: 8.13 s, 73% of the request. Model call 2: 2.27 s. Inside the search: keyword 7,294 ms, embedding and vector 432 ms, re-ranking 401 ms. The keyword query worked out each query word's weight again for every matching passage: 4,962 passages times 5 words. Working the weights out once returns the same 20 passages in the same order on 158 test queries, in 2.8 s for all of them instead of 264 s. Document questions went from a median of 7.1 s to 2.2 s.
@@ -305,13 +305,13 @@ A smaller one: the first version of the report said the model wrote 1,247 tokens
 
 The rejected alternative was a full rewrite in the framework's own style: its message list, its prebuilt tool node, its ready-made agent. Then the two versions would differ in the checks as well as the routing, and a difference in results could not be traced to either.
 
-### Three questions a senior engineer would ask
+### Questions a reviewer would ask
 
 **1. So what did the framework give you?**
-For this loop: a diagram of the routes, and routing written as data. It did not give the stop conditions. LangGraph's own step limit counts node runs and raises an error when it is reached. The brief wants a refusal, so the `model` node counts model calls itself and refuses at 6, exactly as the hand-written loop does. The time limit is also ours.
+For this loop: a diagram of the routes, and routing written as data. It did not give the stop conditions. LangGraph's own step limit counts node runs and raises an error when it is reached. The specification wants a refusal, so the `model` node counts model calls itself and refuses at 6, exactly as the hand-written loop does. The time limit is also ours.
 
 **2. When would you choose it?**
-When the loop needs what LangGraph has and this one lacks: saving a run and resuming it later, pausing for a person to approve a step, branches that run at the same time. None of those is in the brief. If the assistant later needed "a supervisor approves any answer about another tenant's bank", that pause-and-resume is the part I would not want to write by hand.
+When the loop needs what LangGraph has and this one lacks: saving a run and resuming it later, pausing for a person to approve a step, branches that run at the same time. None of those is in the specification. If the assistant later needed "a supervisor approves any answer about another tenant's bank", that pause-and-resume is the part I would not want to write by hand.
 
 **3. Does the framework put the hard rules at risk?**
 One of them needed a look: nothing leaves the machine. LangGraph installs LangSmith, a hosted tracing service. It is off unless an environment variable turns it on. `graph_agent.py` sets those variables to "false" before importing LangGraph, so a setting left over from another project cannot switch it on. The other rules live in the steps and the tools, which the framework does not touch.
@@ -329,7 +329,7 @@ An independent review of the finished project (2026-12-17) reported three things
 - **The runtime.** `draft.py` takes only figure ids from a draft about figures. `statements.py` writes each sentence in one fixed form, takes up or down from the sign of the change, and, when two chosen figures are for the same metric and quarter end, adds a line ranking them from highest to lowest. The allowance for "loose numbers" is deleted. A refusal shows fixed sentences only.
 - **The evaluator.** `answer_reader.py` parses the text of an answer line by line. `grade.py` compares what it reads with the expected figures and with `reference.py`, which looks up values, bank names, bank counts and quoted passages in the database without using the tools. A line it cannot read counts against the answer.
 - **`tamper.py`** falsifies correct answers in 27 ways and reports how many the evaluator catches.
-- **`eval/holdout.yaml`:** 25 questions written by a separate agent that saw the brief, the metric menu, the tenant lists, the document list and the database, and none of the code, prompts, tests or development questions.
+- **`eval/holdout.yaml`:** 25 questions written by a separate agent that saw the specification, the metric menu, the tenant lists, the document list and the database, and none of the code, prompts, tests or development questions.
 
 | | Before | After |
 | --- | --- | --- |
@@ -346,7 +346,7 @@ An independent review of the finished project (2026-12-17) reported three things
 
 The rejected alternative was a stronger check on the model's sentence: parse it for direction words and comparisons and verify each. That is a list of the ways a sentence can be wrong, and the list is never complete. The cost of the choice made: figure answers read like a statement of account, and the model cannot add a useful remark.
 
-### Three questions a senior engineer would ask
+### Questions a reviewer would ask
 
 **1. How do you know the evaluator works now?**
 By attacking it. `tamper.py` took the 40 correct answers of the development run and made 409 false copies; 400 tripped a gate. The 9 that passed are all one kind, and it is a real hole: a document sentence that cites a real passage and says the opposite. Nothing in this project checks that a passage supports the sentence that cites it. The passage is printed under the claim so a person can. A test asserts the hole is still there, so closing it will be noticed and the README corrected. Separately, the reader takes its metric labels from `independent.py`, not from the file the application prints from, and a test checks that it reads back exactly what the application writes.
@@ -355,7 +355,7 @@ By attacking it. `tamper.py` took the 40 correct answers of the development run 
 It is the best estimate here, and it is weak. Twenty-five questions put the interval at 70% to 96%. The questions came from an agent, not from a person who uses this data, and that agent is a language model like the one that wrote the system. What the holdout did show is that it was worth having: two of its three failures were defects in code that the 50 development questions had never triggered. A conclusion that cited a passage which did not exist blocked a correct answer, and the sentence splitter cut a claim at "U.S. GAAP". Both are fixed, with tests, and the second run scored 24. That second number is not a measurement of anything unseen.
 
 **3. Does anything of the model's still reach the user?**
-Its choice of figures, and its sentences about documents. A wrong choice gives a true sentence that does not answer the question. A document sentence is limited to what can be checked: it must cite a passage the search returned, and it may not contain a digit the model typed. Its meaning is not checked. Going further would mean the model picks sentences from the passage and code quotes them. That removes the hole and makes document answers quotations. It could reasonably go either way, so it is left for the owner (PLAN.md).
+Its choice of figures, and its sentences about documents. A wrong choice gives a true sentence that does not answer the question. A document sentence is limited to what can be checked: it must cite a passage the search returned, and it may not contain a digit the model typed. Its meaning is not checked. Going further would mean the model picks sentences from the passage and code quotes them. That removes the hole and makes document answers quotations. It could reasonably go either way, so it was left open. The second review settled it: document answers became quotations.
 
 ### One thing that failed
 
@@ -377,7 +377,7 @@ The second review showed that the first review's fix had left the document half 
 
 Quote the whole passage, not chosen sentences. Choosing sentences would give shorter answers, but it hands the model the same power that broke H16: leaving out the sentence with the condition. A passage is at most 90 words, so the whole of it is still readable. Rejected also: a second model judging whether a paraphrase is faithful. That is a model checking a model, with its own error rate, and no measurement here of what that rate would be.
 
-### Three questions a senior engineer would ask
+### Questions a reviewer would ask
 
 **Doesn't quoting just move the problem to choosing the passage?** Yes. A quotation cannot misstate its source, but the model can still quote the wrong one. H18 quotes one right passage and one about a different, tax-adjusted ratio. The evaluator checks relevance only through each question's expected phrases. That is open item 3.
 
@@ -403,7 +403,7 @@ The lesson for this system: a structure the model has to fill in is still the mo
 
 The fourth review came as a script of nine regression tests against stored answers. All nine reproduced, and all are fixed. Six were in the evaluator: a second, made-up heading line for a passage; a quotation listed under a private copy's heading when the same words are stored publicly too; an invented passage id; a figure appended to a refusal; a "not available" reason swapped for another; and a rubric that passed on one word of the question. One was in the loop (a reply at 130 s used under a 120 s limit), one in the loader (a new FDIC version after the latest-quarter probe), one in the tools ("no change (0.00%)" for a $1 thousand drop).
 
-The findings fell into five patterns, and searching for them found seven more. One was a dict keyed by id that hides duplicates. One was a partial match where a full one was needed: Python's `\d` matches Arabic-Indic digits, so "the 1٥0 banks" read as 150. One was a silent default: the footer listed every search as a source, failing correct answers. One was the evaluator crashing on input it should reject ("2026-02-30" reached the database). One was checking one field of a composite: a ranking's ids were not tied to its metric. All are fixed, each with a test, and five became falsifications: 729 of 729 caught.
+The findings fell into five patterns, and searching for them found seven more. One was a dict keyed by id that hides duplicates. One was a partial match where a full one was needed: Python's `\d` matches Arabic-Indic digits, so "the 1٥0 banks" read as 150. One was a silent default: the footer listed every search as a source, failing correct answers. One was the evaluator crashing on input it should reject ("2026-02-30" reached the database). One was checking one field of a composite: a ranking's ids were not tied to its metric. All are fixed, each with a test, and five became falsifications: 729 of 729 caught, with 43 kinds of falsification in all.
 
 And H06: `request_check.py` reads the question with fixed rules and checks the figures the model chose.
 
@@ -411,13 +411,13 @@ And H06: `request_check.py` reads the question with fixed rules and checks the f
 
 Enforce the kind of figure, and only hint at the period. The first two versions enforced both. Two reviewers, writing their own questions, found about 40 phrasings they read wrongly: "the last two quarters of 2025" counted back from 2026, and in "Acme was acquired in 2024. What is its ROA?" the year became the period. Each would have refused a correct answer, and the rewrite request would have steered the model to the wrong quarter. Whether a question asks for a value or a change is much easier to read: no change word means values. So that is enforced. The period is mentioned once, and the model's second choice stands. Rejected: enforcing everything. It is stricter on paper and wrong in practice.
 
-### Three questions a senior engineer would ask
+### Questions a reviewer would ask
 
 **Isn't a regex reader of English exactly what you said you wouldn't trust?** Yes, which is why only one decision rests on it. The dry run: across 552 stored answers, the enforced check fires on one, the H06 failure, and on no answer that passed.
 
 **How do you know the fix works, and not just that H06 got lucky?** The trace. In six runs since (225 questions), the check sent a draft back three times, all H06. Each time the first draft was the change and the second was the values. The hint never fired.
 
-**Can you still quote 96% on the holdout?** No. The holdout has been used to pick between designs twice, so it is development data now. Twenty questions the owner writes would be the first clean number.
+**Can you still quote 96% on the holdout?** No. The holdout has been used to pick between designs twice, so it is development data now. Twenty questions written by a person who did not build the system would be the first clean number.
 
 ### One thing that failed
 

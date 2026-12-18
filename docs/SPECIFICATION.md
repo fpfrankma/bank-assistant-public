@@ -1,11 +1,11 @@
 # Project brief: a verifiable bank-data assistant
 
-You are building this with the project owner, a software developer. The project has two purposes, and the second matters as much as the first:
+This is the specification the project was built from. The code was written by an AI coding assistant (Claude, through Claude Code) working to this document, with the project owner reviewing and commissioning independent reviews. It is published lightly edited: working arrangements specific to the owner were removed, and the requirements, hard rules and stages are unchanged.
+
+The project has two purposes, and the second matters as much as the first:
 
 1. Produce a small, working assistant that answers questions about US banks from public data, with numbers and citations a reader can verify.
-2. Leave the project owner able to explain and defend every part of it to senior engineers.
-
-Read this whole file before doing anything. Then follow the stages in order.
+2. Make every part of it explainable and defensible to a senior engineer: each mechanism measured, each decision written down with its rejected alternative.
 
 ## What it does
 
@@ -33,7 +33,7 @@ These are not defaults. Do not relax them to make a stage easier.
 
 - No web front end. A command-line interface is enough.
 - No fine-tuning.
-- No agent framework in stages 1 to 7. The loop is written by hand so the owner can explain it. Stage 8 is optional.
+- No agent framework in stages 1 to 7. The loop is written by hand so every step can be explained. Stage 8 is optional.
 - No more than 10 metrics and about 50 test questions. Small and fully understood beats large.
 
 ## Data
@@ -64,7 +64,7 @@ Rules for metrics:
 - Ratios are computed from totals. A peer-group ratio is total numerator over total denominator, never an average of each bank's ratio.
 - Every value is as of a quarter end, and the answer states which one.
 - Where the FDIC publishes its own version of a ratio, add a test that compares the computed value with the published one and explains any difference.
-- **The owner writes the plain-English definition for each metric.** Draft the structure and leave the definition field for the owner.
+- **The plain-English definition of each metric is written by a person, not generated.** (In this release they were drafted by the assistant and are labelled as such; see the README.)
 
 ## Documents
 
@@ -94,7 +94,7 @@ Each stage should fit in one evening. Finish one before starting the next.
 | 5 | Document retrieval: chunking, hybrid search, threshold, re-ranker, citations | Document questions are answered with correct citations, and unanswerable ones are refused |
 | 6 | Evaluation harness and release gate | One command runs the golden set and prints a report against the baseline |
 | 7 | Tracing, and measured serving numbers | A slow answer can be explained from its trace |
-| 8 | Optional: rebuild the stage 4 loop in LangGraph | The owner can say what the framework made easier and harder |
+| 8 | Optional: rebuild the stage 4 loop in LangGraph | What the framework made easier and harder is written down |
 
 ## Evaluation
 
@@ -110,24 +110,16 @@ The report shows the pass rate overall and by category, with a 95% confidence in
 
 Hard gates, which must be exactly zero: wrong numbers, answers using a bank the caller may not see, and claims without a citation.
 
-**The owner writes the questions and expected answers.** Build the harness and a template, and leave the content to the owner.
+**The questions and expected answers are written by a person.** (In this release they were drafted by the assistant and are labelled as such; see the README.)
 
-## How to work with the owner
+## Working rules
 
-This section is as binding as the hard rules.
-
-1. **Keep a plan in the repo.** Maintain `PLAN.md` with the stages, the current stage, what is done and what is next. Update it as you go.
-2. **Stop at the end of every stage.** Do not start the next stage until the owner says to.
-3. **Write a walkthrough for every stage.** Add a section to `WALKTHROUGH.md`, one page at most, covering:
-   - what was built, in plain language
-   - the one design decision that mattered and the alternative that was rejected
-   - three questions a senior engineer would ask about it, with short answers
-   - one thing that failed or surprised during the stage
-4. **Explain mechanisms, with real numbers from this project.** The owner finds analogies and rules of thumb unconvincing by themselves.
-5. **Do not overstate.** Say which choices are hard rules and which are defaults with exceptions.
-6. **Keep the code small and readable.** No file should do two jobs. The owner must be able to open any file and explain it.
-7. **Leave the judgment to the owner.** The owner writes the metric definitions and the golden set. Ask the owner when a design choice could reasonably go either way.
-8. **Record measurements.** Put real figures in the README: rows loaded, retrieval recall on the golden set, time to first token, tokens per second, and memory used by the model.
+1. **Keep the record in the repository.** Design notes per stage (`docs/DESIGN.md`) and decisions, reviews and measurements (`docs/HISTORY.md`).
+2. **For every stage, write down** what was built, the one design decision that mattered and the alternative that was rejected, the questions a reviewer would ask with short answers, and one thing that failed or surprised.
+3. **Explain mechanisms with real numbers from this project.** Analogies and rules of thumb are not enough by themselves.
+4. **Do not overstate.** Say which choices are hard rules and which are defaults with exceptions.
+5. **Keep the code small and readable.** No file should do two jobs.
+6. **Record measurements:** rows loaded, retrieval recall, time to first token, tokens per second, and memory used by the model.
 
 ## README, at the end
 

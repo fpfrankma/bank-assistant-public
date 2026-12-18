@@ -1,8 +1,9 @@
 # The golden set: 50 questions with expected answers.
 #
-# DRAFTED BY CLAUDE on 2026-12-17, at the owner's request. Under the brief the owner
-# writes these, so the owner should read every entry, change what they would
-# ask differently, and own the result.
+# DRAFTED BY CLAUDE (an AI assistant) on 2026-12-17. The specification asks for
+# questions written by a person; these were not. The system was also tuned on
+# them, so results on this set are development results, not a measurement of
+# accuracy on unseen questions.
 #
 # Where the expected figures came from: each one was read from the FDIC's own
 # published column for that bank and quarter (data version risview_20261119164126),

@@ -4,7 +4,7 @@
     python -m bankassist.evaluate --save-baseline   also make this run the new baseline
     python -m bankassist.evaluate --only M01 A04    run a few questions (no baseline comparison)
     python -m bankassist.evaluate --loop langgraph  answer with the LangGraph loop instead of the hand-written one
-    python -m bankassist.evaluate --set holdout     the holdout questions (eval/holdout.yaml), which development never used
+    python -m bankassist.evaluate --set holdout     the second question set (eval/holdout.yaml); now development data too
     python -m bankassist.evaluate --remark eval/runs/X.json   mark a stored run again with the current rules
 
 Exit code 0 if every hard gate is zero, 1 otherwise.

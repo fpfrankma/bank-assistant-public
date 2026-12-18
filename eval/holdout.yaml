@@ -1,5 +1,7 @@
-# Holdout questions. NOT used during development: nothing in src/ or prompts/ was changed after reading results on this set.
-# The questions were written on 2026-12-17 by a separate agent (not a person) that was given only BRIEF.md,
+# Holdout questions, written to be unseen by development. They were unseen for the first run only (22 of 25, code 94cd701).
+# Results on this set were then used to fix defects and to choose between designs, so since the fourth review it is
+# development data, like eval/golden.yaml (docs/HISTORY.md, decision 29).
+# The questions were written on 2026-12-17 by a separate agent (not a person) that was given only the specification (docs/SPECIFICATION.md),
 # metrics.yaml, tenants.yaml, documents.yaml, the database schema and read-only database access. It did not
 # see the assistant's code, prompts, tests, traces or the development questions (eval/golden.yaml).
 # Each figure's value was filled in by code from src/bankassist/independent.py; tests/test_golden_db.py checks them.

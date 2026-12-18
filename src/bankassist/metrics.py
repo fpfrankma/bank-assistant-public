@@ -33,7 +33,7 @@ class MetricsFileError(ValueError):
 class Metric:
     name: str
     label: str
-    definition: str  # The owner's plain-English definition; empty until it is written
+    definition: str  # plain-English definition shown beside each figure (see the note in metrics.yaml)
     kind: str  # "amount" or "ratio"
     numerator: str  # FDIC field name
     denominator: str | None  # FDIC field name; None for an amount

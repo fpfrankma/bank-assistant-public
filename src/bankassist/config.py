@@ -21,7 +21,7 @@ STATES = ("WI", "OK")
 # FDIC dollar fields are in thousands of dollars, so this is $10 billion.
 ASSET_CEILING_THOUSANDS = 10_000_000
 QUARTERS = 12
-# The brief's sanity range for the number of banks. The loader stops outside it.
+# The specification's sanity range for the number of banks. The loader stops outside it.
 MIN_BANKS, MAX_BANKS = 100, 400
 
 # --- Storage ----------------------------------------------------------------
@@ -66,7 +66,7 @@ DOCUMENTS_DIR = PROJECT_ROOT / "data" / "docs"  # fetched files, kept so a reloa
 EMBEDDING_BASE_URL = os.environ.get("BANK_EMBEDDING_BASE_URL", "http://127.0.0.1:11434/v1")
 EMBEDDING_MODEL = os.environ.get("BANK_EMBEDDING_MODEL", "bge-m3")
 RERANK_MODEL = os.environ.get("BANK_RERANK_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
-# Longest passage, in words. Chosen by measurement; see WALKTHROUGH.md, stage 5.
+# Longest passage, in words. Chosen by measurement; see docs/DESIGN.md, stage 5.
 CHUNK_WORDS = int(os.environ.get("BANK_CHUNK_WORDS", "90"))
 CANDIDATES_PER_SEARCH = 20  # how many passages each of keyword and vector search puts forward
 RRF_K = 60  # the constant in reciprocal rank fusion: score = sum of 1 / (RRF_K + rank)
@@ -74,7 +74,7 @@ RERANK_POOL = 20  # how many fused candidates the re-ranker reads
 PASSAGES_RETURNED = 4
 # A passage is returned only if the re-ranker scores it at or above this.
 # The score is the cross-encoder's raw output (about -11 to +9 on this index).
-# 3.0 was chosen from 19 development questions; see WALKTHROUGH.md, stage 5.
+# 3.0 was chosen on the 26 tuning questions in tests/dev_retrieval.yaml; see docs/DESIGN.md, stage 5.
 RELEVANCE_THRESHOLD = float(os.environ.get("BANK_RELEVANCE_THRESHOLD", "3.0"))
 
 # The release condition. The three hard gates must be zero, and a run must also do its job:

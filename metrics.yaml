@@ -7,8 +7,9 @@
 # never an average of each bank's ratio.
 #
 # `definition` is the plain-English definition shown beside every figure.
-# The ten below were drafted by Claude on 2026-12-17 at the owner's request. They
-# are the owner's to revise in their own words; an empty one fails a test.
+# The ten below were drafted by Claude (an AI assistant) on 2026-12-17. The
+# specification asks for definitions written by a person, and these have not yet
+# been rewritten. An empty one fails a test.
 #
 # Field names, titles and descriptions under `fields` are copied from the
 # FDIC's definition file (reference/fdic_api/risview_properties.yaml), and a
@@ -110,7 +111,7 @@ metrics:
     label: "Total loans"
     definition: "All loans and leases the bank holds at the quarter end, in thousands of dollars, before the allowance for loan losses is subtracted (gross loans)."
     kind: amount
-    formula: {numerator: LNLSGR}   # gross, not net: decided 2026-12-17, see PLAN.md
+    formula: {numerator: LNLSGR}   # gross, not net: decided 2026-12-17, see docs/HISTORY.md (decision 2)
     unit: usd_thousands
     decimals: 0
     grain: "one bank, one quarter end"
