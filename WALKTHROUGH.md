@@ -409,7 +409,7 @@ And H06: `request_check.py` reads the question with fixed rules and checks the f
 
 ### The decision that mattered
 
-Enforce the kind of figure, and only hint at the period. The first two versions enforced both. Two reviewers, writing their own questions, found 31 phrasings they read wrongly: "the last two quarters of 2025" counted back from 2026, and in "Acme was acquired in 2024. What is its ROA?" the year became the period. Each would have refused a correct answer, and the rewrite request would have steered the model to the wrong quarter. Whether a question asks for a value or a change is much easier to read: no change word means values. So that is enforced. The period is mentioned once, and the model's second choice stands. Rejected: enforcing everything. It is stricter on paper and wrong in practice.
+Enforce the kind of figure, and only hint at the period. The first two versions enforced both. Two reviewers, writing their own questions, found about 40 phrasings they read wrongly: "the last two quarters of 2025" counted back from 2026, and in "Acme was acquired in 2024. What is its ROA?" the year became the period. Each would have refused a correct answer, and the rewrite request would have steered the model to the wrong quarter. Whether a question asks for a value or a change is much easier to read: no change word means values. So that is enforced. The period is mentioned once, and the model's second choice stands. Rejected: enforcing everything. It is stricter on paper and wrong in practice.
 
 ### Three questions a senior engineer would ask
 
@@ -421,4 +421,4 @@ Enforce the kind of figure, and only hint at the period. The first two versions 
 
 ### One thing that failed
 
-The check itself, twice. Both strict versions read every question in both sets correctly and passed the development set. They failed on questions nobody had written yet. Testing a reader of English against the 75 questions it was written beside measures nothing; the reviewers' own phrasings are now 31 of its 69 tests.
+The check itself, twice. Both strict versions read every question in both sets correctly, and the first passed the development set. They failed on questions nobody had written yet. Testing a reader of English against the 75 questions it was written beside measures little; the reviewers' own phrasings are now most of its 69 tests.

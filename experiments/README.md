@@ -33,8 +33,8 @@ that disagreed was sent back once, then refused.
 
 | Version | Development (50) | Holdout | Review |
 | --- | --- | --- | --- |
-| 1: dates as ISO, "Qn YYYY", bare years | 47, release pass (run 2026-12-17T165239) | one run, 24 of 25; which version it loaded is not certain, so it is not counted | 19 phrasings read wrongly: "Q3 of 2025" and "Jun 30, 2025" fell to the bare-year rule and became December; a year given as context became the period; "since last quarter" asked for a zero-length change |
-| 2: month names, half-years, years only after a period word, "limit only when certain" | not run | not run | 12 more phrasings that would refuse a correct answer: "the last two quarters of 2025", "acquired by Beta in 2024. What is its ROA?", two questions in one sentence, a percent word about another metric |
+| 1: dates as ISO, "Qn YYYY", bare years | 47, release pass (run 2026-12-17T165239) | one run, 24 of 25; which version it loaded is not certain, so it is not counted | about 29 phrasings read wrongly: "Q3 of 2025" and "Jun 30, 2025" fell to the bare-year rule and became December; a year given as context became the period; "since last quarter" asked for a zero-length change |
+| 2: month names, half-years, years only after a period word, "limit only when certain" | not run live; reads every expected answer in both sets correctly | not run live | about 13 more phrasings that would refuse a correct answer: "the last two quarters of 2025", "acquired by Beta in 2024. What is its ROA?", two questions in one sentence, a percent word about another metric |
 
 Neither failed the question sets, which the rules read correctly. They failed on phrasings
 an analyst could type, found by two reviewers who wrote their own. Each misreading of a
