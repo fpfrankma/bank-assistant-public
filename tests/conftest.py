@@ -2,10 +2,19 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import psycopg
 import pytest
 
 from bankassist import config
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    # pyproject sets --basetemp=data/pytest-tmp. pytest creates only the last folder, and data/ is
+    # not in a fresh checkout (it is ignored by git), so create the folder above it here.
+    if config.option.basetemp:
+        Path(config.option.basetemp).parent.mkdir(parents=True, exist_ok=True)
 
 
 @pytest.fixture(scope="session")
