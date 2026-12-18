@@ -17,7 +17,7 @@ def test_every_statement_the_application_writes_is_read_back_exactly() -> None:
     book = book_of(TREND, NIM_INTERBANK, NIM_RCB, NIM_OKLAHOMA, DEPOSITS_GROWTH, missing, loss)
     answer = read_answer(compose(Reading(figure_ids=list(book.facts)), book))
     assert answer.unreadable == [] and len(answer.rankings) == 1
-    written = [{"metric": f.metric, "kind": f.kind, "certs": sorted(f.certs), "state": f.state, "quarters": list(f.quarters), "value": f.value}
+    written = [{"metric": f.metric, "kind": f.kind, "certs": sorted(f.certs), "state": f.state, "quarters": list(f.quarters), "value": f.value, "note": f.note}
                for f in book.facts.values()]
     assert answer.figures == written
 

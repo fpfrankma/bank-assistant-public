@@ -243,6 +243,12 @@ FALSIFICATIONS: dict[str, Callable[[str], str | None]] = {
     "the address of a passage changed": _footer(r"\| (https?://\S+|local file, no public address)$", "| https://example.com/elsewhere.pdf"),
     "words added after a bank's certificate": _first(lambda m: _statement(m, who=m.group("who") + ", the strongest bank in the state")),
     "a ranking cut to one bank": _ranking_cut,
+    "a second, made-up line listed for a passage": _footer(r"^(\[P\d+\]) (.*)$", r"\1 Imaginary Supervisory Letter | FDIC | 2019 | page 1 | https://example.com/x.pdf\n\1 \2"),
+    "a metric's name written in capitals": _first(lambda m: _statement(m, label=m.group("label").upper())),
+    "a digit of a certificate or bank count in another script": _first(lambda m: _statement(
+        m, who=re.sub(r"[0-9]", lambda d: chr(0x0660 + int(d.group())), m.group("who"), count=1))),
+    "a date that does not exist": _first(lambda m: _statement(m, when=re.sub(r"([0-9]{4})-[0-9]{2}-[0-9]{2}", r"\1-02-30", m.group("when"), count=1))),
+    "a control character inside a quotation": _quote(lambda text: text[:10] + "\x00" + text[10:]),
     "a paraphrase put in place of a quotation": _claim(lambda line: "The guidance says this applies in every case [P1]."),
 }
 # Falsifications that are known to get through, each stated in the README. None since 2026-12-17, when

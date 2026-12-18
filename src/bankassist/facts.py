@@ -29,6 +29,7 @@ class Fact:
     certs: tuple[int, ...] = ()  # the banks it covers; empty for a state figure
     state: str | None = None
     quarters: tuple[str, ...] = ()  # one quarter end for a value; (from, to) for a change
+    source: str = ""  # the data and definitions versions it was computed from
 
     @property
     def amount(self) -> str:
@@ -45,7 +46,7 @@ class Fact:
 class FactBook:
     facts: dict[str, Fact] = field(default_factory=dict)
     definitions: dict[str, dict[str, Any]] = field(default_factory=dict)  # metric name -> description
-    sources: set[str] = field(default_factory=set)
+    passage_sources: dict[str, str] = field(default_factory=dict)  # P1 -> the passage index version it came from
     results: list[dict[str, Any]] = field(default_factory=list)  # every tool result, as returned
     passages: dict[str, dict[str, Any]] = field(default_factory=dict)  # P1 -> passage, as returned
     numbers: dict[str, tuple[str, str]] = field(default_factory=dict)  # N1 -> (passage id, the number as printed)
@@ -59,12 +60,10 @@ class FactBook:
             return result
         metric = result["metric"]
         self.definitions[metric["name"]] = metric
-        self.sources.add(
-            f"{result['source']['name']}, data version {result['source']['data_version']}; "
-            f"metric definitions version {result['metrics_version']}"
-        )
+        source = (f"{result['source']['name']}, data version {result['source']['data_version']}; "
+                  f"metric definitions version {result['metrics_version']}")
         who = _who(result)
-        scope = {"certs": tuple(bank["cert"] for bank in result["banks"]), "state": result.get("state")}
+        scope = {"certs": tuple(bank["cert"] for bank in result["banks"]), "state": result.get("state"), "source": source}
         shown: list[dict[str, Any]] = []
         for value in result["values"]:
             fact = self._new(metric["label"], value["value"], metric["unit"], who,
@@ -97,12 +96,12 @@ class FactBook:
         The model is shown the passage with every number replaced by its id, so
         it has no digits to copy. To repeat a number it writes the id, and code
         puts the number back."""
-        self.sources.add(f"Document passage index version {result['index_version']}")
         shown = []
         for passage in result["passages"]:
             known = {p["passage_id"]: pid for pid, p in self.passages.items()}
             pid = known.get(passage["passage_id"]) or f"P{len(self.passages) + 1}"
             self.passages[pid] = passage
+            self.passage_sources[pid] = f"Document passage index version {result['index_version']}"
             shown.append({"id": pid, "document": self._mask(passage["document"]["title"], pid),
                           "text": self._mask(passage["text"], pid)})
         view: dict[str, Any] = {"ok": True, "passages": shown}

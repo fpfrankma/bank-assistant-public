@@ -111,3 +111,18 @@ def test_a_new_data_version_between_groups_of_banks_stops_the_load(monkeypatch) 
 
     with pytest.raises(RuntimeError, match=r"index_v1, then index_v2"):
         fetch.fetch_financials(StubClient(answer), [1, 2], [date(2026, 9, 30)])
+
+
+def test_a_new_data_version_after_the_latest_quarter_was_read_stops_the_load() -> None:
+    """The fourth review: the quarters were chosen from one version and the rows came from the next, and both
+    groups agreed with each other, so nothing noticed. The probe's version is now the first one seen."""
+    def answer(endpoint, params):
+        if params["fields"] == "REPDTE":
+            return payload([{"REPDTE": "20260630"}], total=1, version="index_v1")
+        return payload([{"CERT": 1, "REPDTE": "20260630"}], total=1, version="index_v2")
+
+    client = StubClient(answer)
+    latest, version = fetch.fetch_latest_report_date(client)
+    assert (latest, version) == (date(2026, 6, 30), "index_v1")
+    with pytest.raises(RuntimeError, match=r"index_v1, then index_v2"):
+        fetch.fetch_financials(client, [1], [latest], version=version)

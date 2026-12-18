@@ -29,10 +29,10 @@ def run(refresh: bool = False) -> bool:
         print("Nothing was stored. Adjust the scope in config.py.")
         return False
 
-    latest = fetch.fetch_latest_report_date(client, refresh)
+    latest, version = fetch.fetch_latest_report_date(client, refresh)
     quarters = fetch.quarter_ends(latest, config.QUARTERS)
     certs = [row["CERT"] for row in institutions.rows]
-    financials = fetch.fetch_financials(client, certs, quarters, refresh)
+    financials = fetch.fetch_financials(client, certs, quarters, refresh, version)
 
     with psycopg.connect(config.OWNER_DSN) as conn:
         store.replace_all(conn, institutions, financials)

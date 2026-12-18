@@ -50,7 +50,9 @@ def footer(reading: Reading, book: FactBook) -> list[str]:
         lines += ["", "Definitions"]
         for name in dict.fromkeys(book.facts[fact_id].metric for fact_id in reading.figure_ids):
             lines.append(definition_line(book.definitions[name]))
-    return lines + ["", "Source"] + sorted(book.sources)
+    # Only the sources of what the answer states: a search that was made and not quoted is not a source.
+    used = {book.facts[fid].source for fid in reading.figure_ids} | {book.passage_sources[pid] for pid in reading.passage_ids}
+    return lines + ["", "Source"] + sorted(used)
 
 
 def definition_line(metric: dict) -> str:

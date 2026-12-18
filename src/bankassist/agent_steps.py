@@ -12,6 +12,7 @@ graph_agent.py. Both loops use these same steps.
 from __future__ import annotations
 
 import json
+from datetime import date
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Protocol
 
@@ -23,6 +24,7 @@ from bankassist.draft import Reading, read_draft
 from bankassist.facts import FactBook
 from bankassist.llm import LlmReply
 from bankassist.number_check import missing_from, numbers_in, numbers_in_results
+from bankassist.request_check import read_request, wrong_operation, wrong_period
 from bankassist.trace import Tracer
 
 REFUSAL = "I can't answer that from data I can verify."
@@ -60,6 +62,7 @@ class AgentResult:
 @dataclass
 class Run:
     """What one request carries from step to step."""
+    question: str
     messages: list[dict[str, Any]]
     time_limit_s: float
     clock: Callable[[], float]
@@ -81,7 +84,7 @@ class Run:
 
 def start_run(question: str, system_prompt: str, time_limit_s: float, clock: Callable[[], float], tracer: Tracer) -> Run:
     messages = [{"role": "system", "content": system_prompt}, {"role": "user", "content": question}]
-    return Run(messages, time_limit_s, clock, tracer, started=clock())
+    return Run(question, messages, time_limit_s, clock, tracer, started=clock())
 
 
 async def model_step(run: Run, llm: Llm, tool_specs: list[dict[str, Any]]) -> LlmReply | None:
@@ -97,6 +100,10 @@ async def model_step(run: Run, llm: Llm, tool_specs: list[dict[str, Any]]) -> Ll
             reply = await llm.chat(run.messages, tool_specs, timeout_s=remaining)
         except httpx.TimeoutException:
             span["timed_out"] = True
+            run.refuse("time_limit", shown=limit)
+            return None
+        if run.clock() - run.started > run.time_limit_s:  # the reply came, but too late: the limit covers the answer
+            span["late"] = True
             run.refuse("time_limit", shown=limit)
             return None
         span.update(prompt_tokens=reply.prompt_tokens, completion_tokens=reply.completion_tokens,
@@ -155,7 +162,10 @@ def draft_step(run: Run, reply: LlmReply) -> None:
 
     with run.tracer.span("checks") as span:
         reading = read_draft(draft, book)
-        problem = "; ".join(reading.problems) or _final_check(reading, book)
+        wrong_kind, other_period = _answers_another_question(run.question, reading, book)
+        if run.redraft_used:
+            other_period = None  # the period is a hint, given once; the model's second choice stands
+        problem = "; ".join(reading.problems) or _final_check(reading, book) or wrong_kind or other_period
         span["problem"] = problem
     if problem is None:
         result.status, result.reason = "answered", None
@@ -170,14 +180,27 @@ def draft_step(run: Run, reply: LlmReply) -> None:
         result.seconds = run.clock() - run.started
         run.finished = True
     elif run.redraft_used:
-        run.refuse("blocked_by_check", problem)
+        run.refuse("request_mismatch" if problem == wrong_kind else "blocked_by_check", problem)
     else:
         run.redraft_used = True
         run.messages.append({"role": "user", "content": (
             f"Your draft was not accepted: {problem}. Rewrite it. Give each figure that answers the question by "
             "its id, such as {F1}, and each passage that answers it by its id, such as [P1]. Only ids that the "
-            "tool results contain can be used."
+            "tool results contain can be used. If no figure in the tool results answers the question as asked, "
+            "call get_metric again for the quarter ends it asks about."
+            + (" If your draft already answers the question as asked, give it again." if problem == other_period else "")
         )})
+
+
+def _answers_another_question(question: str, reading, book: FactBook) -> tuple[str | None, str | None]:
+    """(the figures are the wrong kind, the figures may be for another period): see request_check.py."""
+    loaded = [r["loaded_quarter_ends"] for r in book.results if r.get("loaded_quarter_ends")]
+    if not loaded or not reading.figure_ids:
+        return None, None
+    names = tuple({bank["name"] for r in book.results for bank in r.get("banks", [])})
+    request = read_request(question, date.fromisoformat(loaded[-1]["first"]), date.fromisoformat(loaded[-1]["last"]), names)
+    chosen = [book.facts[fid] for fid in reading.figure_ids]
+    return wrong_operation(request, chosen), wrong_period(request, chosen)
 
 
 def _final_check(reading: Reading, book: FactBook) -> str | None:

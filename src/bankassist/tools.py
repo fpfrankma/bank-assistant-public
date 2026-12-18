@@ -121,6 +121,8 @@ class Toolbox:
         banks = self.conn.execute(
             "SELECT cert, name, city, stalp FROM institutions WHERE cert = ANY(%s) ORDER BY name", (certs,)
         ).fetchall()
+        if len(banks) != len(certs):  # else the answer would name fewer banks than its figure claims to cover
+            raise InvalidRequest(f"no loaded bank has certificate number {sorted(set(certs) - {b[0] for b in banks})}")
         data_version = self.conn.execute(
             "SELECT index_name FROM load_state WHERE endpoint = 'financials'"
         ).fetchone()[0]
@@ -142,6 +144,7 @@ class Toolbox:
             ],
             "change": _change(values, self.metric_set.metrics[args["metric"]].unit),
             "source": {"name": SOURCE_NAME, "data_version": data_version},
+            "loaded_quarter_ends": {"first": earliest.isoformat(), "last": latest.isoformat()},
             "metrics_version": self.metric_set.version,
         }
 
@@ -182,9 +185,16 @@ def _change(values: list, unit: str) -> dict[str, Any] | None:
         "percent_change": None,
     }
     if unit != "percent" and first.value != 0:
-        percent = (last.value - first.value) / first.value * 100
-        change["percent_change"] = f"{percent.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP):+}"
+        change["percent_change"] = f"{_rounded_percent((last.value - first.value) / first.value * 100):+}"
     return change
+
+
+def _rounded_percent(percent: Decimal) -> Decimal:
+    """Two decimal places; more if a change that is not zero would round to zero ("-0.0001", not "no change")."""
+    places = Decimal("0.01")
+    while percent and not percent.quantize(places, rounding=ROUND_HALF_UP) and places > Decimal("1e-12"):
+        places /= 10
+    return percent.quantize(places, rounding=ROUND_HALF_UP)
 
 
 def _refusal(code: str, message: str) -> dict[str, Any]:

@@ -20,30 +20,32 @@ A test checks that the writer and this reader agree.
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any
 
 from bankassist.independent import AMOUNTS, LABELS
 
-DATE = r"\d{4}-\d{2}-\d{2}"
+DATE = r"[0-9]{4}-[0-9]{2}-[0-9]{2}"  # [0-9], not \d: \d also matches digits of other scripts, which look like others
 STATEMENT = re.compile(
     rf"^(?P<label>[A-Za-z][A-Za-z \-]*?) for (?P<who>.+), "
-    rf"(?:quarter ending (?P<quarter>{DATE})|from (?P<start>{DATE}) to (?P<end>{DATE})): (?P<reading>.+) \[(?P<id>F\d+)\]\.$")
+    rf"(?:quarter ending (?P<quarter>{DATE})|from (?P<start>{DATE}) to (?P<end>{DATE})): (?P<reading>.+) \[(?P<id>F[0-9]+)\]\.$")
 RANKING = re.compile(
     rf"^(?P<label>[A-Za-z][A-Za-z \-]*?), quarter ending (?P<quarter>{DATE}), from highest to lowest: "
-    rf"(?P<entries>.+?)(?P<ids>(?: \[F\d+\])+)\.$")
-QUOTE = re.compile(r'^"(?P<text>.+)" \[(?P<id>P\d+)\]$')
-AMOUNT = re.compile(r"^(?P<sign>-?)(?:(?P<percent>\d+(?:\.\d+)?)%|\$(?P<dollars>\d{1,3}(?:,\d{3})*) thousand|(?P<points>\d+(?:\.\d+)?) percentage points)$")
+    rf"(?P<entries>.+?)(?P<ids>(?: \[F[0-9]+\])+)\.$")
+QUOTE = re.compile(r'^"(?P<text>.+)" \[(?P<id>P[0-9]+)\]$')
+AMOUNT = re.compile(r"^(?P<sign>-?)(?:(?P<percent>[0-9]+(?:\.[0-9]+)?)%|\$(?P<dollars>[0-9]{1,3}(?:,[0-9]{3})*) thousand|(?P<points>[0-9]+(?:\.[0-9]+)?) percentage points)$")
 # The two reasons a figure can be missing, and nothing after them.
-NOT_AVAILABLE = re.compile(r"not available \((not defined: [a-z ,\-]+ is zero|\d+ of \d+ banks have a missing input|\d+ of \d+ banks have no report for this quarter)\)")
-PASSAGE_ID = re.compile(r"\[(P\d+)\]")
+NOT_AVAILABLE = re.compile(r"not available \((not defined: [a-z ,\-]+ is zero|[0-9]+ of [0-9]+ banks have a missing input|[0-9]+ of [0-9]+ banks have no report for this quarter)\)")
+PASSAGE_ID = re.compile(r"\[(P[0-9]+)\]")
 FOOTER_HEADINGS = ("Passages", "Definitions", "Source")
 CHANGE_PREFIXES = (("Percent change in ", "percent_change"), ("Change in ", "change"))
 
 
 @dataclass
 class Answer:
-    figures: list[dict[str, Any]] = field(default_factory=list)  # metric, kind, certs, state, quarters, value
+    figures: list[dict[str, Any]] = field(default_factory=list)  # metric, kind, certs, state, quarters, value, note
     figure_ids: list[str] = field(default_factory=list)  # the id printed on each figure, in the same order
     named: list[tuple[int, str]] = field(default_factory=list)  # each (certificate, the bank name printed with it)
     counted: list[tuple[str, int]] = field(default_factory=list)  # each (state, how many banks the answer says it covers)
@@ -68,15 +70,20 @@ def read_answer(text: str) -> Answer:
     for line in lines[cut:]:
         if line in FOOTER_HEADINGS:
             section = line
+        elif line.strip() and any(unicodedata.category(ch) == "Cc" for ch in line):
+            answer.unreadable.append(line)
         elif line.strip() and section == "Passages":
-            match = re.match(r"^\[(P\d+)\] ", line)
-            if match:
-                answer.headings[match.group(1)] = line
+            match = re.match(r"^\[(P[0-9]+)\] ", line)
+            if match and match.group(1) not in answer.headings:
+                answer.headings[match.group(1)] = line  # a second line for the same id is unreadable, not dropped
             else:
                 answer.unreadable.append(line)
         elif line.strip():
             (answer.definitions if section == "Definitions" else answer.sources).append(line)
     for line in answer.body.splitlines():
+        if any(unicodedata.category(ch) == "Cc" for ch in line):  # code writes none; the database cannot store some
+            answer.unreadable.append(line)
+            continue
         figure, ranking, quoted = _statement(line), _ranking(line), QUOTE.match(line)
         if figure or ranking:
             who = [figure.pop("who")] if figure else [entry.pop("who") for entry in ranking["entries"]]
@@ -96,8 +103,8 @@ def read_answer(text: str) -> Answer:
 
 def _scope(who: str) -> dict[str, Any] | None:
     """Who a figure is for: banks by certificate, or the caller's banks in one state. Never both."""
-    named = [(int(cert), name) for name, cert in re.findall(r"(?:^|, | and )(.+?) \(FDIC certificate (\d+)\)", who)]
-    state = re.fullmatch(r"the (\d+) banks in ([A-Z]{2}) this caller may see, combined", who)
+    named = [(int(cert), name) for name, cert in re.findall(r"(?:^|, | and )(.+?) \(FDIC certificate ([0-9]+)\)", who)]
+    state = re.fullmatch(r"the ([0-9]+) banks in ([A-Z]{2}) this caller may see, combined", who)
     if bool(named) == bool(state):
         return None
     if named:  # the words must be exactly the banks, nothing before, between or after them
@@ -134,7 +141,7 @@ def _statement(line: str) -> dict[str, Any] | None:
             label, kind = label[len(prefix):], name
             break
     scope = _scope(match.group("who"))
-    metric = LABELS.get(label.lower())
+    metric = _metric(label, capital=kind == "value")
     if scope is None or metric is None or (kind == "value") != bool(match.group("quarter")):
         return None
     reading, unit = match.group("reading"), _unit(metric, kind)
@@ -151,15 +158,37 @@ def _statement(line: str) -> dict[str, Any] | None:
             return None  # "no change" must be zero, and "up" or "down" must not be
         value = ("-" if moved.group(1) == "down" else "+") + size
     quarters = [match.group("quarter")] if kind == "value" else [match.group("start"), match.group("end")]
-    return {"metric": metric, "kind": kind, **scope, "quarters": quarters, "value": value, "id": match.group("id")}
+    if not all(map(_real_date, quarters)):
+        return None
+    note = NOT_AVAILABLE.fullmatch(reading).group(1) if kind == "value" and value is None else None
+    return {"metric": metric, "kind": kind, **scope, "quarters": quarters, "value": value, "id": match.group("id"), "note": note}
+
+
+def _real_date(text: str) -> bool:
+    """"2026-02-30" has the shape of a date and is not one; the database would raise on it."""
+    try:
+        date.fromisoformat(text)
+    except ValueError:
+        return False
+    return True
+
+
+def _metric(label: str, capital: bool) -> str | None:
+    """The metric a label names, written exactly as code writes it: "Return on assets" to begin a
+    statement or a ranking, "return on assets" after "Change in"."""
+    if capital:
+        if not label[:1].isupper():
+            return None
+        label = label[0].lower() + label[1:]
+    return LABELS.get(label)
 
 
 def _ranking(line: str) -> dict[str, Any] | None:
     match = RANKING.match(line)
-    metric = LABELS.get(match.group("label").lower()) if match else None
-    if metric is None:
+    metric = _metric(match.group("label"), capital=True) if match else None
+    if metric is None or not _real_date(match.group("quarter")):
         return None
-    entries, ids = [], re.findall(r"F\d+", match.group("ids"))
+    entries, ids = [], re.findall(r"F[0-9]+", match.group("ids"))
     if len(match.group("entries").split("; ")) != len(ids) or len(ids) < 2:
         return None  # a ranking ranks at least two figures, one id for each
     for entry in match.group("entries").split("; "):

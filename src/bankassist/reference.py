@@ -54,7 +54,10 @@ class Reference:
             return f"{last - first:+}"
         if read["metric"] not in AMOUNTS or first == 0:
             return None
-        return f"{((last - first) / first * 100).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP):+}"
+        percent, places = (last - first) / first * 100, Decimal("0.01")
+        while percent != 0 and percent.quantize(places, rounding=ROUND_HALF_UP) == 0:  # never round a change to zero
+            places = places / 10
+        return f"{percent.quantize(places, rounding=ROUND_HALF_UP):+}"
 
     def names(self, cert: int) -> set[str]:
         """The ways an answer may name this bank: "Name" or "Name, City, ST"."""
@@ -97,4 +100,4 @@ class Reference:
             if call["name"] == "get_metric" and call["ok"] and call["arguments"] is not None:
                 book.add("get_metric", tools.call("get_metric", call["arguments"]))
         return {fid: {"metric": f.metric, "kind": f.kind, "certs": sorted(f.certs), "state": f.state,
-                      "quarters": list(f.quarters), "value": f.value} for fid, f in book.facts.items()}
+                      "quarters": list(f.quarters), "value": f.value, "note": f.note} for fid, f in book.facts.items()}

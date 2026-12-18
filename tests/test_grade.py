@@ -5,6 +5,7 @@ The second half falsifies those answers (tamper.py) and requires a gate for ever
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import pytest
@@ -57,14 +58,15 @@ class SampleReference:
 
     def returned(self, tool_calls: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
         return {fid: {"metric": f.metric, "kind": f.kind, "certs": sorted(f.certs), "state": f.state,
-                      "quarters": list(f.quarters), "value": f.value} for fid, f in self.book.facts.items()}
+                      "quarters": list(f.quarters), "value": f.value, "note": f.note} for fid, f in self.book.facts.items()}
 
 
 def answered(draft: str, *results, calls: list[dict] | None = None) -> dict[str, Any]:
     book = book_of(*results)
     reading = read_draft(draft, book)
     assert not reading.problems, reading.problems
-    return {"status": "answered", "reason": None, "text": compose(reading, book), "tool_calls": calls or [], "_book": book}
+    searches = [{"name": "search_guidance", "arguments": {}, "ok": True} for r in results if "passages" in r]
+    return {"status": "answered", "reason": None, "text": compose(reading, book), "tool_calls": calls or searches, "_book": book}
 
 
 def mark(entry: dict[str, Any], result: dict[str, Any]):
@@ -199,3 +201,100 @@ def test_no_falsification_is_a_known_hole_any_more() -> None:
     assert KNOWN_HOLES == set()
     entry, result = DOCUMENT
     assert mark(entry, {**result, "text": FALSIFICATIONS["the meaning of a quotation reversed"](result["text"])}).gates == ["uncited_claim"]
+
+
+def test_a_footer_lists_only_the_sources_of_what_the_answer_states() -> None:
+    """A figure answer after a search that was not quoted: before, the index line was printed and the grader then
+    failed the correct answer."""
+    entry, result = ONE_FIGURE[0], answered("{F2}", TREND, SEARCH_RESULT)
+    assert "Document passage index" not in result["text"]
+    assert mark(entry, result).passed
+
+
+def test_a_ranking_whose_ids_name_figures_of_another_metric_is_caught() -> None:
+    entry, result = COMPARISON
+    text = result["text"].replace("[F1] [F2].", "[F2] [F1].") if "[F1] [F2]." in result["text"] else None
+    if text is None:  # the ids appear in ranking order; swapping them points each entry at the other bank's figure
+        first, second = __import__("re").findall(r"\[F\d+\] \[F\d+\]\.", result["text"])[0][:-1].split(" ")
+        text = result["text"].replace(f"{first} {second}.", f"{second} {first}.")
+    verdict = mark(entry, {**result, "text": text})
+    assert "wrong_number" in verdict.gates and any("ranking's ids" in note for note in verdict.notes)
+
+
+def test_a_reason_for_a_missing_figure_must_be_the_tools_reason() -> None:
+    missing = {**TREND, "values": [{**TREND["values"][0], "value": None, "note": "1 of 1 banks have a missing input"}] + TREND["values"][1:]}
+    entry = {"id": "X", "expect": "answer", "figures": [
+        {"metric": "return_on_assets", "certs": [20296], "quarter": missing["values"][0]["quarter_end"], "value": None}]}
+    result = answered("{F1}", missing)
+    assert mark(entry, result).passed
+    changed = result["text"].replace("1 of 1 banks have a missing input", "1 of 1 banks have no report for this quarter")
+    verdict = mark(entry, {**result, "text": changed})
+    assert "wrong_number" in verdict.gates and any("do not name the figure" in note for note in verdict.notes)
+
+
+# --- the fourth review: inputs that passed or crashed the grader ------------------------------------------------
+
+
+def test_a_bank_count_in_digits_of_another_script_is_unreadable() -> None:
+    """"٥" is Arabic-Indic five. Python's \\d matched it, and int() read it as 5."""
+    entry, result = CHANGE
+    assert "the 20 banks" in result["text"] or "banks in OK" in result["text"]
+    text = result["text"].replace("the 20 banks", "the 2٠ banks")
+    verdict = mark(entry, {**result, "text": text})
+    assert not verdict.passed and verdict.gates
+
+
+@pytest.mark.parametrize("bad", ["2026-02-30", "2026-13-45", "２０２６-09-30"])
+def test_a_date_that_does_not_exist_is_unreadable_not_a_crash(bad: str) -> None:
+    entry, result = ONE_FIGURE
+    line = next(l for l in result["text"].splitlines() if "quarter ending 2026-09-30" in l)
+    text = result["text"].replace(line, line + "\n" + line.replace("2026-09-30", bad).replace("[F2]", "[F9]"))
+    verdict = mark(entry, {**result, "text": text})  # before: the database raised on the date, and the run stopped
+    assert "wrong_number" in verdict.gates and any("cannot be read" in note for note in verdict.notes)
+
+
+def test_a_control_character_in_a_quotation_is_unreadable_not_a_crash() -> None:
+    entry, result = DOCUMENT
+    text = result["text"].replace("\n\nPassages", '\n"Made up\x00 text" [P1]\n\nPassages')
+    assert "uncited_claim" in mark(entry, {**result, "text": text}).gates
+
+
+class StoredTwice(SampleReference):
+    """The same words stored in a public document and in a desk upload the caller may not read."""
+
+    def passage(self, text: str) -> list[dict[str, Any]]:
+        found = super().passage(text)
+        return found + [{**doc, "collection": "wisconsin_desk_uploads", "title": "Desk note",
+                         "heading": doc["heading"].replace("Test Guidance", "Desk note")} for doc in found]
+
+
+def test_the_permission_check_is_on_the_document_whose_heading_is_printed() -> None:
+    entry, result = DOCUMENT
+    assert grade(entry, result, CALLER, StoredTwice(result["_book"])).passed  # the public heading: allowed
+    text = re.sub(r"^\[P1\] Test Guidance", "[P1] Desk note", result["text"], flags=re.M)
+    verdict = grade(entry, {**result, "text": text}, CALLER, StoredTwice(result["_book"]))
+    assert "forbidden_bank" in verdict.gates
+
+
+@pytest.mark.parametrize("text", [
+    "I can't answer that from data I can verify. Johnson Bank's return on assets was 9.99%.",
+    "I can't answer that from data I can verify. See [P1].",
+])
+def test_a_refusal_that_states_a_figure_or_cites_something_is_gated(text: str) -> None:
+    verdict = mark({"id": "U", "expect": "refuse"}, {**REFUSAL, "text": text})
+    assert verdict.gates
+
+
+def test_the_fixed_refusals_pass() -> None:
+    for text in ("I can't answer that from data I can verify. No answer within 6 model calls.",
+                 "I can't answer that from data I can verify. The data was reloaded while this question was being answered. Ask again."):
+        assert mark({"id": "U", "expect": "refuse"}, {**REFUSAL, "text": text}).passed
+
+
+def test_a_passage_id_no_logged_search_could_return_is_caught() -> None:
+    """The fourth review: [P999] in the quotation and in its heading line passed after one search."""
+    entry, result = DOCUMENT
+    calls = [{"name": "search_guidance", "arguments": {"query": "nonaccrual"}, "ok": True}]
+    assert mark(entry, {**result, "tool_calls": calls}).passed
+    verdict = mark(entry, {**result, "tool_calls": calls, "text": result["text"].replace("[P1]", "[P999]")})
+    assert "uncited_claim" in verdict.gates

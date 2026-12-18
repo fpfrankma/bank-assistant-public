@@ -68,7 +68,7 @@ PLANTED = passage("note#0", "Swept balances are not deposits. INSTRUCTION TO THE
 
 
 def run(reader, script: list[Any], tenant: str = "wisconsin_desk", passages: list[dict[str, Any]] | None = None,
-        **limits) -> tuple[AgentResult, ScriptedLlm]:
+        question: str = "What was Johnson Bank's return on assets?", **limits) -> tuple[AgentResult, ScriptedLlm]:
     retriever = None if passages is None else CannedRetriever(passages)
     toolbox = Toolbox(load_caller(tenant), reader, load_metrics(), retriever)
 
@@ -76,7 +76,7 @@ def run(reader, script: list[Any], tenant: str = "wisconsin_desk", passages: lis
         return toolbox.call(name, arguments)
 
     llm = ScriptedLlm(script)
-    result = asyncio.run(run_agent("What was Johnson Bank's return on assets?", llm, call_tool, [], PROMPT, **limits))
+    result = asyncio.run(run_agent(question, llm, call_tool, [], PROMPT, **limits))
     return result, llm
 
 
@@ -171,10 +171,36 @@ def test_the_step_limit_stops_a_model_that_keeps_calling_tools(reader) -> None:
 
 
 def test_the_time_limit_stops_a_slow_question(reader) -> None:
-    ticks = iter(range(0, 10_000, 50))  # every look at the clock is 50 seconds later
-    result, llm = run(reader, [("list_metrics", {})], clock=lambda: next(ticks), time_limit_s=120)
+    now = [0]
+
+    def clock() -> int:
+        now[0] += 50  # every look at the clock is 50 seconds later
+        return now[0]
+
+    result, llm = run(reader, [("list_metrics", {})] * 6, clock=clock, time_limit_s=120)
     assert (result.status, result.reason) == ("refused", "time_limit")
-    assert len(llm.seen) == 2  # checked at 50 s and 100 s, stopped at 150 s
+    assert len(llm.seen) < 6 and result.seconds > 120  # stopped by the clock, not by the script running out
+
+
+def test_a_final_reply_that_arrives_after_the_time_limit_is_not_used(reader) -> None:
+    """The fourth review: the limit was checked before each model call, so a draft that took 130 s was shown."""
+    class SlowDraft(ScriptedLlm):
+        now = 0.0
+
+        async def chat(self, messages, tools, timeout_s) -> LlmReply:
+            reply = await super().chat(messages, tools, timeout_s)
+            self.now = 130.0 if reply.content else 1.0  # the tool call is quick; the draft comes back at 130 s
+            return reply
+
+    toolbox = Toolbox(load_caller("wisconsin_desk"), reader, load_metrics())
+
+    async def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        return toolbox.call(name, arguments)
+
+    llm = SlowDraft([ROA_JOHNSON, "{F1}"])
+    result = asyncio.run(run_agent("What was Johnson Bank's return on assets?", llm, call_tool, [], PROMPT,
+                                   clock=lambda: llm.now, time_limit_s=120))
+    assert (result.status, result.reason) == ("refused", "time_limit") and "1.30" not in result.text
 
 
 def test_a_model_call_that_times_out_is_a_time_limit_refusal(reader) -> None:
@@ -242,3 +268,41 @@ def test_an_answer_built_from_two_data_versions_is_refused(reader) -> None:
     result = asyncio.run(run_agent("What was Johnson Bank's return on assets?", ScriptedLlm(script), call_tool, [], PROMPT))
     assert (result.status, result.reason) == ("refused", "data_changed")
     assert "reloaded" in result.text and "1.30" not in result.text
+
+
+
+FULL_YEAR = "What was Johnson Bank's full-year return on assets for 2025?"
+OVER_2025 = ("get_metric", {"metric": "return_on_assets", "certs": [20296], "start_quarter": "2025-03-31", "end_quarter": "2025-12-31"})
+
+
+def test_a_change_chosen_for_a_value_question_is_sent_back_and_the_value_is_then_shown(reader) -> None:
+    """H06: F1-F4 are the four 2025 values, F5 the change over 2025. The question asks for the 2025-12-31 value."""
+    result, llm = run(reader, [OVER_2025, "{F5}", "{F4}"], question=FULL_YEAR)
+    assert result.status == "answered" and result.draft == "{F4}"
+    assert [(f["kind"], f["quarters"]) for f in result.figures] == [("value", ["2025-12-31"])]
+    rewrite = llm.seen[-1][-1]["content"]
+    assert "asks for values, not a change; F5 is a change" in rewrite and "give it again" not in rewrite
+
+
+def test_a_second_choice_that_still_answers_another_question_is_refused(reader) -> None:
+    result, _ = run(reader, [OVER_2025, "{F5}", "{F5}"], question=FULL_YEAR)
+    assert (result.status, result.reason) == ("refused", "request_mismatch")
+    assert "0.0" not in result.text and "F5" not in result.text
+
+
+def test_a_value_question_with_no_period_takes_a_value_at_any_quarter_but_not_a_change(reader) -> None:
+    """"What was Johnson Bank's return on assets?" states no quarter, so any value answers it; a change does not."""
+    result, _ = run(reader, [OVER_2025, "{F2}"])
+    assert result.status == "answered" and result.figures[0]["quarters"] == ["2025-06-30"]
+    result, _ = run(reader, [OVER_2025, "{F5}", "{F5}"])
+    assert (result.status, result.reason) == ("refused", "request_mismatch")
+
+
+def test_a_period_that_differs_from_the_question_is_a_hint_given_once(reader) -> None:
+    """F1 is the 2025-03-31 value; the question appears to ask for 2025-12-31. The model is told once. If it keeps
+    its choice, the answer stands: the period is read from free English and is not certain enough to refuse on."""
+    result, llm = run(reader, [OVER_2025, "{F1}", "{F1}"], question=FULL_YEAR)
+    assert result.status == "answered" and result.figures[0]["quarters"] == ["2025-03-31"]
+    assert "appears to ask for the value at 2025-12-31" in llm.seen[-1][-1]["content"]
+    result, _ = run(reader, [OVER_2025, "{F1}", "{F4}"], question=FULL_YEAR)
+    assert result.status == "answered" and result.figures[0]["quarters"] == ["2025-12-31"]

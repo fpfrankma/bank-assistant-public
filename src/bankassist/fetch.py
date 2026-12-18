@@ -51,7 +51,8 @@ def fetch_institutions(client: FdicClient, refresh: bool = False) -> Fetched:
     return _fetch_all_pages(client, "institutions", params, refresh)
 
 
-def fetch_latest_report_date(client: FdicClient, refresh: bool = False) -> date:
+def fetch_latest_report_date(client: FdicClient, refresh: bool = False) -> tuple[date, str]:
+    """The latest quarter end with data, and the data version it was read from."""
     states = " OR ".join(config.STATES)
     params = {
         "filters": f"STALP:({states})",
@@ -62,17 +63,18 @@ def fetch_latest_report_date(client: FdicClient, refresh: bool = False) -> date:
         "format": "json",
     }
     payload = client.get("financials", params, refresh)
-    return parse_yyyymmdd(payload["data"][0]["data"]["REPDTE"])
+    return parse_yyyymmdd(payload["data"][0]["data"]["REPDTE"]), payload["meta"]["index"]["name"]
 
 
 def fetch_financials(
-    client: FdicClient, certs: list[int], quarters: list[date], refresh: bool = False
+    client: FdicClient, certs: list[int], quarters: list[date], refresh: bool = False, version: str = ""
 ) -> Fetched:
-    """One row per bank per quarter, asked for in groups of banks."""
+    """One row per bank per quarter, asked for in groups of banks. `version` is the data version the quarters
+    were chosen from: every group must come from it too."""
     dates = " OR ".join(q.strftime("%Y%m%d") for q in quarters)
     rows: list[dict[str, Any]] = []
     api_total = 0
-    index_name = ""
+    index_name = version
     for start in range(0, len(certs), CERTS_PER_REQUEST):
         group = " OR ".join(str(c) for c in certs[start : start + CERTS_PER_REQUEST])
         params = {

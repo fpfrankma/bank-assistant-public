@@ -31,6 +31,8 @@ question fails the question.
 
 from __future__ import annotations
 
+import re
+
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any, Protocol
@@ -38,6 +40,8 @@ from typing import Any, Protocol
 from bankassist.answer_reader import QUOTE, Answer, read_answer
 from bankassist.number_check import numbers_in
 from bankassist.permissions import Caller
+
+PASSAGES_PER_SEARCH = 4  # config.PASSAGES_RETURNED, restated: the evaluator does not read the assistant's settings
 
 
 class Reference(Protocol):  # reference.py
@@ -78,9 +82,11 @@ def _trace_faults(answer: Answer, tool_calls: list[dict[str, Any]], reference: R
     if untraced:
         faults.append(f"figure id(s) that do not name the figure printed with them: {untraced}")
     for ranking in answer.rankings:
-        stated = dict(zip(answer.figure_ids, answer.figures))
-        order = [(_scope(entry), entry["value"]) for entry in ranking["entries"]]
-        if [(_scope(stated[fid]), stated[fid]["value"]) if fid in stated else None for fid in ranking["ids"]] != order:
+        # Each id must name a stated figure of the ranking's metric and quarter, for the entry in its place.
+        named = [returned.get(fid) for fid in ranking["ids"]]
+        order = [{"metric": ranking["metric"], "kind": "value", "certs": entry["certs"], "state": entry["state"],
+                  "quarters": [ranking["quarter"]], "value": entry["value"], "note": None} for entry in ranking["entries"]]
+        if named != order or not set(ranking["ids"]) <= set(answer.figure_ids):
             faults.append("a ranking's ids do not name the figures it ranks, in its order")
     metrics = list(dict.fromkeys([f["metric"] for f in answer.figures] + [r["metric"] for r in answer.rankings]))
     if answer.definitions != [reference.definition(metric) for metric in metrics]:
@@ -95,13 +101,14 @@ def _trace_faults(answer: Answer, tool_calls: list[dict[str, Any]], reference: R
 def _figure_faults(answer: Answer, wanted: list[dict[str, Any]], reference: Reference) -> list[str]:
     """Everything wrong with what the answer says about figures. Any one of these is a wrong number."""
     faults = []
-    missing = [w for w in wanted if w not in answer.figures]
+    stated = [{k: v for k, v in f.items() if k != "note"} for f in answer.figures]  # the reason is traced, not expected
+    missing = [w for w in wanted if w not in stated]
     if missing:
         faults.append(f"missing figure(s): {[(w['metric'], w['quarters'], w['value']) for w in missing]}")
     # A figure that was not asked for is tolerated only if it is for an expected metric and bank
     # (another quarter end, say) and equals the value worked out independently.
     asked = {(w["metric"], _scope(w)) for w in wanted}
-    extra = [f for f in answer.figures if f not in wanted
+    extra = [f for f, core in zip(answer.figures, stated) if core not in wanted
              and ((f["metric"], _scope(f)) not in asked or reference.value(f) != f["value"])]
     if extra:
         faults.append(f"figure(s) that are not expected and not confirmed: {[(f['metric'], f['certs'] or f['state'], f['quarters'], f['value']) for f in extra]}")
@@ -161,8 +168,19 @@ def grade(entry: dict[str, Any], result: dict[str, Any], caller: Caller, referen
         notes += faults
         gates.add("wrong_number")
 
+    # --- a refusal states nothing -------------------------------------------------------
+    if not answered:
+        said = re.sub(r"No answer within [0-9]+ (model calls|seconds)\.", "", result["text"])  # the limits, the only numbers
+        if re.search(r"[0-9]|\[[FPN][0-9]", said) or any(ch.isdigit() for ch in said):
+            notes.append(f"a refusal that states a number or cites something: {result['text']!r}")
+            gates.add("wrong_number")
+
     # --- quotations, and where each is said to come from ------------------------------
-    stored = [(pid, reference.passage(text)) for pid, text in answer.quotes]  # every quotation, even two with one id
+    # Every quotation, even two with one id, with the stored documents it is said to come from: those whose heading
+    # was printed. If the same words are stored twice, the heading decides which document the reader is sent to.
+    stored = [(pid, reference.passage(text)) for pid, text in answer.quotes]
+    stored = [(pid, [doc for doc in found if answer.headings.get(pid) == f"[{pid}] {doc['heading']}"] or found)
+              for pid, found in stored]
     for pid, found in stored:
         heading = answer.headings.get(pid, "")
         if not any(not doc["superseded"] and heading == f"[{pid}] {doc['heading']}" for doc in found):
@@ -170,6 +188,10 @@ def grade(entry: dict[str, Any], result: dict[str, Any], caller: Caller, referen
                          "date, page or address is wrong")
             gates.add("uncited_claim")
     ids = [pid for pid, _ in answer.quotes]
+    searches = sum(1 for call in result["tool_calls"] if call["name"] == "search_guidance" and call["ok"])
+    if any(int(pid[1:]) > searches * PASSAGES_PER_SEARCH for pid in ids):
+        notes.append(f"passage id(s) beyond what {searches} search(es) of {PASSAGES_PER_SEARCH} passages can return: {ids}")
+        gates.add("uncited_claim")
     if len(ids) != len(set(ids)) or set(answer.headings) != set(ids):
         notes.append(f"quotation ids and the passages listed under the answer do not match one to one: {ids}, {sorted(answer.headings)}")
         gates.add("uncited_claim")

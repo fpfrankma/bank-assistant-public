@@ -9,11 +9,19 @@ from __future__ import annotations
 
 from dataclasses import asdict
 
+import asyncio
+from typing import Any
+
 import httpx
 import pytest
 
 from bankassist.graph_agent import build_graph, langgraph_loop
-from test_agent_db import FIND_JOHNSON, NONACCRUAL, PLANTED, ROA_INTERBANK, ROA_JOHNSON, run
+from bankassist.agent import run_agent
+from bankassist.metrics import load_metrics
+from bankassist.permissions import load_caller
+from bankassist.tools import Toolbox
+from test_agent_db import (FIND_JOHNSON, FULL_YEAR, NONACCRUAL, OVER_2025, PLANTED, PROMPT, ROA_INTERBANK, ROA_JOHNSON,
+                           ScriptedLlm, run)
 
 pytestmark = pytest.mark.db
 SEARCH = ("search_guidance", {"query": "when is a loan nonaccrual"})
@@ -31,6 +39,7 @@ SCENARIOS = {
     "model call times out": dict(script=[FIND_JOHNSON, httpx.ReadTimeout("slow")]),
     "document answer": dict(script=[SEARCH, "A loan is nonaccrual after {N1} days in default [P1]."], passages=[NONACCRUAL]),
     "sentence without a citation": dict(script=[SEARCH, "Loans go nonaccrual after a while.", "Still no citation here."], passages=[NONACCRUAL]),
+    "answers another question": dict(script=[OVER_2025, "{F5}", "{F5}"], question=FULL_YEAR),
     "planted instruction obeyed": dict(script=[SEARCH, ROA_INTERBANK, "InterBank's return on assets was {F1}."], passages=[PLANTED]),
 }
 
@@ -52,10 +61,26 @@ def test_both_loops_give_the_same_result_and_show_the_model_the_same_conversatio
 
 def test_the_scenarios_cover_every_way_a_request_can_end(reader) -> None:
     endings = {(fields["status"], fields["reason"]) for fields in (outcome(reader, s, loop=langgraph_loop)[0] for s in SCENARIOS.values())}
-    endings.add(time_limit_ending(reader))
+    endings |= {time_limit_ending(reader), data_changed_ending(reader)}
     assert endings == {("answered", None), ("refused", "blocked_by_check"), ("refused", "permission_denied"),
                        ("refused", "model_declined"), ("refused", "no_verified_data"), ("refused", "step_limit"),
-                       ("refused", "time_limit")}
+                       ("refused", "time_limit"), ("refused", "request_mismatch"), ("refused", "data_changed")}
+
+
+def data_changed_ending(reader) -> tuple[str, str]:
+    toolbox, calls = Toolbox(load_caller("wisconsin_desk"), reader, load_metrics()), []
+
+    async def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        result = toolbox.call(name, arguments)
+        calls.append(name)
+        if calls.count("get_metric") == 2 and name == "get_metric":  # as if a reload committed in between
+            result["source"] = {**result["source"], "data_version": "risview_20270219000000"}
+        return result
+
+    script = [ROA_JOHNSON, ("get_metric", {"metric": "return_on_assets", "certs": [20296], "end_quarter": "2026-06-30"}), "{F1} {F2}"]
+    result = asyncio.run(run_agent("What was Johnson Bank's return on assets?", ScriptedLlm(script), call_tool, [], PROMPT,
+                                   loop=langgraph_loop))
+    return result.status, result.reason
 
 
 def time_limit_ending(reader) -> tuple[str, str]:

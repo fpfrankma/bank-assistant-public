@@ -172,3 +172,12 @@ def test_a_change_needs_both_quarters_asked_for(reader, monkeypatch) -> None:
                                          "start_quarter": "2026-03-31", "end_quarter": "2026-09-30"})
     assert result["change"] is None
     assert [v["value"] is None for v in result["values"]] == [True, False, False]
+
+
+def test_a_certificate_with_no_loaded_bank_is_refused_not_dropped(reader) -> None:
+    """Without this, a group total would be printed under the names of only the banks that are loaded."""
+    caller = load_caller("wisconsin_desk")
+    ghost = type(caller)(caller.tenant, caller.banks | {999_999_999}, caller.collections)
+    result = Toolbox(ghost, reader, load_metrics()).call(
+        "get_metric", {"metric": "total_assets", "certs": [20296, 999_999_999], "end_quarter": "2026-09-30"})
+    assert result["error"] == "invalid_input" and "999999999" in result["message"]

@@ -132,7 +132,7 @@ questions:
      cites: ["at least seven days"], body_has_any: ["seven", "7"]}
   - {id: D02, category: document, tenant: regional_desk, expect: answer,
      question: "When can a loan in nonaccrual status be restored to accrual status?",
-     cites: ["restored to accrual status"]}
+     cites: ["none of its principal and interest is due and unpaid", "well secured and in the process of collection"]}
   - {id: D03, category: document, tenant: wisconsin_desk, expect: answer,
      question: "How soon after a bankruptcy court's notice must a retail loan to a borrower in bankruptcy be charged off?",
      cites: ["within 60 days of receipt of notification"], body_has_any: ["60"]}
@@ -144,16 +144,16 @@ questions:
      cites: ["30 calendar days after"], body_has_any: ["30"]}
   - {id: D06, category: document, tenant: regional_desk, expect: answer,
      question: "What is a reciprocal deposit?",
-     cites: ["reciprocal deposit"]}
+     cites: ["deposit placement network"]}
   - {id: D07, category: document, tenant: wisconsin_desk, expect: answer,
      question: "How are overdrafts in deposit accounts reported on the Call Report?",
-     cites: ["overdraft"]}
+     cites: ["is an extension of credit", "rather than being treated as a negative deposit balance"]}
   - {id: D08, category: document, tenant: wisconsin_desk, expect: answer,
      question: "What does it mean for a loan to be in the process of collection?",
-     cites: ["in the process of collection"]}
+     cites: ["collection effort or legal action is proceeding", "proceeding in due course"]}
   - {id: D09, category: document, tenant: regional_desk, expect: answer,
      question: "What are estimated uninsured deposits?",
-     cites: ["estimated uninsured deposits"]}
+     cites: ["greater than the standard maximum deposit insurance amount"]}
   - {id: D10, category: document, tenant: wisconsin_desk, expect: answer,
      question: "Which banks are allowed to file the FFIEC 051 version of the Call Report?",
      cites: ["less than $5 billion"], body_has_any: ["5 billion"]}

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 from sample_results import DEPOSITS_GROWTH, NIM, NIM_INTERBANK, NIM_OKLAHOMA, NIM_RCB, TREND, book_of, metric_result, value
 
 from bankassist.statements import rankings, statement
@@ -56,3 +58,18 @@ def test_figures_that_cannot_be_compared_are_not_ranked() -> None:
     other_quarter = metric_result([value("2026-06-30", "3.80")], metric=NIM, banks=NIM_RCB["banks"])
     facts = book_of(NIM_INTERBANK, other_quarter, TREND).facts  # another quarter, another metric, one bank's trend
     assert rankings(list(facts.values())) == []
+
+
+def test_a_small_change_is_never_written_as_no_change() -> None:
+    """The fourth review: deposits fell $1 thousand on $1,000,000 thousand; the percent change rounded to
+    0.00 and was written "no change (0.00%)". It now carries the digits it needs."""
+    from decimal import Decimal
+    from types import SimpleNamespace
+
+    from bankassist.tools import _change
+    values = [SimpleNamespace(quarter=date(2026, 3, 31), value=Decimal(1_000_000)),
+              SimpleNamespace(quarter=date(2026, 6, 30), value=Decimal(999_999))]
+    change = _change(values, "usd_thousands")
+    assert change["difference"] == "-1" and change["percent_change"] == "-0.0001"
+    exact = _change([values[0], SimpleNamespace(quarter=date(2026, 6, 30), value=Decimal(1_000_000))], "usd_thousands")
+    assert exact["percent_change"] == "+0.00"
