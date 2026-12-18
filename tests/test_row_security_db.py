@@ -8,6 +8,8 @@ import pytest
 from bankassist import config
 from bankassist.permissions import load_caller
 
+pytestmark = pytest.mark.db
+
 
 @pytest.fixture(params=["wisconsin_desk", "regional_desk"])
 def tenant(request, reader):
