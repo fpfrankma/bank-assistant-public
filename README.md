@@ -6,7 +6,7 @@ The project is a study in making an LLM application **verifiable**: hard rules e
 
 - **Scope:** 313 banks headquartered in Wisconsin and Oklahoma with under $10 billion in assets, ten metrics, 12 quarter ends (2023-12-31 to 2026-09-30), and 25 current regulator documents stored as 7,020 passages.
 - **Stack:** Python 3.11+, PostgreSQL with pgvector, Ollama (`qwen3.5:9b` for chat, `bge-m3` for embeddings), a cross-encoder re-ranker, and tools served over MCP. LangGraph is optional.
-- **Status:** complete. Eight build stages and four independent reviews, all recorded in [docs/](docs/).
+- **Status:** complete. Eight build stages and five independent reviews, all recorded in [docs/](docs/).
 
 ## How an answer is made
 
@@ -121,7 +121,7 @@ The evaluator (`answer_reader.py`, `grade.py`) parses every line of an answer as
 | Second set, 25 questions (`eval/holdout.yaml`) | 3 | 24 (96%) each | 80.5% to 99.3% | 0 / 0 / 0 | pass |
 | Second set, first run, before any use for development | 1 (code 94cd701) | 22 (88%) | 70.0% to 95.8% | 0 / 0 / 0 | below today's 90% floor |
 
-Measured on code version 8221dd0, as recorded in each run file (`eval/runs/2026-12-17T184712.json` to `T185735-holdout.json`). The same numbers were measured on the two previous code versions (0a68fad and 380c364). In these 225 questions, the question check sent a draft back 3 times, all for one question (H06), and each time the second draft passed. How to read these numbers:
+Measured on code version 8221dd0 (b933b94 after the history rewrite; see `docs/COMMIT_MAP.md`), as recorded in each run file (`eval/runs/2026-12-17T184712.json` to `T185735-holdout.json`). The same numbers were measured on the two previous code versions (0a68fad and 380c364). In these 225 questions, the question check sent a draft back 3 times, all for one question (H06), and each time the second draft passed. How to read these numbers:
 - The system was tuned on the development set, so 94% is not an accuracy estimate.
 - The second set was written by a separate agent that never saw the code. Its first run (88%) is the nearest thing here to an unseen measurement. Since then it has been used to fix defects and to choose between designs, so it is now development data too.
 - Neither set was written by a person.
@@ -222,10 +222,11 @@ python -m bankassist.trace_report                  # serving numbers from today'
 | `experiments/` | Designs that were built, measured and rejected, with their numbers |
 | `docs/SPECIFICATION.md` | The specification the project was built from, including the eight hard rules |
 | `docs/DESIGN.md` | One section per build stage and per review: the decision that mattered, the rejected alternative, what failed |
-| `docs/HISTORY.md` | Every review finding and what was done, the 29 design decisions, open items, and the full measurement log |
+| `docs/HISTORY.md` | Every review finding and what was done, the 32 design decisions, open items, and the full measurement log |
+| `docs/COMMIT_MAP.md` | New ids for the commit ids quoted in the documents and run files, which predate a history rewrite |
 
 ## How it was built
 
-The code and documentation were written by Claude (Anthropic's AI model) through Claude Code, working to the specification in `docs/SPECIFICATION.md`. The project owner directed the work and commissioned four independent reviews. Each review finding was reproduced before it was fixed, and each fix was measured. Design decisions and disagreements with reviewers are recorded with their evidence in `docs/HISTORY.md`.
+The code and documentation were written by Claude (Anthropic's AI model) through Claude Code, working to the specification in `docs/SPECIFICATION.md`. The project owner directed the work and commissioned five independent reviews. Each review finding was reproduced before it was fixed, and each fix was measured. Design decisions and disagreements with reviewers are recorded with their evidence in `docs/HISTORY.md`.
 
 Data comes from the FDIC BankFind Suite API, which is public. The regulator documents are fetched from their publishers' websites and are not redistributed here. The one document in this repository (`documents/planted/`) is a test file written for this project.

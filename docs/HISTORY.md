@@ -1,6 +1,8 @@
 # Engineering history
 
-The project was built in eight stages from [SPECIFICATION.md](SPECIFICATION.md), then revised after four independent reviews, all on 2026-12-17. This file records each review's findings and what was done, the design decisions, the open items, and the measurement log. The stage-by-stage design notes are in [DESIGN.md](DESIGN.md).
+The project was built in eight stages from [SPECIFICATION.md](SPECIFICATION.md), then revised after five independent reviews, all on 2026-12-17. This file records each review's findings and what was done, the design decisions, the open items, and the measurement log. The stage-by-stage design notes are in [DESIGN.md](DESIGN.md).
+
+Commit ids here and in the evaluation run files refer to the history before it was rewritten at release; [COMMIT_MAP.md](COMMIT_MAP.md) gives the new id for each.
 
 The code was written by Claude (an AI coding assistant) through Claude Code. The reviews were independent: each reviewer read the repository and reported findings, and each finding was reproduced before it was fixed.
 
