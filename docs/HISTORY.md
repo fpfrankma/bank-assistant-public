@@ -193,12 +193,13 @@ The specification left these choices to the project owner, who delegated them. C
 ## Open items
 
 1. **Docker Compose has not been run.** The development machine could not start the virtual machine Docker needs on Windows, so every result here was produced against PostgreSQL 17.6 with pgvector 1.0.0 installed on the host. `docker-compose.yml` uses the official `pgvector/pgvector:pg17` image and is the documented path, but it is unverified.
-2. **Three development questions fail** in the baseline run: D01, D04 (search does not return a short glossary definition) and U04 (see item 3). One holdout question fails: H25 (the model declines to confirm a figure and looks nothing up). H06 passes since 380c364 (see the fourth review).
+2. **Two development questions fail** in every run since experiment 3 (55 questions): D01 (its definition is worded without the question's key word, so it scores under the threshold) and U04 (experiment 5). One holdout question fails: H25 (the model declines to confirm a figure and looks nothing up). H06 passes since 380c364 (see the fourth review).
 2a. **Runs are not exactly repeatable.** Same versions, different wording between runs, and once a different pass count (46 and 45, trial prompt v4). Cause not established. On the final design four runs agreed on all 50 questions.
-2b. **Retrieval misses 4 of 16 tuning questions.** Short glossary definitions that share a passage with other definitions score low (the efficiency ratio's definition scores 1.53 against a threshold of 3.0).
+2b. **Retrieval misses 2 of 16 tuning questions** (4 before experiment 3, which gave each glossary entry its own passage). The two left: when a loan is placed in nonaccrual status (the right passage scores 4.94 but four others score higher) and whether income is reported for the quarter or year to date (-0.37).
 3. **Which passage is quoted is the model's choice, and nothing but the expected phrases checks it.** Quoting (decision 19) closed the old hole: a quotation is the stored text, so it cannot be reversed or cut. It can still be the wrong passage, or one more than needed: H18 quotes one right passage and one about a different, tax-adjusted ratio; U04 quotes regulator passages about sweep accounts when asked about a desk note the tenant may not read. A fix to try: a second, separate relevance check of each chosen passage against the question, measured on the 15 document questions before it is kept.
 3b. **The model can still choose a figure for the wrong period.** The kind of figure is enforced for value questions since 380c364; the period is only a hint (decisions 26 and 30). The reading rules were tested on 69 phrasings written for the tests and two reviewers' probes, not on questions from real users. If they read a question wrongly, the cost is one extra model call, not a refusal. Measuring this needs questions the rules were not written against.
-3a. **Questions written by a person.** Neither question set was written by a person (decision 31), and both have now been used for development (decision 29). Twenty to thirty questions from someone who did not build the system, run once, would be the first number that can be called a measurement without a caveat.
+3a. **Questions written by a person.** Neither question set was written by a person (decision 31), and both have now been used for development (decision 29). Twenty to thirty questions from someone who did not build the system, run once, would be the first number that can be called a measurement without a caveat. `eval/human_holdout.yaml` is ready for them (2026-12-19).
+3c. **A question that names a document is answered from any document on the topic** (U04). A general fix is proposed in DESIGN.md, experiment 5: resolve the named document against the caller's documents, as `find_bank` does for banks, and refuse with a fixed note when it is not among them.
 4. **Banks that closed or merged.** The scope is banks active today. A bank that merged away during the 12 quarters is not loaded, so a past-quarter state total leaves it out.
 
 ## Maintenance notes
@@ -286,3 +287,12 @@ Every measurement taken during the project, oldest first within each block. Rows
 | Release review: review scripts | `review/bank_review_round4.py` 14 of 14; `review/bank_release_checks.py` 13 of 13 (on 507dbca: 4 of 13) |
 | Tests, 8221dd0 | 528 pass (324 need no database) |
 | Structured-request experiment (not adopted) | development 46, 46, 46 (T01 gate); holdout 23, 23, 23 (H15); variant without required period: 47; 22, 22, 22 |
+| Experiments, b933b94: development before (50 questions) | 47, 47, 47, release pass; D01, D04, U04 fail every run; nothing changes between runs |
+| Experiment 2, f9f2f92: development with 5 compound questions (55) | 51, 51, 51, release pass; both tools called in 15 of 15 compound answers; C03 fails (no efficiency-ratio passage) |
+| Experiment 3: tuning file at 3.0 | recall 12 to 14 of 16; false accepts 0 of 10 before and after (highest unanswerable score 1.88, unchanged) |
+| Experiment 3, 349ba72 (kept): development (55) | 53, 53, 53, release pass; D04 and C03 newly passing; none newly failing |
+| Experiment 3: falsified copies, 44 kinds | development 914 of 914; second set 372 of 372 |
+| Experiment 4, b3aaa06 (prompt v9, reverted): development (55) | 51, 51, 51, release pass; D03 and D09 newly failing in all three runs |
+| Experiment 5: U04 searches in 44 stored development runs | 44 of 44 used the query "sweep accounts deposit totals"; 4 public passages clear 3.0 for it, 1 for the question as asked |
+| After the experiments, b72a3bf: second set, one run as a report | 24 of 25, release pass; H25 declines (left alone, as asked) |
+| Tests, b72a3bf | 588 pass (373 need no database); review scripts 14 of 14 and 13 of 13 |

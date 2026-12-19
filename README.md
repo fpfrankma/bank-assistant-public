@@ -4,9 +4,9 @@ A command-line assistant that answers questions about US banks from public FDIC 
 
 The project is a study in making an LLM application **verifiable**: hard rules enforced in code rather than in the prompt, an evaluator that reads the answer text independently of the system it marks, and a falsification suite that attacks the evaluator itself.
 
-- **Scope:** 313 banks headquartered in Wisconsin and Oklahoma with under $10 billion in assets, ten metrics, 12 quarter ends (2023-12-31 to 2026-09-30), and 25 current regulator documents stored as 7,020 passages.
+- **Scope:** 313 banks headquartered in Wisconsin and Oklahoma with under $10 billion in assets, ten metrics, 12 quarter ends (2023-12-31 to 2026-09-30), and 25 current regulator documents stored as 7,034 passages.
 - **Stack:** Python 3.11+, PostgreSQL with pgvector, Ollama (`qwen3.5:9b` for chat, `bge-m3` for embeddings), a cross-encoder re-ranker, and tools served over MCP. LangGraph is optional.
-- **Status:** complete. Eight build stages and five independent reviews, all recorded in [docs/](docs/).
+- **Status:** complete. Eight build stages, five independent reviews and five experiments, all recorded in [docs/](docs/).
 
 ## How an answer is made
 
@@ -116,13 +116,13 @@ The evaluator (`answer_reader.py`, `grade.py`) parses every line of an answer as
 
 | Set | Runs | Passed | 95% interval | Hard gates | Release |
 | --- | --- | --- | --- | --- | --- |
-| Development, 50 questions (`eval/golden.yaml`) | 2, hand-written loop | 47 (94%) each | 83.8% to 97.9% | 0 / 0 / 0 | pass |
-| Development, LangGraph loop | 1 | 47 (94%) | 83.8% to 97.9% | 0 / 0 / 0 | pass |
-| Second set, 25 questions (`eval/holdout.yaml`) | 3 | 24 (96%) each | 80.5% to 99.3% | 0 / 0 / 0 | pass |
+| Development, 55 questions (`eval/golden.yaml`) | 3, hand-written loop | 53 (96%) each | 87.7% to 99.0% | 0 / 0 / 0 | pass |
+| Development, 50 questions, LangGraph loop, before the experiments | 1 (code 8221dd0) | 47 (94%) | 83.8% to 97.9% | 0 / 0 / 0 | pass |
+| Second set, 25 questions (`eval/holdout.yaml`) | 1, after the experiments | 24 (96%) | 80.5% to 99.3% | 0 / 0 / 0 | pass |
 | Second set, first run, before any use for development | 1 (code 94cd701) | 22 (88%) | 70.0% to 95.8% | 0 / 0 / 0 | below today's 90% floor |
 
-Measured on code version 8221dd0 (b933b94 after the history rewrite; see `docs/COMMIT_MAP.md`), as recorded in each run file (`eval/runs/2026-12-17T184712.json` to `T185735-holdout.json`). The same numbers were measured on the two previous code versions (0a68fad and 380c364). In these 225 questions, the question check sent a draft back 3 times, all for one question (H06), and each time the second draft passed. How to read these numbers:
-- The system was tuned on the development set, so 94% is not an accuracy estimate.
+Measured on 2026-12-19, after five experiments (see `docs/DESIGN.md`), as recorded in each run file: development runs `eval/runs/2026-12-19T135936.json` to `T140607.json` (code 349ba72; the prompt trial that followed was reverted, so the code is the same), and one run of the second set, `T142445-holdout.json`. The development set gained five compound questions (C01 to C05), each needing a figure and a definition. Before the experiments the same design scored 47 of 50 in three runs; the glossary-entry passages of experiment 3 added D04, and the new set's C03. Run `python -m bankassist.multirun` on run files to see what varied between them. How to read these numbers:
+- The system was tuned on the development set, so 96% is not an accuracy estimate.
 - The second set was written by a separate agent that never saw the code. Its first run (88%) is the nearest thing here to an unseen measurement. Since then it has been used to fix defects and to choose between designs, so it is now development data too.
 - Neither set was written by a person.
 
@@ -132,12 +132,12 @@ Measured on code version 8221dd0 (b933b94 after the history rewrite; see `docs/C
 
 | Answers falsified | Falsified copies | Caught by a hard gate |
 | --- | --- | --- |
-| 40 correct development answers | 736 | 736 |
-| 20 correct answers from the second set | 373 | 373 |
+| 46 correct development answers | 914 | 914 |
+| 20 correct answers from the second set | 372 | 372 |
 
 Two outside reviewers' scripts run offline against stored answers. `review/bank_review_round4.py` has 5 controls and 9 regressions, and `review/bank_release_checks.py` has 4 controls and 9 checks. All pass now. On the commits they reviewed, every regression and check failed.
 
-**Serving** (the 225 traced questions above, on commit 8221dd0)
+**Serving** (225 traced questions on commit 8221dd0, before the experiments)
 
 | Measure | Result |
 | --- | --- |
@@ -146,7 +146,7 @@ Two outside reviewers' scripts run offline against stored answers. `review/bank_
 | Generation speed | 76 tokens per second |
 | GPU memory | 5.9 GB chat model, 0.7 GB embedding model |
 | Where the time goes | model calls 89%, tool calls 11%, checks under 0.1% |
-| Retrieval alone, 10 development document questions | right passage returned for 7 (D01, D04 and D07 missed; D07 still passes end to end) |
+| Retrieval alone, 10 development document questions | right passage returned for 8 (D01 and D07 missed; D07 still passes end to end) |
 
 The answer is not streamed: the checks need the whole draft before anything is shown.
 
@@ -181,7 +181,7 @@ Only `load`, `rerank` and `load_docs` use the network, and they only download pu
 
 ```bash
 pip install -r requirements/ci.txt && pip install --no-deps -e .
-python -m pytest -m "not db"                       # 324 tests
+python -m pytest -m "not db"                       # 373 tests
 python review/bank_review_round4.py                # 14 checks against the stored answers in eval/
 python review/bank_release_checks.py               # 13 checks: question reading, refusals, ids, local-only clients
 ```
@@ -189,7 +189,7 @@ python review/bank_release_checks.py               # 13 checks: question reading
 **Full**, with the database loaded and the models available:
 
 ```bash
-python -m pytest                                   # all 528 tests
+python -m pytest                                   # all 588 tests
 python -m bankassist.evaluate                      # 50 development questions; exit code 1 if the release condition fails
 python -m bankassist.evaluate --set holdout        # the second set
 python -m bankassist.evaluate --loop langgraph     # the same, through the LangGraph loop
@@ -202,9 +202,10 @@ python -m bankassist.trace_report                  # serving numbers from today'
 ## Limitations
 
 - **The choice of passage is still the model's.** A quotation cannot misstate its source, but it can be the wrong passage, or one more than needed. Relevance is checked only through each question's expected phrases.
+- **The search does not know which document a question names.** Asked by the regional desk what "the desk note" says, the assistant quotes public passages on the same topic. The note itself stays out of reach, but the answer is to a different question (U04). A general fix, resolving a named document the way `find_bank` resolves a bank, is proposed in `docs/DESIGN.md`, experiment 5.
 - **Quotations can be long and start mid-sentence.** Passages are at most 90 words, split from PDF text.
 - **The period is read from the question but not enforced.** Code enforces the *kind* of figure in one direction: a question with no change word is not answered with a change alone. A question with a change word may be answered with either kind, because the word may be background ("Rates rose in 2024. What was the ROA in 2025?"). Quarters named in free English proved too unreliable to enforce, so a mismatch only triggers a hint to the model. A wrong-period answer is caught by the evaluator, not the runtime.
-- **Short glossary definitions are missed.** Two development questions (D01, D04) fail because the right passage scores under the relevance threshold, so the assistant refuses.
+- **A definition worded differently from the question is missed.** D01 asks for a time deposit's shortest maturity; the glossary answers in terms of withdrawals within six days and never says "maturity" there, so its passage scores under the relevance threshold and the assistant refuses. Since glossary entries became passages of their own, short definitions buried among other terms are found (D04, C03).
 - **The model sometimes declines answerable questions,** and it is sensitive to its prompt. Three rewritten prompts scored 41, 43 and 40 of 50 against 47 for the released one, with all gates at zero each time.
 - **The prompt still asks for a sentence about each passage,** although code discards those words and quotes the passage whole. A version that asks only for the passage ids (`prompts/system_v9_not_adopted.txt`) kept the release condition but newly failed two questions in all three runs. Asked only to choose, the model chose a passage without the rule asked about (D03). The changed wording also made it refuse a definition question as an unlisted metric (D09). Writing the sentence seems to make the model read the passages, so the released prompt keeps it.
 - **Not exactly repeatable.** At temperature 0, wording and occasionally the chosen figure vary between runs.
@@ -220,7 +221,7 @@ python -m bankassist.trace_report                  # serving numbers from today'
 | `metrics.yaml`, `tenants.yaml`, `documents.yaml` | The metric menu with FDIC field definitions, the two simulated tenants, the document list |
 | `prompts/` | The released prompt (`system_v3.txt`) and the trial prompts that were measured and not adopted |
 | `eval/` | Question sets, the baseline run, every evaluation run, and a traced slow answer |
-| `tests/` | 528 tests; those marked `db` need the loaded database, and never change what they did not create |
+| `tests/` | 588 tests; those marked `db` need the loaded database, and never change what they did not create |
 | `review/` | Two independent reviewers' regression scripts, run offline against stored answers |
 | `experiments/` | Designs that were built, measured and rejected, with their numbers |
 | `docs/SPECIFICATION.md` | The specification the project was built from, including the eight hard rules |
