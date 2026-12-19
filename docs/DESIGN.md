@@ -448,3 +448,25 @@ Judge a change on groups of runs, not one run. At temperature 0 the wording of a
 ### One thing that failed
 
 Nothing in the tool. The baseline it measured is the useful finding: 47, 47 and 47 of 50, with the same three questions (D01, D04, U04) failing every time and none changing between runs. This design is more stable than the first one, where two runs at the same versions once differed by a question.
+
+## Experiment 2: questions that need a figure and a definition
+
+### What was built
+
+Five compound questions in the development set (C01 to C05), each asking for one figure and one definition, for example Johnson Bank's noncurrent loans ratio and how a loan is classed as noncurrent. No earlier question needed both `get_metric` and `search_guidance`, and no stored run had called both. The expected figures come from the FDIC's published columns, as for every other question, and each `cites` phrase was checked to be in a passage the tenant may read. The set is now 55 questions.
+
+### The decision that mattered
+
+No new marking rule. A quotation fails a figure question only when the entry has no `cites`, so an entry with both `figures` and `cites` already needs both: a missing figure is a wrong number, as for any figure question, and a missing or wrong passage fails the question without a gate. Tests now pin all three cases, and every falsification is also tried on a correct compound answer. Rejected: a softer rule for compound questions, such as passing an answer that gives only one of the two parts. That would make the new category easier to pass than the categories it combines.
+
+### Questions a reviewer would ask
+
+**Does the prompt's either/or framing stop the model calling both tools?** No. In three runs the model called both tools for all five questions, 15 of 15, in either order. The prompt was not changed.
+
+**So why does one fail?** C03 asks what a lower efficiency ratio means. The model searched for "efficiency ratio lower meaning", no passage cleared the relevance threshold, and the answer was the figure alone, which fails the question without a gate. This is the retrieval miss of experiment 3: the definition shares a 90-word passage with other glossary terms.
+
+**Is a missing figure in a compound answer really a wrong number?** It is what it is for every other figure question: an answer that leaves out a required figure has stated something other than what was asked. Keeping it that way means the new category cannot loosen the gate.
+
+### One thing that failed
+
+The hypothesis. The prompt frames the two kinds of question as either/or, and that looked like the reason no stored run had called both tools. The reason was simpler: no question had needed both. Result: 51, 51 and 51 of 55, release pass in all three runs, no earlier question newly failing, and C01, C02, C04 and C05 passing every time.

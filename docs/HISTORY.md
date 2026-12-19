@@ -140,6 +140,7 @@ Five improvements, each tried as an experiment on its own branch, one at a time.
 | Item | What was tried | Result |
 | --- | --- | --- |
 | 1. Multi-run reporting | `bankassist.multirun`: run a set N times, or read stored runs; per set the range passed, the answer rate, the gate counts, release per run, and questions that changed; `--against` finds newly failing questions | Kept. Baseline on b933b94: 47, 47, 47 of 50; D01, D04 and U04 fail every time; nothing changes between runs |
+| 2. Compound questions | Five development questions (C01 to C05), each one figure and one definition; grader unchanged, tests pin that a compound answer needs both | Kept. 51, 51, 51 of 55, release pass; both tools called in 15 of 15 answers; C03 fails every run (no efficiency-ratio passage clears the threshold); no question newly failing |
 
 Also added: `eval/human_holdout.yaml`, empty, for questions written by a person. It is wired into the evaluator (`--set human_holdout`) and into the checks of `tests/test_golden_db.py`, and its header says its questions are never used to choose between designs.
 
