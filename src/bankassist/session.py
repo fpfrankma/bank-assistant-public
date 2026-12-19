@@ -8,18 +8,31 @@ function that calls them; it is never given the tenant.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from contextlib import asynccontextmanager
 from typing import Any, AsyncIterator
 
 from mcp import Client, StdioServerParameters
+from mcp.client.stdio import get_default_environment
 
 from bankassist.agent import ToolCaller
 
 
+def server_environment() -> dict[str, str]:
+    """The environment the tool server starts with.
+
+    The MCP client gives a server only a minimal environment (PATH and the like), so
+    this project's own settings (BANK_*, see config.py) did not reach the tools: with
+    BANK_READER_DSN set, the evaluator marked answers against one database while the
+    tools answered from another (found 2026-12-19). They are passed on; nothing else is."""
+    return {**get_default_environment(), **{key: value for key, value in os.environ.items() if key.startswith("BANK_")}}
+
+
 @asynccontextmanager
 async def tool_session(tenant: str) -> AsyncIterator[tuple[list[dict[str, Any]], ToolCaller]]:
-    launch = StdioServerParameters(command=sys.executable, args=["-m", "bankassist.mcp_server", "--tenant", tenant])
+    launch = StdioServerParameters(command=sys.executable, args=["-m", "bankassist.mcp_server", "--tenant", tenant],
+                                   env=server_environment())
     async with Client(launch) as tools:
         specs = [
             {"type": "function", "function": {
