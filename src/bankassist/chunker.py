@@ -4,6 +4,15 @@ A passage is a run of whole sentences of at most MAX_WORDS words. Each passage
 starts with the last sentence of the one before it, so a statement that leans
 on the previous sentence is not stranded. Lines that repeat on most pages
 (running headers and footers) are removed first.
+
+A glossary entry starts a passage of its own (since 2026-12-19). An entry is a
+sentence that opens with a short term and a dash ("Earning assets – all loans
+and other investments ...") or with a lettered term and its verb ("(b) Time
+deposits are ..."). Glossaries list one term after another, so without this a
+90-word passage held three or four definitions, and a question about one of them
+scored low against text that was mostly about the others. An entry's passage
+does not repeat the sentence before it (that belongs to another term), and it
+may be as short as ENTRY_MIN_WORDS.
 """
 
 from __future__ import annotations
@@ -16,8 +25,14 @@ from bankassist import config
 
 MAX_WORDS = config.CHUNK_WORDS
 MIN_WORDS = 15  # shorter leftovers (a page number, a stray heading) are dropped
+ENTRY_MIN_WORDS = 6  # a glossary entry is a whole statement even when short
 OVERLAP_SENTENCES = 1
-CHUNKER_VERSION = f"sentences-{MAX_WORDS}w-overlap{OVERLAP_SENTENCES}-v1"
+CHUNKER_VERSION = f"sentences-{MAX_WORDS}w-overlap{OVERLAP_SENTENCES}-entries-v2"
+
+# A term of at most six words, the first capitalised (not an all-capitals heading), then a spaced dash;
+# or a lettered term of at most five words followed by its defining verb.
+ENTRY = re.compile(r"[A-Z][a-z][\w'’()/-]*(?: [\w'’()/-]+){0,5} [–—] \S"
+                   r"|\([a-z]\) [A-Z][a-z]+(?: [a-z]+){0,4} (?:are|is|means|consist)\b")
 
 SENTENCE_END = re.compile(r"(?<=[.;:?!])\s+(?=[A-Z(\"])")
 
@@ -52,6 +67,10 @@ def sentences(pages: list[str]) -> list[tuple[int, str]]:
     return found
 
 
+def is_entry(sentence: str) -> bool:
+    return ENTRY.match(sentence) is not None
+
+
 def chunk_pages(pages: list[str]) -> list[Chunk]:
     chunks: list[Chunk] = []
     current: list[tuple[int, str]] = []
@@ -61,14 +80,15 @@ def chunk_pages(pages: list[str]) -> list[Chunk]:
 
     def emit() -> None:
         text = " ".join(sentence for _, sentence in current)
-        if len(text.split()) >= MIN_WORDS:
+        if len(text.split()) >= (ENTRY_MIN_WORDS if is_entry(current[0][1]) else MIN_WORDS):
             chunks.append(Chunk(len(chunks), current[0][0], current[-1][0], text))
 
     for page, sentence in sentences(drop_repeated_lines(pages)):
         size = len(sentence.split())
-        if current and words_in(current) + size > MAX_WORDS:
+        entry = is_entry(sentence)
+        if current and (entry or words_in(current) + size > MAX_WORDS):
             emit()
-            current = current[-OVERLAP_SENTENCES:]
+            current = [] if entry else current[-OVERLAP_SENTENCES:]
             if words_in(current) + size > MAX_WORDS:
                 current = []
         current.append((page, sentence))

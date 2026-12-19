@@ -57,3 +57,36 @@ def test_a_word_split_across_two_lines_is_rejoined() -> None:
 
 def test_leftovers_shorter_than_fifteen_words_are_dropped() -> None:
     assert chunk_pages(["Page 3 of 9."]) == []
+
+
+# --- Glossary entries start a passage of their own (2026-12-19) ------------------------------------
+
+GLOSSARY = ("Exposure can result from market risk, credit risk, operational risk, and interest rate risk in several ways. "
+            "Earning assets \u2013 all loans and other investments that earn interest or dividend income. "
+            "Efficiency ratio \u2013 Noninterest expense less amortization of intangible assets as a percent of net interest "
+            "income plus noninterest income. This ratio measures the proportion of net operating revenues that are absorbed "
+            "by overhead expenses, so that a lower value indicates greater efficiency.")
+
+
+def test_each_glossary_entry_starts_its_own_passage_without_the_previous_term() -> None:
+    texts = [c.text for c in chunk_pages([GLOSSARY])]
+    assert texts[1] == "Earning assets \u2013 all loans and other investments that earn interest or dividend income."
+    assert texts[2].startswith("Efficiency ratio \u2013") and texts[2].endswith("greater efficiency.")
+
+
+def test_a_short_entry_is_kept_and_a_short_leftover_is_not() -> None:
+    from bankassist.chunker import ENTRY_MIN_WORDS, MIN_WORDS
+    texts = [c.text for c in chunk_pages(["Net loans \u2013 loans less the allowance. Then a few words."])]
+    assert texts == ["Net loans \u2013 loans less the allowance. Then a few words."]
+    assert ENTRY_MIN_WORDS < len(texts[0].split()) < MIN_WORDS
+    assert chunk_pages(["Then a few short words here."]) == []
+
+
+def test_what_counts_as_an_entry() -> None:
+    from bankassist.chunker import is_entry
+    assert is_entry("Earning assets \u2013 all loans")
+    assert is_entry("Deposit Insurance Fund (DIF) \u2013 the fund")
+    assert is_entry("(b) Time deposits are deposits that")
+    assert not is_entry("SCHEDULE RC-E \u2013 DEPOSIT LIABILITIES")  # a heading in capitals
+    assert not is_entry("For instance, prior to the adoption of the standard by the bank \u2013 as noted")  # a clause, not a term
+    assert not is_entry("Earning assets are all loans")  # no dash: an ordinary sentence
