@@ -46,3 +46,18 @@ the kind of figure is enforced, the period is mentioned once and the model's sec
 stands. Every phrasing both reviewers found is now a test (`tests/test_request_check.py`):
 none of them may be enforced. Versions 1 and 2 were not kept as patches; they differ from
 the released file only in the rules described above.
+
+## Prompt v9: the passage instruction made to match the code (2026-12-19)
+
+`prompts/system_v9_not_adopted.txt` is v3 with only rule 5 changed. v3 asks for each passage "in your own plain words" and for its numbers as `{N7}`. Since the second review those words are discarded and the passage is quoted whole, so v9 asks only that a sentence end with the id of each passage that answers the question. To try it, point `SYSTEM_PROMPT_FILE` in `src/bankassist/config.py` at the file.
+
+| Prompt | Development set (55), three runs each | Questions that moved |
+| --- | --- | --- |
+| v3 (released) | 53, 53, 53, release pass (2026-12-19T135936 to T140607) | |
+| v9 | 51, 51, 51, release pass (2026-12-19T141349 to T142001) | D03 and D09 newly failing in all three runs |
+
+Adoption needed the release condition over three runs and no question newly failing. With v9 the model cited a passage without the time limit for D03, and for D09 it refused without searching, calling "estimated uninsured deposits" an unlisted metric. Not adopted.
+
+## Glossary-entry passages, tried in a copy of the database (2026-12-19): adopted
+
+Recorded here only for how it was measured: a copy of the database (`CREATE DATABASE ... TEMPLATE bank`) was given the new passages, the evaluation ran against it with `BANK_READER_DSN`, and the live index was rebuilt only after three runs held the release condition. See DESIGN.md, experiment 3.

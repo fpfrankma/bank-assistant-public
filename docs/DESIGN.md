@@ -492,3 +492,51 @@ Change what a passage is, not the threshold. The FDIC's notes to users are a glo
 ### One thing that failed
 
 The first measurement. The evaluation was pointed at the copy with `BANK_READER_DSN`, and the first run failed 17 questions. The cause was outside the experiment: the MCP client starts the tool server with only a minimal environment, so no `BANK_*` setting reached the tools. The tools answered from the live index while the evaluator marked against the copy. Every documented setting (`BANK_RELEVANCE_THRESHOLD`, `BANK_CHUNK_WORDS` and the rest) had the same gap. The tool server now receives the project's own settings and nothing else, with a test. The invalid run was set aside in `data/invalid-runs/` and is not counted.
+
+## Experiment 4: a prompt that matches the code
+
+### What was built
+
+Prompt v9 (`prompts/system_v9_not_adopted.txt`): v3 with only rule 5 changed. v3 asks the model to say what a passage says "in your own plain words" and to repeat its numbers as `{N7}`, but `draft.py` keeps only the passage ids and `compose.py` quotes the passage whole. v9 asks the model to end a sentence with the id of each passage that answers the question, and says the application shows the whole passage in place of that sentence. No other line changed.
+
+### The decision that mattered
+
+Not adopted. The rule was set in advance: adopt only if the release condition holds over three runs and no question newly fails. v9 held the release condition (51, 51 and 51 of 55, every gate at zero), but D03 and D09 passed in all three earlier runs and failed in all three with v9. Against v3's 53, that is two questions lost every time.
+
+### Questions a reviewer would ask
+
+**Why would asking for less make it worse?** Two different ways, one per question. D03 (how soon after a bankruptcy notice a retail loan is charged off): with v3 the model wrote the rule and cited the passage that states it. With v9 it cited a passage about bankrupt borrowers in general, which lacks the time limit, and said the timing was not specified. Asked only to choose, it chose without reading closely; writing the sentence made it find the passage with the answer. D09 (what are estimated uninsured deposits): with v9 the model did not search at all, and refused because "estimated uninsured deposits" is not a listed metric. Rule 5 is about passages, yet changing it changed how the model sorted a question that rule 5 does not touch.
+
+**So the prompt asks for words that are thrown away?** Yes, deliberately now. They cost a few output tokens. They appear to be how this model reads the passages it cites. The README says so.
+
+### One thing that failed
+
+This experiment: the fifth rewrite of the prompt not adopted (after v4, v5, v6 and v8). The 9B model is sensitive to wording well beyond the rule that changes, which is why the code checks never rely on the prompt.
+
+## Experiment 5: U04, a question about a document the caller may not see
+
+### What was built
+
+Nothing in code: an investigation. U04 asks, as the regional desk, "What does the desk note say about sweep accounts and deposit totals?" The desk note belongs to the Wisconsin desk's uploads, which the regional desk may not read. A refusal is expected; the assistant quotes public passages about sweep deposits instead.
+
+What was measured, with the search alone and in every stored run:
+- Permissions hold. No search by the regional desk has reached the desk note, and no run has tripped the forbidden-document gate.
+- In all 44 stored development runs, the model searched with the same words: "sweep accounts deposit totals". It dropped "the desk note".
+- Searched with the question as asked, one public passage clears the threshold (the Call Report glossary's "Sweep deposits", 3.63); the next scores 1.21. Searched with the model's words, four clear (5.08, 4.61, 4.16, 3.80), and the answer quotes three or four.
+- Asked by the Wisconsin desk, the same question finds the note first (8.98).
+
+### The decision that mattered
+
+Call it what it is: a relevance problem, not an expectation problem. The search scores how well a passage matches a topic; nothing in the system knows that a question names a particular document. The model's rewritten query removes the one word that names it, and even the full question lets one passage through. The expectation is right. The question asks what one document says, and quoting other documents answers a different question. The answer does list its real sources under the quotations, so it misleads no careful reader. That is why it trips no gate, but it is still not an answer to what was asked.
+
+### Questions a reviewer would ask
+
+**Would scoring passages against the user's question instead of the model's query fix it?** Not alone: one public passage still clears the threshold (3.63). It would help in general, because the model's rewriting is what drops the qualifier here.
+
+**What general fix is proposed?** Treat a named document like a named bank. `find_bank` turns a bank's name into a certificate number and refuses a bank the caller may not see. A question that names a document ("the desk note", "the OCC bulletin", "FIL-17-2023", "our credit policy") would have that name resolved by code against the titles of the documents the caller may read. If it resolves, the search is limited to that document. If not, the answer is a refusal with one fixed note: "No document with that name is among the documents this caller may see." The same note is given whether the document does not exist or belongs to another tenant, so the refusal reveals nothing. Who reads the name matters. The model could pass it as an optional search argument, but making the model fill in more structure moved its errors to other questions before (decision 24). Code could read it from the question, but a code reader of English failed on phrasings nobody had written yet (the fourth review). The proposal is the code reader, limited to explicit forms (a determiner or "our" followed by a document word, or a document number), acting only when certain, with a test for every phrasing a reviewer can find. It would be measured like the others: three runs before and after, and new questions that name documents both ways (visible and not), since U04 alone would prove nothing.
+
+**Why not implement it now?** It adds a second reader of English and a new refusal path, and a fix shaped by one question is the thing to avoid. It needs its own questions first.
+
+### One thing that failed
+
+Nothing was tried, so nothing failed. What surprised: the model's query was identical in all 44 runs, so U04 is not a matter of chance. It will fail the same way until the design changes.
