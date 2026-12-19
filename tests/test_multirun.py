@@ -80,3 +80,9 @@ def test_an_empty_question_set_runs_nothing(monkeypatch, capsys) -> None:
     monkeypatch.setattr(sys, "argv", ["evaluate", "--set", "human_holdout"])
     assert asyncio.run(evaluate.main()) == 0
     assert "has no questions yet" in capsys.readouterr().out
+
+
+def test_retrieval_alone_measures_document_questions_and_leaves_out_compound_ones() -> None:
+    from bankassist.evaluate import document_questions
+    entries = [{"id": "D", "cites": ["x"]}, {"id": "C", "cites": ["x"], "figures": [{}]}, {"id": "M", "figures": [{}]}]
+    assert [e["id"] for e in document_questions(entries)] == ["D"]

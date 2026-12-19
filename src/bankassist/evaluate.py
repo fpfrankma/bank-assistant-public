@@ -76,9 +76,15 @@ def mark_all(entries: list[dict[str, Any]], results: dict[str, dict[str, Any]], 
     return rows
 
 
+def document_questions(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Questions that only ask what a document says. A compound question is left out: its text also asks
+    for a figure, so searching with the whole question measures something the assistant never does."""
+    return [e for e in entries if e.get("cites") and not e.get("figures")]
+
+
 def retrieval_alone(entries: list[dict[str, Any]], conn: psycopg.Connection) -> dict[str, Any]:
     """Recall of the search by itself on the document questions: no language model involved."""
-    documents = [e for e in entries if e.get("cites")]
+    documents = document_questions(entries)
     retriever = Retriever(conn, Embedder(), Reranker())
     missed = []
     for entry in documents:
