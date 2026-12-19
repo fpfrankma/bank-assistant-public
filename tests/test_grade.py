@@ -85,7 +85,11 @@ CHANGE = ({"id": "C", "expect": "answer", "figures": [
     {"metric": "net_interest_margin", "state": "OK", "quarter": "2026-09-30", "value": "4.11"}]}, answered("{F3} {F5}", DEPOSITS_GROWTH, NIM_OKLAHOMA))
 DOCUMENT = ({"id": "D", "expect": "answer", "cites": ["90 days or more"], "body_has_any": ["90"]},
             answered("A loan is nonaccrual after {N1} days in default [P1].", SEARCH_RESULT))
-CORRECT = {"one figure": ONE_FIGURE, "comparison": COMPARISON, "change and state": CHANGE, "document": DOCUMENT}
+# A compound question (2026-12-19): one figure and one definition, from two tools.
+COMPOUND = ({"id": "K", "expect": "answer", "category": "compound", "figures": [ROA], "cites": ["90 days or more"]},
+            answered("{F2} [P1]", TREND, SEARCH_RESULT))
+CORRECT = {"one figure": ONE_FIGURE, "comparison": COMPARISON, "change and state": CHANGE, "document": DOCUMENT,
+           "compound": COMPOUND}
 
 
 @pytest.mark.parametrize("name", CORRECT)
@@ -329,3 +333,22 @@ def test_a_passage_id_that_is_not_canonical_is_gated(pid: str) -> None:
     entry, result = DOCUMENT
     assert mark(entry, result).passed
     assert mark(entry, {**result, "text": result["text"].replace("[P1]", f"[{pid}]")}).gates
+
+
+# --- Compound questions (2026-12-19) -------------------------------------------------------------
+
+
+def test_a_compound_answer_needs_the_figure_and_the_passage() -> None:
+    entry = COMPOUND[0]
+    assert mark(entry, COMPOUND[1]).passed
+    passage_only = mark(entry, answered("[P1]", TREND, SEARCH_RESULT))
+    assert not passage_only.passed and passage_only.gates == ["wrong_number"]  # a required figure missing, as for any figure question
+    figure_only = mark(entry, answered("{F2}", TREND, SEARCH_RESULT))
+    assert not figure_only.passed and figure_only.gates == []
+    assert "no quoted passage contains the expected words" in figure_only.notes
+
+
+def test_a_quotation_still_fails_a_question_that_asks_only_for_a_figure() -> None:
+    verdict = mark(ONE_FIGURE[0], answered("{F2} [P1]", TREND, SEARCH_RESULT))
+    assert not verdict.passed and verdict.gates == []
+    assert "the answer quotes a passage that this figure question does not need" in verdict.notes

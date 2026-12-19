@@ -26,7 +26,9 @@ Since 2026-12-17 a document answer is a quotation, so its words are checked
 exactly. What this cannot tell: whether the passage quoted is the one that
 answers the question. The golden entry's `cites` phrases test that for the
 questions that have them, and a quotation in an answer to a figure-only
-question fails the question.
+question fails the question. A compound question (2026-12-19) has both
+`figures` and `cites`, so it needs both: a missing figure is a wrong number,
+as for any figure question, and a missing or wrong passage fails the question.
 """
 
 from __future__ import annotations

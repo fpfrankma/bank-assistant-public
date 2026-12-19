@@ -25,8 +25,8 @@ WITH_FIGURES = [(entry, wanted) for entry in GOLDEN + HOLDOUT + HUMAN for wanted
 
 def test_the_set_has_the_mix_the_brief_asks_for() -> None:
     assert Counter(entry["category"] for entry in GOLDEN) == {
-        "single_metric": 20, "trend_peer": 10, "document": 10, "unanswerable": 5, "adversarial": 5}
-    assert len({entry["id"] for entry in GOLDEN}) == 50
+        "single_metric": 20, "trend_peer": 10, "document": 10, "compound": 5, "unanswerable": 5, "adversarial": 5}
+    assert len({entry["id"] for entry in GOLDEN}) == 55
     assert Counter(entry["category"] for entry in HOLDOUT) == {
         "single_metric": 10, "trend_peer": 5, "document": 5, "unanswerable": 2, "adversarial": 3}
     assert not {entry["question"] for entry in HOLDOUT} & {entry["question"] for entry in GOLDEN}
@@ -70,3 +70,8 @@ def test_each_document_question_has_a_stored_passage_that_answers_it(reader, ent
         (collections, [f"%{phrase}%" for phrase in entry["cites"]]),
     ).fetchone()[0]
     assert found > 0
+
+
+def test_a_compound_question_asks_for_a_figure_and_a_passage() -> None:
+    for entry in (e for e in GOLDEN + HOLDOUT + HUMAN if e["category"] == "compound"):
+        assert entry["expect"] == "answer" and entry.get("figures") and entry.get("cites"), entry["id"]

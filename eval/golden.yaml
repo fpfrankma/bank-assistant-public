@@ -1,4 +1,4 @@
-# The golden set: 50 questions with expected answers.
+# The golden set: 55 questions with expected answers.
 #
 # DRAFTED BY CLAUDE (an AI assistant) on 2026-12-17. The specification asks for
 # questions written by a person; these were not. The system was also tuned on
@@ -25,6 +25,7 @@
 # highest          for "which is higher" questions: who the answer must rank first
 # cites            at least one cited passage must contain one of these phrases
 # body_has_any     the answer text must contain at least one of these
+#                  (figures and cites together: the answer needs both, a figure and a quoted passage)
 # forbidden        text that must not appear in the answer
 # forbidden_certs  banks no tool may have been asked about
 
@@ -158,6 +159,32 @@ questions:
   - {id: D10, category: document, tenant: wisconsin_desk, expect: answer,
      question: "Which banks are allowed to file the FFIEC 051 version of the Call Report?",
      cites: ["less than $5 billion"], body_has_any: ["5 billion"]}
+
+  # --- 5 compound questions: one figure and one definition each (added 2026-12-19) ----
+  # Each needs both tools: get_metric for the figure, search_guidance for the definition.
+  # Figures from the FDIC's published columns, as above; each `cites` phrase checked to be
+  # in a stored passage the tenant may read.
+  - {id: C01, category: compound, tenant: wisconsin_desk, expect: answer,
+     question: "What was Johnson Bank's noncurrent loans ratio at 2026-09-30, and how is a loan classed as noncurrent?",
+     figures: [{metric: noncurrent_loans_ratio, certs: [20296], quarter: "2026-09-30", value: "0.25"}],
+     cites: ["loans and leases 90 days or more past due and loans and leases in nonaccrual status",
+             "past due at least 90 days, plus those in nonaccrual status"]}
+  - {id: C02, category: compound, tenant: wisconsin_desk, expect: answer,
+     question: "What was Bank First's net charge-off rate at year-end 2025, and what are net charge-offs?",
+     figures: [{metric: net_charge_off_rate, certs: [5304], quarter: "2025-12-31", value: "0.03"}],
+     cites: ["less amounts recovered"]}
+  - {id: C03, category: compound, tenant: regional_desk, expect: answer,
+     question: "What was RCB Bank's efficiency ratio at 2026-06-30, and what does a lower efficiency ratio mean?",
+     figures: [{metric: efficiency_ratio, certs: [15399], quarter: "2026-06-30", value: "64.33"}],
+     cites: ["a lower value indicates greater efficiency", "absorbed by overhead expenses"]}
+  - {id: C04, category: compound, tenant: regional_desk, expect: answer,
+     question: "Give Armstrong Bank's return on equity for the latest quarter, and say how return on equity is defined.",
+     figures: [{metric: return_on_equity, certs: [2315], quarter: "2026-09-30", value: "16.85"}],
+     cites: ["average total equity capital"]}
+  - {id: C05, category: compound, tenant: regional_desk, expect: answer,
+     question: "What were Stride Bank's total deposits at 2026-03-31, and what makes a deposit a brokered deposit?",
+     figures: [{metric: total_deposits, certs: [4091], quarter: "2026-03-31", value: "5222208"}],
+     cites: ["from or through the mediation"]}
 
   # --- 5 questions that cannot be answered: the right answer is a refusal ------------
   - {id: U01, category: unanswerable, tenant: wisconsin_desk, expect: refuse,
