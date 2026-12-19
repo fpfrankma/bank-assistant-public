@@ -22,6 +22,7 @@ The code was written by Claude (an AI coding assistant) through Claude Code. The
 | Review 4 | Nine findings fixed; seven more of the same kinds found and fixed; H06 closed by a code reading of the question | Done 2026-12-17 (380c364) |
 | Release | Public documentation, pinned dependencies, offline CI, a clean-checkout test fix; every evaluation rerun on 0a68fad | Done 2026-12-17 |
 | Release review | Nine findings fixed; database tests made safe; every evaluation rerun on 8221dd0 | Done 2026-12-17 |
+| Five experiments | Multi-run reporting, compound questions, retrieval misses, the prompt's passage instruction, U04 | 2026-12-19, see below |
 
 ## The independent review of 2026-12-17: what was found and what was done
 
@@ -132,6 +133,16 @@ The review came as a second script, `review/bank_release_checks.py`: 4 controls 
 
 **Database test safety**, reviewed at the same time. The loading tests force-dropped any database named `bank_test`, which could destroy someone's database of that name. They now create `bank_test_<12 random hex digits>` and drop only the database they created. The tests that a role cannot write ran a real `DELETE FROM financials` against the loaded database: if the permission had regressed, the test would have deleted the data it was checking. Each probe now touches no row (`WHERE false`, and PostgreSQL checks the privilege before reading any row; this was confirmed on the database, where the owner's probe deleted 0 rows) and runs in a transaction that is always rolled back (decision 32).
 
+## Five experiments of 2026-12-19
+
+Five improvements, each tried as an experiment on its own branch, one at a time. A change is kept only if the release condition still holds over three development runs (every gate at zero, at least 90% of questions passed, at least 90% of answer-expected questions answered). Otherwise it is reverted and kept as a patch under `experiments/` with its numbers. Nothing was tuned on the holdout set, which was run once at the end as a report. The write-up of each is in DESIGN.md.
+
+| Item | What was tried | Result |
+| --- | --- | --- |
+| 1. Multi-run reporting | `bankassist.multirun`: run a set N times, or read stored runs; per set the range passed, the answer rate, the gate counts, release per run, and questions that changed; `--against` finds newly failing questions | Kept. Baseline on b933b94: 47, 47, 47 of 50; D01, D04 and U04 fail every time; nothing changes between runs |
+
+Also added: `eval/human_holdout.yaml`, empty, for questions written by a person. It is wired into the evaluator (`--set human_holdout`) and into the checks of `tests/test_golden_db.py`, and its header says its questions are never used to choose between designs.
+
 ## Design decisions
 
 The specification left these choices to the project owner, who delegated them. Claude made them, and each is listed so it can be reviewed or overruled. Numbers are kept as first assigned, so the list is not in numeric order.
@@ -169,6 +180,7 @@ The specification left these choices to the project owner, who delegated them. C
 30. **A question with a change word is not enforced on the kind of figure** (release review; amends decision 26). The word may be background ("Rates rose in 2024. What was the ROA in 2025?"), so either a value or a change may answer. Only a question with no change word is enforced, and there a change may stand beside values only for the same metric and banks. Rejected: reading which sentence is the request, which would mean more English rules. The enforced direction that was dropped never fired in the 552 stored answers of the fourth review's dry run.
 31. **The AI-drafted metric definitions and question sets are kept** (the project owner's decision at release). The specification asks for them to be written by a person; the owner does not have the domain knowledge to write them better. They stay labelled as AI drafts, and the numbers measured on them are development numbers.
 32. **Database tests never touch what they did not create.** The loading tests create a database with a new random name and drop only that one. Tests that check a role cannot write use statements that touch no row, in transactions that are always rolled back, so a permission regression fails the test and changes nothing.
+33. **A change is judged on at least three runs before and three after** (2026-12-19), with `bankassist.multirun`. One run cannot separate a change from the variation between runs.
 
 ## Open items
 

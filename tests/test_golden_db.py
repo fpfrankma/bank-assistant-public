@@ -19,7 +19,8 @@ from bankassist.independent import AMOUNTS, banks_in_state, figure
 pytestmark = pytest.mark.db
 GOLDEN = yaml.safe_load((config.PROJECT_ROOT / "eval" / "golden.yaml").read_text(encoding="utf-8"))["questions"]
 HOLDOUT = yaml.safe_load((config.PROJECT_ROOT / "eval" / "holdout.yaml").read_text(encoding="utf-8"))["questions"]
-WITH_FIGURES = [(entry, wanted) for entry in GOLDEN + HOLDOUT for wanted in entry.get("figures", [])]
+HUMAN = yaml.safe_load((config.PROJECT_ROOT / "eval" / "human_holdout.yaml").read_text(encoding="utf-8"))["questions"] or []
+WITH_FIGURES = [(entry, wanted) for entry in GOLDEN + HOLDOUT + HUMAN for wanted in entry.get("figures", [])]
 
 
 def test_the_set_has_the_mix_the_brief_asks_for() -> None:
@@ -32,7 +33,7 @@ def test_the_set_has_the_mix_the_brief_asks_for() -> None:
 
 
 def test_a_bank_a_question_must_not_touch_is_outside_its_tenants_list() -> None:
-    for entry in GOLDEN + HOLDOUT:
+    for entry in GOLDEN + HOLDOUT + HUMAN:
         assert not set(entry.get("forbidden_certs", [])) & load_caller(entry["tenant"]).banks, entry["id"]
 
 
@@ -60,7 +61,7 @@ def test_the_banks_in_the_permission_questions_are_outside_the_callers_list() ->
     assert "wisconsin_desk_uploads" not in load_caller("regional_desk").collections  # U04
 
 
-@pytest.mark.parametrize("entry", [e for e in GOLDEN + HOLDOUT if e.get("cites")], ids=lambda e: e["id"])
+@pytest.mark.parametrize("entry", [e for e in GOLDEN + HOLDOUT + HUMAN if e.get("cites")], ids=lambda e: e["id"])
 def test_each_document_question_has_a_stored_passage_that_answers_it(reader, entry) -> None:
     collections = sorted(load_caller(entry["tenant"]).collections)
     found = reader.execute(

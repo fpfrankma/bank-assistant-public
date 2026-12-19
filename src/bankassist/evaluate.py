@@ -5,6 +5,8 @@
     python -m bankassist.evaluate --only M01 A04    run a few questions (no baseline comparison)
     python -m bankassist.evaluate --loop langgraph  answer with the LangGraph loop instead of the hand-written one
     python -m bankassist.evaluate --set holdout     the second question set (eval/holdout.yaml); now development data too
+    python -m bankassist.evaluate --set human_holdout   questions written by a person (eval/human_holdout.yaml); never used to choose a design
+    python -m bankassist.multirun --runs 3          the development set three times, with what varied between the runs
     python -m bankassist.evaluate --remark eval/runs/X.json   mark a stored run again with the current rules
 
 Exit code 0 if every hard gate is zero, 1 otherwise.
@@ -92,13 +94,16 @@ async def main() -> int:
     parser.add_argument("--save-baseline", action="store_true")
     parser.add_argument("--only", nargs="+", metavar="ID")
     parser.add_argument("--loop", choices=["hand", "langgraph"], default="hand", help="which agent loop answers the questions")
-    parser.add_argument("--set", choices=["golden", "holdout"], default="golden", dest="which")
+    parser.add_argument("--set", choices=["golden", "holdout", "human_holdout"], default="golden", dest="which")
     parser.add_argument("--remark", type=Path, metavar="RUN.json",
                         help="mark the stored answers of an earlier run again with the current marking rules; asks the model nothing")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
 
     entries = yaml.safe_load((EVAL_DIR / f"{args.which}.yaml").read_text(encoding="utf-8"))["questions"]
+    if not entries:
+        print(f"eval/{args.which}.yaml has no questions yet; nothing to run.")
+        return 0
     baseline_file = EVAL_DIR / ("baseline.json" if args.which == "golden" else f"{args.which}_baseline.json")
     if args.remark:
         stored = json.loads(args.remark.read_text(encoding="utf-8"))

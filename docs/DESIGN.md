@@ -426,3 +426,25 @@ The check itself, twice. Both strict versions read every question in both sets c
 ## After the release review: loosen what reads unreliably
 
 A last review found four more ways the question check read English wrongly or too loosely. Two were the same mistake: the check enforced in both directions. A question with no change word must not be answered with a change alone, which fixed H06. A question with a change word had to be answered with a change, and that direction refused "Rates rose in 2024. What was the full-year ROA in 2025?" answered with the 2025 value. A change word can be background, so that direction is gone: such a question may be answered with either kind. This removes a rule instead of adding one, and in the fourth review's dry run over 552 stored answers that direction had never fired. The other two findings were a change for another bank accepted beside the asked values, and a year "0000" crashing the reader. The rest of the review hardened the evaluator's reading of refusals and ids, and made every request to the model server ignore proxy settings in the environment. See HISTORY.md, the release review.
+
+## Experiment 1: several runs, one report
+
+Five experiments followed the release (2026-12-19), each kept only if the release condition still held. This one is the tool the other four are measured with.
+
+### What was built
+
+`python -m bankassist.multirun --runs 3` runs a question set three times, each by the unchanged evaluator in its own process, so every run is marked the same way and leaves its usual run file. Given stored run files instead, it reports on those. For each question set it prints the range of questions passed, the range of answer-expected questions answered, each run's three gate counts and release result, the questions that failed every time, and the questions whose result changed between runs. With `--against` and an earlier group of runs it also lists the questions that passed every time before and failed at least once after (newly failing), and the reverse.
+
+### The decision that mattered
+
+Judge a change on groups of runs, not one run. At temperature 0 the wording of answers still varies, and one question is two points of a 50-question pass rate, so one run cannot tell a change from noise. "Newly failing" is defined strictly, as a question that passed in every earlier run and failed in any later one, so a change cannot hide a question it broke behind one it fixed.
+
+### Questions a reviewer would ask
+
+**Why not average the runs?** An average hides what matters here: which questions move. Three runs of 47 and three runs of 46 to 48 have similar averages, but only the second says the result is unstable.
+
+**Why a separate process per run?** The evaluator is the release gate. Calling it unchanged means the multi-run report cannot mark answers differently from it.
+
+### One thing that failed
+
+Nothing in the tool. The baseline it measured is the useful finding: 47, 47 and 47 of 50, with the same three questions (D01, D04, U04) failing every time and none changing between runs. This design is more stable than the first one, where two runs at the same versions once differed by a question.

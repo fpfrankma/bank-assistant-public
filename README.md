@@ -193,6 +193,8 @@ python -m pytest                                   # all 528 tests
 python -m bankassist.evaluate                      # 50 development questions; exit code 1 if the release condition fails
 python -m bankassist.evaluate --set holdout        # the second set
 python -m bankassist.evaluate --loop langgraph     # the same, through the LangGraph loop
+python -m bankassist.multirun --runs 3             # three runs, with the range passed and the questions that changed
+python -m bankassist.evaluate --set human_holdout  # questions written by a person; empty until they are written
 python -m bankassist.tamper eval/baseline.json     # falsify every correct answer; count what the evaluator catches
 python -m bankassist.trace_report                  # serving numbers from today's traces; the slowest request explained
 ```

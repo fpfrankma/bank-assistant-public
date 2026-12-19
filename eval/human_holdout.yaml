@@ -1,0 +1,25 @@
+# The human holdout set: questions written by a person.
+#
+# Every question in this file must be written by a person who did not build the
+# system: not drafted by an AI, and not changed after seeing how the assistant
+# answered it. The other two sets were drafted by AI and have been used for
+# development, so this is the only set whose result can be called a measurement.
+#
+# These questions are never used to choose between designs, tune a setting or
+# fix a failure. Run the set once for a release candidate and report the result
+# as it comes:
+#
+#     python -m bankassist.evaluate --set human_holdout
+#
+# Format: the same as eval/golden.yaml; its header explains every field. Give
+# expected figures from the FDIC's published columns: tests/test_golden_db.py
+# checks every figure and every `cites` phrase here against the stored data, as
+# it does for the other sets. For example (not a real entry):
+#
+#   - {id: P01, category: single_metric, tenant: wisconsin_desk, expect: answer,
+#      question: "...",
+#      figures: [{metric: return_on_assets, certs: [20296], quarter: "2026-09-30", value: "..."}]}
+#
+# Questions are added below by a person.
+
+questions: []
