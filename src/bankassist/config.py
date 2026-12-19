@@ -54,7 +54,7 @@ LLM_MODEL = os.environ.get("BANK_LLM_MODEL", "bank-qwen")  # built from models/M
 # Extra request fields. reasoning_effort "none" turns off the model's hidden
 # thinking on Ollama; set BANK_LLM_REASONING to "" for a server that rejects it.
 LLM_REASONING_EFFORT = os.environ.get("BANK_LLM_REASONING", "none")
-SYSTEM_PROMPT_FILE = PROJECT_ROOT / "prompts" / "system_v3.txt"
+SYSTEM_PROMPT_FILE = PROJECT_ROOT / "prompts" / "system_v9.txt"
 
 # --- Agent loop limits ------------------------------------------------------
 MAX_STEPS = 6  # model calls per question
