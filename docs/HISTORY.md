@@ -141,6 +141,9 @@ Five improvements, each tried as an experiment on its own branch, one at a time.
 | --- | --- | --- |
 | 1. Multi-run reporting | `bankassist.multirun`: run a set N times, or read stored runs; per set the range passed, the answer rate, the gate counts, release per run, and questions that changed; `--against` finds newly failing questions | Kept. Baseline on b933b94: 47, 47, 47 of 50; D01, D04 and U04 fail every time; nothing changes between runs |
 | 2. Compound questions | Five development questions (C01 to C05), each one figure and one definition; grader unchanged, tests pin that a compound answer needs both | Kept. 51, 51, 51 of 55, release pass; both tools called in 15 of 15 answers; C03 fails every run (no efficiency-ratio passage clears the threshold); no question newly failing |
+| 3. Retrieval misses | A glossary entry starts its own passage (7,020 to 7,034 passages, index 1226ee93e215); measured first on the tuning file in a copy of the database | Kept. Tuning recall 12 to 14 of 16 at 3.0, false accepts 0 of 10 before and after; 53, 53, 53 of 55, release pass; D04 and C03 now pass; no question newly failing; falsified copies 914 of 914. D01 still misses (a vocabulary gap) |
+
+Found on the way: the tool server never received the project's own settings (`BANK_*`), because the MCP client starts it with a minimal environment. With `BANK_READER_DSN` set, the tools answered from one database and the evaluator marked against another. Fixed in 349ba72, with a test.
 
 Also added: `eval/human_holdout.yaml`, empty, for questions written by a person. It is wired into the evaluator (`--set human_holdout`) and into the checks of `tests/test_golden_db.py`, and its header says its questions are never used to choose between designs.
 
@@ -182,6 +185,8 @@ The specification left these choices to the project owner, who delegated them. C
 31. **The AI-drafted metric definitions and question sets are kept** (the project owner's decision at release). The specification asks for them to be written by a person; the owner does not have the domain knowledge to write them better. They stay labelled as AI drafts, and the numbers measured on them are development numbers.
 32. **Database tests never touch what they did not create.** The loading tests create a database with a new random name and drop only that one. Tests that check a role cannot write use statements that touch no row, in transactions that are always rolled back, so a permission regression fails the test and changes nothing.
 33. **A change is judged on at least three runs before and three after** (2026-12-19), with `bankassist.multirun`. One run cannot separate a change from the variation between runs.
+34. **A glossary entry is a passage of its own** (2026-12-19). Rejected: lowering the relevance threshold to reach definitions buried in mixed passages. Cost: 14 more passages, and stored runs from before the change can only be re-marked against the old index.
+35. **The tool server receives the project's settings (`BANK_*`) and nothing else from the environment** (2026-12-19).
 
 ## Open items
 
@@ -196,6 +201,7 @@ The specification left these choices to the project owner, who delegated them. C
 
 ## Maintenance notes
 
+- `--remark` marks a stored run against the passages stored now. Runs made before 2026-12-19 14:00 quote passages of index 11a0e3dd2b79 (chunker v1), so re-marking them needs that index rebuilt: check out `src/bankassist/chunker.py` from b2f06a5 and run `python -m bankassist.load_docs`. Their stored marks are unaffected.
 - When the FDIC data is refreshed, `tests/hand_checked.yaml` must be redone. A test fails with that message if the loaded data version is not `risview_20261119164126`.
 
 ## Measurement log

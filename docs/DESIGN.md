@@ -470,3 +470,25 @@ No new marking rule. A quotation fails a figure question only when the entry has
 ### One thing that failed
 
 The hypothesis. The prompt frames the two kinds of question as either/or, and that looked like the reason no stored run had called both tools. The reason was simpler: no question had needed both. Result: 51, 51 and 51 of 55, release pass in all three runs, no earlier question newly failing, and C01, C02, C04 and C05 passing every time.
+
+## Experiment 3: one glossary entry, one passage
+
+### What was built
+
+The chunker starts a new passage at each glossary entry: a sentence that opens with a short term and a dash ("Earning assets – all loans and other investments that earn interest or dividend income.") or with a lettered term and its verb ("(b) Time deposits are ..."). An entry's passage does not repeat the sentence before it, which belongs to another term, and it may be as short as six words. A term is at most six words and starts with a capitalised word, so a heading in capitals ("SCHEDULE RC-E – ...") or a long clause with a dash does not count. The passage index went from 7,020 to 7,034 passages (index 1226ee93e215).
+
+### The decision that mattered
+
+Change what a passage is, not the threshold. The FDIC's notes to users are a glossary, and a 90-word passage held three or four of its terms. A question about one term was scored against text mostly about the others: the efficiency ratio's definition scored 1.53, against a threshold of 3.0. Rejected: lowering the threshold, which would let more of everything through, the unanswerable questions included.
+
+### Questions a reviewer would ask
+
+**How was it measured before the full evaluation?** On `tests/dev_retrieval.yaml`, in a copy of the database, so the live index was not touched until the change was kept. Recall at 3.0 went from 12 to 14 of 16. The ten unanswerable questions scored exactly as before (the highest 1.88), so none returns a passage. The efficiency ratio's definition went from 1.53 to 7.59, and "what does the efficiency ratio measure" from 2.08 to 8.51. Net interest margin, return on assets and equity, net charge-offs and noncurrent loans all scored higher too.
+
+**Did it help the answers?** Three runs: 53, 53 and 53 of 55, release pass, against 51 three times before. D04 (earning assets) and C03 (what a lower efficiency ratio means) now pass every time, and no question newly fails. 914 of 914 falsified copies of the correct answers are caught.
+
+**Why does D01 still fail?** It asks for the shortest maturity a time deposit can have. The Call Report glossary answers in terms of withdrawals within six days and seven days' simple interest, and never uses the word "maturity" in that entry. The passage is now on its own, but it still scores below the threshold. That is a vocabulary gap, not a passage-boundary problem, and this change was not meant to close it.
+
+### One thing that failed
+
+The first measurement. The evaluation was pointed at the copy with `BANK_READER_DSN`, and the first run failed 17 questions. The cause was outside the experiment: the MCP client starts the tool server with only a minimal environment, so no `BANK_*` setting reached the tools. The tools answered from the live index while the evaluator marked against the copy. Every documented setting (`BANK_RELEVANCE_THRESHOLD`, `BANK_CHUNK_WORDS` and the rest) had the same gap. The tool server now receives the project's own settings and nothing else, with a test. The invalid run was set aside in `data/invalid-runs/` and is not counted.
