@@ -9,6 +9,7 @@ stored index always matches documents.yaml and running it twice changes nothing.
 from __future__ import annotations
 
 import hashlib
+import json
 from datetime import datetime, timezone
 
 import psycopg
@@ -16,7 +17,7 @@ import yaml
 
 from bankassist import config
 from bankassist.chunker import CHUNKER_VERSION, chunk_pages
-from bankassist.doc_fetch import fetch_all, local_file
+from bankassist.doc_fetch import fetch_all, local_file, not_as_listed
 from bankassist.doc_text import pages_of
 from bankassist.embed import Embedder
 
@@ -41,7 +42,9 @@ def build(conn: psycopg.Connection, docs: list[dict], embedder: Embedder) -> dic
         path = local_file(doc)
         pages = pages_of(path)
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        fingerprint.update(f"{doc['id']}:{digest}:{doc['superseded']}:{doc['collection']};".encode())
+        # Everything that is searched, shown or printed with a passage: a corrected title is another index.
+        fingerprint.update(json.dumps([doc["id"], digest, doc["superseded"], doc["collection"], doc["title"], doc["agency"],
+                                       doc.get("url"), str(doc["published"]), doc.get("superseded_by")]).encode())
         doc_rows.append((doc["id"], doc["collection"], doc["title"], doc["agency"], doc.get("url"),
                          str(doc["published"]), doc["superseded"], doc.get("superseded_by"), digest, len(pages)))
         for chunk in chunk_pages(pages):
@@ -77,6 +80,10 @@ def build(conn: psycopg.Connection, docs: list[dict], embedder: Embedder) -> dic
 if __name__ == "__main__":
     documents = read_list()
     requests = fetch_all(documents)
+    changed = not_as_listed(documents)
+    if changed:
+        print(f"WARNING: not the files documents.yaml describes, so their printed dates may be wrong: {changed}. "
+              "Look at each, then correct `published` and `sha256`.")
     with psycopg.connect(config.OWNER_DSN) as connection:
         result = build(connection, documents, Embedder())
     print(f"{requests} files fetched. Stored {result['documents']} documents as {result['chunks']} passages.")

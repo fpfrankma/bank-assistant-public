@@ -34,7 +34,7 @@ STATEMENT = re.compile(
 RANKING = re.compile(
     rf"^(?P<label>[A-Za-z][A-Za-z \-]*?), quarter ending (?P<quarter>{DATE}), from highest to lowest: "
     rf"(?P<entries>.+?)(?P<ids>(?: \[F[1-9][0-9]*\])+)\.$")
-QUOTE = re.compile(r'^"(?P<text>.+)" \[(?P<id>P[1-9][0-9]*)\]$')
+QUOTE = re.compile(r'^"(?P<text>[^"]+)" \[(?P<id>P[1-9][0-9]*)\]$')
 AMOUNT = re.compile(r"^(?P<sign>-?)(?:(?P<percent>[0-9]+(?:\.[0-9]+)?)%|\$(?P<dollars>[0-9]{1,3}(?:,[0-9]{3})*) thousand|(?P<points>[0-9]+(?:\.[0-9]+)?) percentage points)$")
 # The two reasons a figure can be missing, and nothing after them.
 NOT_AVAILABLE = re.compile(r"not available \((not defined: [a-z ,\-]+ is zero|[0-9]+ of [0-9]+ banks have a missing input|[0-9]+ of [0-9]+ banks have no report for this quarter)\)")

@@ -51,8 +51,35 @@ def test_a_short_document_keeps_every_line() -> None:
     assert drop_repeated_lines(pages) == pages
 
 
-def test_a_word_split_across_two_lines_is_rejoined() -> None:
-    assert sentences(["The loan is in non-\naccrual status."]) == [(1, "The loan is in nonaccrual status.")]
+def test_a_word_split_across_two_lines_is_rejoined_as_the_document_writes_it() -> None:
+    assert sentences(["The loan is in non-\naccrual status.", "Nonaccrual loans."])[0] == (1, "The loan is in nonaccrual status.")
+    for kept in ("open-end", "closed-end", "310-10", "1-4"):  # never seen unbroken: the hyphen is the document's own
+        first, second = kept.split("-")
+        assert sentences([f"See {first}-\n{second} here."]) == [(1, f"See {kept} here.")]
+    assert sentences(["A run-\noff of the run-off and the runoff."]) == [(1, "A run-off of the run-off and the runoff.")]
+    assert sentences(["Items 1-\n4 of 14."]) == [(1, "Items 1-4 of 14.")]  # a range is never closed up
+
+
+def test_rules_that_differ_only_in_a_number_stay_and_page_numbers_go() -> None:
+    filler = [f"{word} line of the page." for word in ("First", "Second", "Third", "Fourth", "Fifth")]
+    pages = ["\n".join(["HEADER", *(f"{f} {'abcdef'[i]}" for f in filler), f"Charge off after {30 * i + 90} days.",
+                        *(f"{f} {'uvwxyz'[i]}" for f in filler), str(i + 1)]) for i in range(6)]
+    cleaned = drop_repeated_lines(pages)
+    assert [f"Charge off after {30 * i + 90} days." in page for i, page in enumerate(cleaned)] == [True] * 6
+    assert all("HEADER" not in page and page.splitlines()[-1].startswith("Fifth") for page in cleaned)
+
+
+def test_a_short_sentence_between_two_long_ones_is_kept() -> None:
+    long = lambda word: " ".join([word.capitalize()] + [word] * (MAX_WORDS - 6)) + "."
+    short = "This short rule must not be lost here at all."
+    chunks = chunk_pages([f"{long('alpha')} {short}", long("beta")])
+    assert [short in c.text for c in chunks] == [True, False]
+    assert chunk_pages([long("alpha"), short])[-1].text.endswith(short) and chunk_pages([long("alpha"), short])[-1].page_end == 2
+
+
+def test_the_tail_of_a_sentence_over_the_limit_is_kept() -> None:
+    chunks = chunk_pages([" ".join(["Word"] + ["word"] * (MAX_WORDS + 5)) + " end."])
+    assert len(chunks) == 1 and chunks[0].text.endswith("word end.")
 
 
 def test_leftovers_shorter_than_fifteen_words_are_dropped() -> None:

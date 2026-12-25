@@ -189,7 +189,7 @@ python review/bank_release_checks.py               # 13 checks: question reading
 **Full**, with the database loaded and the models available:
 
 ```bash
-python -m pytest                                   # all 631 tests
+python -m pytest                                   # all 637 tests
 python -m bankassist.evaluate                      # 55 development questions; exit code 1 if the release condition fails
 python -m bankassist.evaluate --set holdout        # the second set
 python -m bankassist.evaluate --loop langgraph     # the same, through the LangGraph loop
@@ -207,9 +207,9 @@ can no longer test. That says nothing about the assistant itself.
 ## Limitations
 
 - **A change in a ratio is the difference between the two printed values.** Both are rounded to two decimals first, so the change can be off by up to 0.01 percentage points, and a smaller change prints as "no change (0.00 percentage points)".
-- **The choice of passage is still the model's.** A quotation cannot misstate its source, but it can be the wrong passage, or one more than needed. Relevance is checked only through each question's expected phrases.
+- **The choice of passage is still the model's.** A quotation is the stored passage word for word (the text extracted from the regulator's file, without running headers), but it can be the wrong passage, or one more than needed. Relevance is checked only through each question's expected phrases.
 - **The search does not know which document a question names.** Asked by the regional desk what "the desk note" says, the assistant quotes public passages on the same topic. The note itself stays out of reach, but the answer is to a different question (U04). A general fix, resolving a named document the way `find_bank` resolves a bank, is proposed in `docs/DESIGN.md`, experiment 5.
-- **Quotations can be long and start mid-sentence.** Passages are at most 90 words, split from PDF text.
+- **Quotations can be long and start mid-sentence.** Passages are about 90 words at most, split from PDF text. Quotation marks inside a passage are printed as single ones.
 - **The period is read from the question but not enforced.** Code enforces the *kind* of figure in one direction: a question with no change word is not answered with a change alone. A question that names a trend or a comparison ("over time", "compare", "versus") is not checked at all, so it can be answered with a change alone. A question with a change word may be answered with either kind, because the word may be background ("Rates rose in 2024. What was the ROA in 2025?"). Quarters named in free English proved too unreliable to enforce, so a mismatch only triggers a hint to the model. A wrong-period answer is caught by the evaluator, not the runtime.
 - **A definition worded differently from the question is missed.** D01 asks for a time deposit's shortest maturity; the glossary answers in terms of withdrawals within six days and never says "maturity" there, so its passage scores under the relevance threshold and the assistant refuses. Since glossary entries became passages of their own, short definitions buried among other terms are found (D04, C03).
 - **The model sometimes declines answerable questions,** and it is sensitive to its prompt. Three rewritten prompts scored 41, 43 and 40 of 50 against 47 for the released one, with all gates at zero each time.
@@ -227,7 +227,7 @@ can no longer test. That says nothing about the assistant itself.
 | `metrics.yaml`, `tenants.yaml`, `documents.yaml` | The metric menu with FDIC field definitions, the two simulated tenants, the document list |
 | `prompts/` | The released prompt (`system_v3.txt`) and the trial prompts that were measured and not adopted |
 | `eval/` | Question sets, the baseline run, every evaluation run, and a traced slow answer |
-| `tests/` | 588 tests; those marked `db` need the loaded database, and never change what they did not create |
+| `tests/` | 637 tests; those marked `db` need the loaded database, and never change what they did not create |
 | `review/` | Two independent reviewers' regression scripts, run offline against stored answers |
 | `experiments/` | Designs that were built, measured and rejected, with their numbers |
 | `docs/SPECIFICATION.md` | The specification the project was built from, including the eight hard rules |

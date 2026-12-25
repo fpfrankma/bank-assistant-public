@@ -6,6 +6,7 @@ file is fetched again: the old text must not be stored under the new date."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from pathlib import Path
@@ -26,6 +27,13 @@ def local_file(doc: dict, folder: Path = config.DOCUMENTS_DIR) -> Path:
 
 def _edition(doc: dict) -> dict:
     return {"url": doc["url"], "published": str(doc.get("published"))}
+
+
+def not_as_listed(docs: list[dict], folder: Path = config.DOCUMENTS_DIR) -> list[str]:
+    """The documents whose file is not the one the list was written from (its `sha256`). Several addresses name no
+    edition, so a publisher can replace the file; the date printed under a quotation would then be the old one's."""
+    return [doc["id"] for doc in docs if doc.get("sha256") and local_file(doc, folder).exists()
+            and hashlib.sha256(local_file(doc, folder).read_bytes()).hexdigest() != doc["sha256"]]
 
 
 def fetch_all(docs: list[dict], folder: Path = config.DOCUMENTS_DIR) -> int:
@@ -59,6 +67,8 @@ def fetch_all(docs: list[dict], folder: Path = config.DOCUMENTS_DIR) -> int:
                     break
                 time.sleep(2 ** (attempt + 1))
             response.raise_for_status()
+            if doc["format"] == "pdf" and not response.content.lstrip()[:5] == b"%PDF-":
+                raise ValueError(f"{doc['id']}: {doc['url']} did not answer with a PDF (a notice or an error page?); nothing was stored")
             path.write_bytes(response.content)
             note(doc)
     return sent

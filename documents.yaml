@@ -4,6 +4,7 @@
 # own public website on 2026-12-17. That is the check that it is public.
 #
 # published      the date as printed on the document, or the date its index page gives
+# sha256         the file this entry was written from; load_docs warns when the fetched file is another one
 # superseded     true if a newer edition is also listed here. No agency page labels the
 #                older editions "superseded"; `superseded_basis` says how it was decided.
 # collection     who may read it (see tenants.yaml)
@@ -20,6 +21,7 @@ documents:
     published: "September 2026"
     url: https://www.fdic.gov/bank-financial-reports/ffiec-031-and-041-general-instructions-september-2026.pdf
     format: pdf
+    sha256: 4ab41fc6055d52c0cc7aa795f16b3b3474c1c8fc4901856615e141e915456a05
     superseded: false
     collection: public_guidance
   - id: cr-ri
@@ -28,6 +30,7 @@ documents:
     published: "March 2024"
     url: https://www.fdic.gov/resources/bankers/call-reports/crinst-031-041/2024/031-041-324-ri.pdf
     format: pdf
+    sha256: 67cd7b3f2694ff73fe5766e2e79befbf536965151a40a51d098c359e76e1c695
     superseded: false
     collection: public_guidance
   - id: cr-ri-b
@@ -36,6 +39,7 @@ documents:
     published: "March 2024"
     url: https://www.fdic.gov/resources/bankers/call-reports/crinst-031-041/2024/031-041-324-ri-b.pdf
     format: pdf
+    sha256: 1f1e81a51dc956dabe9b85468e74615fceb3938d5ebacf91d13a4be7963336ed
     superseded: false
     collection: public_guidance
   - id: cr-rc
@@ -44,6 +48,7 @@ documents:
     published: "March 2024"
     url: https://www.fdic.gov/resources/bankers/call-reports/crinst-031-041/2024/031-041-324-rc.pdf
     format: pdf
+    sha256: 73cb63e58bda8d4349a450c93f7ef5c56a7b9c26f5cf9e18f8477e89bf63e992
     superseded: false
     collection: public_guidance
   - id: cr-rc-c
@@ -52,6 +57,7 @@ documents:
     published: "December 2025"
     url: https://www.fdic.gov/bank-financial-reports/ffiec-031-and-041-schedule-rc-c-loans-and-lease-financing-receivables
     format: pdf
+    sha256: 3c4b2a8c59ad52e08c5b64d792e378a6e70579549aee995595a7d07fecb93c89
     superseded: false
     collection: public_guidance
   - id: cr-rc-e
@@ -60,6 +66,7 @@ documents:
     published: "September 2026"
     url: https://www.fdic.gov/bank-financial-reports/031-041-926rc-e-final.pdf
     format: pdf
+    sha256: a034596975f553d4b89e1b9230d4dc2134c4faacd5967dcff7b1968efaf955ab
     superseded: false
     collection: public_guidance
   - id: cr-rc-k
@@ -68,6 +75,7 @@ documents:
     published: "March 2024"
     url: https://www.fdic.gov/resources/bankers/call-reports/crinst-031-041/2024/031-041-324-rc-k.pdf
     format: pdf
+    sha256: 68f39e85318da54b225743be0f4794f39d1bc68d2c350e77ca9fd95c3a1b2926
     superseded: false
     collection: public_guidance
   - id: cr-rc-n
@@ -76,6 +84,7 @@ documents:
     published: "December 2025"
     url: https://www.fdic.gov/bank-financial-reports/ffiec-031-and-041-schedule-rc-n-past-due-and-nonaccrual-loans-leases-and
     format: pdf
+    sha256: 849109560e8692dac607efdf6d134598960824320df6161ce1b7be2e33bad39d
     superseded: false
     collection: public_guidance
   - id: cr-glossary
@@ -84,6 +93,7 @@ documents:
     published: "September 2026"
     url: https://www.fdic.gov/bank-financial-reports/031-041-926gloss-9-30-2026-final.pdf
     format: pdf
+    sha256: c97459dccbeb4721fed2adfeb47769a869c34e102237177bcc0ef1e47840b68f
     superseded: false
     collection: public_guidance
 
@@ -94,6 +104,7 @@ documents:
     published: "November 2026"
     url: https://www.fdic.gov/resources/supervision-and-examinations/examination-policies-manual/section2-1.pdf
     format: pdf
+    sha256: 1f89b420ae3375c0ba00c53600d3c2e9a4d29bdc89634b121a10b9911cdfaef9
     superseded: false
     collection: public_guidance
   - id: rms-asset-quality
@@ -102,6 +113,7 @@ documents:
     published: "October 2025"
     url: https://www.fdic.gov/risk-management-manual-examination-policies/section-31-asset-quality.pdf
     format: pdf
+    sha256: f22c5c7cd9df71686b95f0462dde71d2eb9f208ef5c029167776c93a8e9a61ad
     superseded: false
     collection: public_guidance
   - id: rms-loans
@@ -110,6 +122,7 @@ documents:
     published: "November 2026"
     url: https://www.fdic.gov/resources/supervision-and-examinations/examination-policies-manual/section3-2.pdf
     format: pdf
+    sha256: 1ce3aed369f9cf9bff19f4d32009ada8b3adde7c06572349eb5a13a7bf2bbd2c
     superseded: false
     collection: public_guidance
   - id: rms-earnings
@@ -118,6 +131,7 @@ documents:
     published: "November 2026"
     url: https://www.fdic.gov/resources/supervision-and-examinations/examination-policies-manual/section5-1.pdf
     format: pdf
+    sha256: 382c9536a46c2da4f6fe3c020db62d0d6a8b21bf7a80c5c06b0d15e165dd9e68
     superseded: false
     collection: public_guidance
   - id: rms-liquidity
@@ -126,6 +140,7 @@ documents:
     published: "November 2026"
     url: https://www.fdic.gov/risk-management-manual-examination-policies/section-61-liquidity-and-funds-management.pdf
     format: pdf
+    sha256: af9850628f00e2bd0e54d06861b1e884bf33a3f3ce157a7c7efe87cc1f3b3656
     superseded: false
     collection: public_guidance
 
@@ -136,6 +151,7 @@ documents:
     published: "Third Quarter 2026"
     url: https://www.fdic.gov/quarterly-banking-profile/qbp-notes-users-third-quarter-2026.pdf
     format: pdf
+    sha256: e3ca10aeb4b76bb8b29100ece37feb27faf1ba41e21aa129e66b53b57f429dd1
     superseded: false
     collection: public_guidance
 
@@ -146,6 +162,7 @@ documents:
     published: "April 2026"
     url: https://cdr.ffiec.gov/CDRDownload/CDR/UserGuide/v191/Technical%20Information.pdf
     format: pdf
+    sha256: 891b04126ce84809816a71afc54dd8e630c9cc3b2fed84715b8e3b37b6b08528
     superseded: false
     collection: public_guidance
   - id: ubpr-summary-ratios
@@ -154,6 +171,7 @@ documents:
     published: "November 18, 2026"
     url: https://cdr.ffiec.gov/CDRDownload/CDR/UserGuide/v191/FFIEC%20UBPR%20User%20Guide%20Summary%20Ratios--Page%201_2026-11-18.PDF
     format: pdf
+    sha256: 97607984c859f599f4ae9b0964cfa4a2a013fa582c8c56498c413a00d9bb952b
     superseded: false
     collection: public_guidance
   - id: ubpr-noninterest
@@ -162,6 +180,7 @@ documents:
     published: "November 18, 2026"
     url: https://cdr.ffiec.gov/CDRDownload/CDR/UserGuide/v191/FFIEC%20UBPR%20User%20Guide%20Noninterest%20Income%20and%20Expenses--Page%203_2026-11-18.PDF
     format: pdf
+    sha256: af1caad18eb1563ec44c99ac073da44a159203548a8dc0039723f9f2e2d836b6
     superseded: false
     collection: public_guidance
   - id: ubpr-allowance
@@ -170,6 +189,7 @@ documents:
     published: "November 18, 2026"
     url: https://cdr.ffiec.gov/CDRDownload/CDR/UserGuide/v191/FFIEC%20UBPR%20User%20Guide%20Analysis%20of%20Loan%20Allowance%20and%20Loan%20Mix--Page%207_2026-11-18.PDF
     format: pdf
+    sha256: 537ac969201599dbae177278fceeb1bb033d98551fe07d759d9865090f19f388
     superseded: false
     collection: public_guidance
   - id: ubpr-past-due
@@ -178,6 +198,7 @@ documents:
     published: "November 18, 2026"
     url: https://cdr.ffiec.gov/CDRDownload/CDR/UserGuide/v191/FFIEC%20UBPR%20User%20Guide%20Analysis%20of%20Past%20Due,%20Nonaccrual%20&%20Restructured--Page%208_2026-11-18.PDF
     format: pdf
+    sha256: c7d1e461d35cda892c4244d959926e4cbdba751a7b48c75fbc215f4c0094f6ce
     superseded: false
     collection: public_guidance
   - id: ubpr-one-quarter
@@ -186,6 +207,7 @@ documents:
     published: "November 18, 2026"
     url: https://cdr.ffiec.gov/CDRDownload/CDR/UserGuide/v191/FFIEC%20UBPR%20User%20Guide%20One%20Quarter%20Annualized%20Income%20Analysis--Page%2012_2026-11-18.PDF
     format: pdf
+    sha256: 339116e5dcdb8f3d26de560133bd3b6ccec8857e5bde2a9195f4458d1008e65d
     superseded: false
     collection: public_guidance
 
@@ -196,6 +218,7 @@ documents:
     published: "April 2023"
     url: https://www.federalreserve.gov/supervisionreg/srletters/SR2012a1.pdf
     format: pdf
+    sha256: 4904ae645f161a639e8db42ab54692936efa66b4fae80dea8b05b285d1c391fe
     superseded: false
     collection: public_guidance
   - id: fil-17-2023
@@ -204,6 +227,7 @@ documents:
     published: "April 21, 2023"
     url: https://www.fdic.gov/news/financial-institution-letters/2023/fil23017.html
     format: html
+    sha256: 201d751d6fa4bc6defa19a470205f11f15b4aa49b57ad1b6334dfce207374d6e
     superseded: false
     collection: public_guidance
   - id: retail-credit-policy
@@ -212,6 +236,7 @@ documents:
     published: "June 12, 2000"
     url: https://www.fdic.gov/news/financial-institution-letters/2000/fil0040a.html
     format: html
+    sha256: 34a9777e5af429d03134d42bd8bb35b5f3a6efda2557c2ba5cb2c4fdf38ef320
     superseded: false
     collection: public_guidance
   - id: occ-2000-20
@@ -220,6 +245,7 @@ documents:
     published: "June 20, 2000"
     url: https://www.occ.gov/news-issuances/bulletins/2000/bulletin-2000-20.html
     format: html
+    sha256: 6dace2cbe5dc9bbb853b19f56d944096ca75145a599f4a775b65a18f965d6274
     superseded: false
     collection: public_guidance
 
@@ -230,6 +256,7 @@ documents:
     published: "March 2019"
     url: https://www.fdic.gov/resources/bankers/call-reports/crinst-031-041/2019/2019-03-rc-n.pdf
     format: pdf
+    sha256: 67ab97c0936ff6090ead93949f03e13acc0357f85f1236268fc46dfe29a12939
     superseded: true
     superseded_by: cr-rc-n
     superseded_basis: "The FDIC's current instructions page lists the December 2025 edition of this schedule."
@@ -240,6 +267,7 @@ documents:
     published: "December 2022"
     url: https://www.fdic.gov/resources/bankers/call-reports/crinst-031-041/2022/2022-12-generalinstructions.pdf
     format: pdf
+    sha256: 53e73696e8e9b8db381a39c2a117e7f70a08444a168046e305f343ff13e092cc
     superseded: true
     superseded_by: cr-general
     superseded_basis: "The FDIC's current instructions page lists the September 2026 edition."
@@ -250,6 +278,7 @@ documents:
     published: "March 25, 2024"
     url: https://cdr.ffiec.gov/CDRDownload/CDR/UserGuide/v152/FFIEC%20UBPR%20User%20Guide%20Summary%20Ratios--Page%201_2024-03-25.PDF
     format: pdf
+    sha256: 43265f5ff5b9139e6b484fb92cbe3f64678a2aaa487f84103ab8fae4776a6f7a
     superseded: true
     superseded_by: ubpr-summary-ratios
     superseded_basis: "The FFIEC's User's Guide page links the November 18, 2026 edition."
@@ -260,6 +289,7 @@ documents:
     published: "May 8, 2020"
     url: https://www.fdic.gov/news/press-releases/2020/pr20058a.pdf
     format: pdf
+    sha256: 25927583a5fc2fc84eb356a9aa92510ba7ab514fc2a48772a5c43d60e49cb847
     superseded: true
     superseded_by: acl-policy-2023
     superseded_basis: "FIL-17-2023 states that the April 2023 revision replaces the 2020 statement. The date is that of the FDIC letter that sent it out (FIL-54-2020); the document itself prints none."
@@ -270,6 +300,7 @@ documents:
     published: "Fourth Quarter 2025"
     url: https://www.fdic.gov/quarterly-banking-profile/qbp-notes-users-fourth-quarter-2025.pdf
     format: pdf
+    sha256: a393db31444e17eccbd72c267cd82b6f065821c4e7e03c2356fffa90d5d3f1bc
     superseded: true
     superseded_by: qbp-notes-2026q3
     superseded_basis: "An earlier quarterly edition of the same notes."

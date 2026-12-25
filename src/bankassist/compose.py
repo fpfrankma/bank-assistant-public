@@ -19,7 +19,13 @@ FOOTER_HEADINGS = ("Passages", "Definitions", "Source")
 
 def quote(book: FactBook, passage_id: str) -> str:
     """The stored passage, word for word, with its id: '"An asset is in nonaccrual status ..." [P1]'."""
-    return f'"{book.passages[passage_id]["text"]}" [{passage_id}]'
+    return f'"{inside_quotes(book.passages[passage_id]["text"])}" [{passage_id}]'
+
+
+def inside_quotes(text: str) -> str:
+    """Quotation marks inside a quotation are printed as single ones, as in print. So a document cannot close its own
+    quotation and go on in the assistant's voice."""
+    return text.translate(str.maketrans({'"': "'", "\u201c": "\u2018", "\u201d": "\u2019"}))
 
 
 def body_lines(reading: Reading, book: FactBook) -> list[str]:

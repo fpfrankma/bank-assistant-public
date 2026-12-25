@@ -68,10 +68,12 @@ class Reference:
         return len(banks_in_state(self.conn, state, self.caller.banks))
 
     def passage(self, text: str) -> list[dict[str, Any]]:
-        """Every stored passage with exactly this text. The same text can be stored in more than one document."""
+        """Every stored passage with exactly this text, its own quotation marks printed as single ones. The same text
+        can be stored in more than one document."""
         rows = self.conn.execute(
             "SELECT d.collection, d.superseded, d.title, d.agency, d.published, c.page_start, c.page_end, d.url"
-            " FROM chunks c JOIN documents d USING (doc_id) WHERE c.text = %s", (text,)).fetchall()
+            " FROM chunks c JOIN documents d USING (doc_id) WHERE translate(c.text, %s, %s) = %s",
+            ('"\u201c\u201d', "'\u2018\u2019", text)).fetchall()
         return [{"collection": collection, "superseded": superseded, "title": title, "url": url,
                  # The line an answer must print for this passage after its id: written here again, not taken from compose.py.
                  "heading": " | ".join([title, agency, published, f"page {first}" if first == last else f"pages {first} to {last}",
