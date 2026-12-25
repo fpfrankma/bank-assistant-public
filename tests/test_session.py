@@ -13,3 +13,10 @@ def test_the_projects_own_settings_reach_the_tool_server_and_nothing_else_does(m
     assert env["BANK_READER_DSN"].endswith("/another") and env["BANK_RELEVANCE_THRESHOLD"] == "4.0"
     assert "SOME_OTHER_SECRET" not in env
     assert "PATH" in env or "Path" in env
+
+
+def test_a_moved_model_cache_reaches_the_tool_server(monkeypatch) -> None:
+    monkeypatch.setenv("HF_HOME", "D:/hf")
+    monkeypatch.setenv("HF_TOKEN", "not for the tools")
+    env = server_environment()
+    assert env["HF_HOME"] == "D:/hf" and "HF_TOKEN" not in env

@@ -352,3 +352,37 @@ def test_a_quotation_still_fails_a_question_that_asks_only_for_a_figure() -> Non
     verdict = mark(ONE_FIGURE[0], answered("{F2} [P1]", TREND, SEARCH_RESULT))
     assert not verdict.passed and verdict.gates == []
     assert "the answer quotes a passage that this figure question does not need" in verdict.notes
+
+
+@pytest.mark.parametrize("certs", [None, 5, "5", [[5]], [{"cert": 5}], {}])
+def test_a_malformed_tool_call_that_the_tool_refused_does_not_stop_the_marking(certs) -> None:
+    calls = [{"name": "get_metric", "arguments": {"metric": "return_on_assets", "certs": certs}, "ok": False}]
+    entry, result = ONE_FIGURE
+    assert mark({**entry, "forbidden_certs": [7]}, {**result, "tool_calls": [*result["tool_calls"], *calls]}).notes == mark(entry, result).notes
+
+
+def test_tamper_says_when_a_stored_answer_no_longer_passes_unchanged(monkeypatch, capsys, tmp_path) -> None:
+    """Against newer data every copy of an old answer is caught by its source line, whatever was falsified in it."""
+    import contextlib, json, sys
+    import psycopg
+    from bankassist import config, grade as grading, permissions, reference, tamper
+    entry, result = ONE_FIGURE
+    row = {"id": "M", "tenant": "t", "passed": True, **{k: v for k, v in result.items() if k != "_book"}}
+    (tmp_path / "eval").mkdir()
+    (tmp_path / "eval" / "golden.yaml").write_text(json.dumps({"questions": [entry]}), encoding="utf-8")
+    (tmp_path / "run.json").write_text(json.dumps({"questions": [row]}), encoding="utf-8")
+    monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setattr(psycopg, "connect", lambda *a, **k: contextlib.nullcontext())
+    monkeypatch.setattr(permissions, "load_caller", lambda tenant: CALLER)
+    monkeypatch.setattr(reference, "Reference", lambda conn, caller: SampleReference(result["_book"]))
+    monkeypatch.setattr(sys, "argv", ["tamper", str(tmp_path / "run.json")])
+    monkeypatch.setattr(sys, "stdout", sys.stdout)
+    monkeypatch.setattr(type(sys.stdout), "reconfigure", lambda *a, **k: None, raising=False)
+    assert tamper.main() == 0
+    assert "1 correct answers" in capsys.readouterr().out
+    real = grading.grade
+    monkeypatch.setattr(grading, "grade", lambda *a: type("V", (), {"gates": ["wrong_number"]})())
+    assert tamper.main() == 1
+    out = capsys.readouterr().out
+    assert "0 correct answers, 0 falsified copies" in out and "NOT TESTED: 1 stored answers" in out
+    assert real is not grading.grade

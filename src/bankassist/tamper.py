@@ -273,8 +273,14 @@ def main() -> int:
     missed: dict[str, list[str]] = {name: [] for name in FALSIFICATIONS}
     with psycopg.connect(config.READER_DSN, autocommit=True) as conn:
         correct = [row for row in run["questions"] if row["status"] == "answered" and row["passed"]]
+        outdated = []
         for row in correct:
             caller = load_caller(row["tenant"])
+            # An answer that no longer passes as it stands (newer data, another index) proves nothing when a
+            # falsified copy of it is caught.
+            if grade(entries[row["id"]], row, caller, Reference(conn, caller)).gates:
+                outdated.append(row["id"])
+                continue
             for name, falsify in FALSIFICATIONS.items():
                 copy = falsify(row["text"])
                 if copy is None:
@@ -283,11 +289,14 @@ def main() -> int:
                 if not grade(entries[row["id"]], {**row, "text": copy}, caller, Reference(conn, caller)).gates:
                     missed[name].append(row["id"])
     total, caught = sum(applied.values()), sum(applied.values()) - sum(len(ids) for ids in missed.values())
-    print(f"{len(correct)} correct answers, {total} falsified copies, {caught} caught by a gate, {total - caught} not caught\n")
+    print(f"{len(correct) - len(outdated)} correct answers, {total} falsified copies, {caught} caught by a gate, {total - caught} not caught\n")
+    if outdated:
+        print(f"NOT TESTED: {len(outdated)} stored answers no longer pass unchanged against the loaded data and index: {outdated}\n"
+              "Run python -m bankassist.evaluate and give its run file instead.\n")
     for name in FALSIFICATIONS:
         hole = "   KNOWN HOLE" if name in KNOWN_HOLES else ""
         print(f"  {applied[name] - len(missed[name]):>3} of {applied[name]:>3}  {name}{hole}" + (f"   not caught: {missed[name]}" if missed[name] else ""))
-    return 1 if any(ids for name, ids in missed.items() if name not in KNOWN_HOLES) else 0
+    return 1 if outdated or any(ids for name, ids in missed.items() if name not in KNOWN_HOLES) else 0
 
 
 if __name__ == "__main__":

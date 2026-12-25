@@ -11,7 +11,9 @@ graph_agent.py. Both loops use these same steps.
 
 from __future__ import annotations
 
+import asyncio
 import json
+import re
 from datetime import date
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Protocol
@@ -22,7 +24,7 @@ from bankassist.citation_check import CITATION
 from bankassist.compose import body_lines, cited_passages, compose, footer
 from bankassist.draft import Reading, read_draft
 from bankassist.facts import FactBook
-from bankassist.llm import LlmReply
+from bankassist.llm import LlmReply, ModelError
 from bankassist.number_check import missing_from, numbers_in, numbers_in_results
 from bankassist.request_check import read_request, wrong_operation, wrong_period
 from bankassist.trace import Tracer
@@ -33,6 +35,8 @@ DECLINE_MARK = "CANNOT_ANSWER"
 # returned. The model's own reason is kept for the trace and is never shown.
 NO_BANK = "No bank with that name is among the banks this caller may see."
 NO_PASSAGE = "No stored passage was relevant enough to answer this."
+UNAVAILABLE = "A part of this assistant is not answering. Ask again later."
+TOO_LONG = "The answer would be too long. Ask for fewer figures or quarters at a time."
 
 ToolCaller = Callable[[str, dict[str, Any]], Awaitable[dict[str, Any]]]
 
@@ -70,16 +74,31 @@ class Run:
     started: float
     book: FactBook = field(default_factory=FactBook)
     result: AgentResult = field(default_factory=lambda: AgentResult(status="refused", text=REFUSAL))
-    notes: list[str] = field(default_factory=list)  # fixed sentences a refusal may show
+    lookups: list[tuple[str, str, bool]] = field(default_factory=list)  # each search: tool, words looked for, found anything
     redraft_used: bool = False
     finished: bool = False  # set when the result is final: answered or refused
 
     def refuse(self, reason: str, detail: str = "", shown: str = "") -> None:
         """Refuse. `detail` goes to the log. Only `shown` and the fixed notes reach the user."""
         self.result.reason, self.result.detail = reason, detail
-        self.result.text = " ".join([REFUSAL, *([shown] if shown else self.notes)])
+        self.result.text = " ".join([REFUSAL, *([shown] if shown else _notes(self.lookups))])
         self.result.seconds = self.clock() - self.started
         self.finished = True
+
+
+def _notes(lookups: list[tuple[str, str, bool]]) -> list[str]:
+    """What a refusal may say about the searches: a bank or passage that no search of this question found.
+
+    A name that was not found and then found in other words ("Johnson Bank Racine", then "Johnson Bank") was
+    found. Two names that share no such overlap are two banks, and the missing one is still reported."""
+    def words(name: str) -> set[str]:
+        return set(re.findall(r"\w+", name.lower()))
+
+    found = [words(name) for tool, name, ok in lookups if tool == "find_bank" and ok]
+    missing = [words(name) for tool, name, ok in lookups if tool == "find_bank" and not ok]
+    notes = [NO_BANK] if any(not any(m <= f or f <= m for f in found) for m in missing) else []
+    searches = [ok for tool, _, ok in lookups if tool == "search_guidance"]
+    return notes + ([NO_PASSAGE] if searches and not any(searches) else [])
 
 
 def start_run(question: str, system_prompt: str, time_limit_s: float, clock: Callable[[], float], tracer: Tracer) -> Run:
@@ -102,6 +121,10 @@ async def model_step(run: Run, llm: Llm, tool_specs: list[dict[str, Any]]) -> Ll
             span["timed_out"] = True
             run.refuse("time_limit", shown=limit)
             return None
+        except (httpx.HTTPError, ModelError, json.JSONDecodeError) as problem:  # the model server is down, or broke off
+            span["error"] = type(problem).__name__
+            run.refuse("unavailable", f"model server: {type(problem).__name__}: {problem}", shown=UNAVAILABLE)
+            return None
         if run.clock() - run.started > run.time_limit_s:  # the reply came, but too late: the limit covers the answer
             span["late"] = True
             run.refuse("time_limit", shown=limit)
@@ -117,13 +140,25 @@ async def model_step(run: Run, llm: Llm, tool_specs: list[dict[str, Any]]) -> Ll
 
 
 async def tool_step(run: Run, reply: LlmReply, call_tool: ToolCaller) -> None:
-    """Run each tool the model asked for. A permission refusal ends the request at once."""
+    """Run each tool the model asked for, within the time limit. A permission refusal ends the request at once."""
     for call in reply.tool_calls:
+        remaining = run.time_limit_s - (run.clock() - run.started)
         with run.tracer.span("tool_call", tool=call.name, arguments=call.arguments) as span:
             if call.arguments is None:
                 outcome = {"ok": False, "error": "invalid_input", "message": "arguments were not valid JSON"}
             else:
-                outcome = await call_tool(call.name, call.arguments)
+                try:
+                    if remaining <= 0:
+                        raise TimeoutError
+                    outcome = await asyncio.wait_for(call_tool(call.name, call.arguments), remaining)
+                except TimeoutError:
+                    span["timed_out"] = True
+                    run.refuse("time_limit", shown=f"No answer within {run.time_limit_s:.0f} seconds.")
+                    return
+                except Exception as problem:  # the database, the embedding server or the tool server failed
+                    span["error"] = type(problem).__name__
+                    run.refuse("unavailable", f"{call.name}: {type(problem).__name__}: {problem}", shown=UNAVAILABLE)
+                    return
             span.update(ok=bool(outcome.get("ok")), error=outcome.get("error"),
                         inside_tool_ms=outcome.pop("timing_ms", None),
                         passages=[[p["passage_id"], p["score"]] for p in outcome.get("passages", [])],
@@ -133,10 +168,10 @@ async def tool_step(run: Run, reply: LlmReply, call_tool: ToolCaller) -> None:
             # The tool's message is written by code and names no bank the caller did not name.
             run.refuse("permission_denied", outcome["message"], shown="This caller may not see that bank or document.")
             return
-        note = {"find_bank": NO_BANK if outcome.get("matches") == [] else None,
-                "search_guidance": NO_PASSAGE if outcome.get("passages") == [] else None}.get(call.name)
-        if note and note not in run.notes:
-            run.notes.append(note)
+        looked_for = {"find_bank": ("name", "matches"), "search_guidance": ("query", "passages")}.get(call.name)
+        if looked_for and outcome.get("ok"):
+            asked, came = looked_for
+            run.lookups.append((call.name, str(call.arguments.get(asked, "")), bool(outcome.get(came))))
         # What the model sees is the tool result as data, in a tool message.
         run.messages.append({"role": "tool", "tool_call_id": call.id, "content": json.dumps(run.book.add(call.name, outcome))})
 
@@ -146,6 +181,9 @@ def draft_step(run: Run, reply: LlmReply) -> None:
     result, book = run.result, run.book
     draft = reply.content.strip()
     result.draft = draft
+    if reply.cut:  # the figures after the cut never arrived, so what is there is not the whole answer
+        run.refuse("too_long", "the draft was cut off at the token limit", shown=TOO_LONG)
+        return
     if draft.lstrip("{[ ").startswith(DECLINE_MARK):  # the model sometimes wraps it in a brace
         run.refuse("model_declined", draft.split(DECLINE_MARK, 1)[1].strip(":}] "))
         return

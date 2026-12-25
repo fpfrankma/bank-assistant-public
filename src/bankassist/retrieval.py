@@ -55,6 +55,7 @@ class Retriever:
                  threshold: float = config.RELEVANCE_THRESHOLD) -> None:
         self.conn, self.embedder, self.reranker, self.threshold = conn, embedder, reranker, threshold
         self.last_timing_ms: dict[str, float] = {}  # how long each step of the latest search took
+        self._model_checked = False
 
     def keyword(self, query: str, collections: list[str]) -> list[str]:
         """Passages that share words with the query, rarest shared words first.
@@ -95,7 +96,21 @@ class Retriever:
         ).fetchall()
         return [row[0] for row in rows]
 
+    def _check_model(self) -> None:
+        """The question must be embedded by the model that built the index: vectors of two models can't be compared,
+        and with the same length nothing else would notice. Checked once, at the first search."""
+        digest = getattr(self.embedder, "digest", None)  # the tests' embedders have none
+        if self._model_checked or digest is None:
+            return
+        built = self.conn.execute("SELECT embedding_model, embedding_digest FROM index_state").fetchone()
+        now = (self.embedder.model, digest())
+        if built and (built[0] != now[0] or "unknown" not in (built[1], now[1]) and built[1] != now[1]):
+            raise RuntimeError(f"the index was built with {built[0]} ({built[1]}), questions would be embedded with "
+                               f"{now[0]} ({now[1]}): run python -m bankassist.load_docs")
+        self._model_checked = True
+
     def vector(self, query: str, collections: list[str]) -> list[str]:
+        self._check_model()
         vector = "[" + ",".join(repr(x) for x in self.embedder.embed([query])[0]) + "]"
         rows = self.conn.execute(
             f"SELECT c.chunk_id FROM chunks c JOIN documents d USING (doc_id)"

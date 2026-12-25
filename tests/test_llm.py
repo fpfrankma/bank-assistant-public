@@ -8,7 +8,7 @@ import json
 import httpx
 import pytest
 
-from bankassist.llm import LocalLlm, NotLocal
+from bankassist.llm import LocalLlm, ModelError, NotLocal
 
 
 def client_answering(chunks: list[dict], seen: list[dict]) -> httpx.AsyncClient:
@@ -96,3 +96,15 @@ def test_the_digest_is_never_asked_of_another_machine(monkeypatch) -> None:
     with pytest.raises(NotLocal):
         model_digest("https://example.invalid/v1", "test")
     get.assert_not_called()
+
+
+def test_a_reply_stopped_at_the_token_limit_says_so() -> None:
+    def chat(reason: str):
+        end = {"choices": [{"index": 0, "delta": {}, "finish_reason": reason}]}
+        return asyncio.run(LocalLlm(http=client_answering([delta(content="{F1} {F"), end, USAGE], [])).chat([], [], 5))
+    assert chat("length").cut and not chat("stop").cut
+
+
+def test_an_error_inside_the_stream_is_not_taken_for_a_reply() -> None:
+    with pytest.raises(ModelError, match="out of memory"):
+        asyncio.run(LocalLlm(http=client_answering([delta(content="{F1}"), {"error": {"message": "out of memory"}}], [])).chat([], [], 5))

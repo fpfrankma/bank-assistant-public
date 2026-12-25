@@ -19,14 +19,19 @@ from mcp.client.stdio import get_default_environment
 from bankassist.agent import ToolCaller
 
 
+MODEL_CACHE = ("HF_HOME", "HF_HUB_CACHE", "XDG_CACHE_HOME")
+
+
 def server_environment() -> dict[str, str]:
     """The environment the tool server starts with.
 
     The MCP client gives a server only a minimal environment (PATH and the like), so
     this project's own settings (BANK_*, see config.py) did not reach the tools: with
     BANK_READER_DSN set, the evaluator marked answers against one database while the
-    tools answered from another (found 2026-12-19). They are passed on; nothing else is."""
-    return {**get_default_environment(), **{key: value for key, value in os.environ.items() if key.startswith("BANK_")}}
+    tools answered from another (found 2026-12-19). They are passed on, and so is where the
+    Hugging Face cache is, so the server finds the re-ranker that was downloaded; nothing else is."""
+    return {**get_default_environment(),
+            **{key: value for key, value in os.environ.items() if key.startswith("BANK_") or key in MODEL_CACHE}}
 
 
 @asynccontextmanager
@@ -42,6 +47,8 @@ async def tool_session(tenant: str) -> AsyncIterator[tuple[list[dict[str, Any]],
 
         async def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             reply = await tools.call_tool(name, arguments)
+            if reply.is_error:  # the tool itself broke; a refusal by the tool is an ordinary result
+                raise RuntimeError(reply.content[0].text if reply.content else "the tool server reported an error")
             return json.loads(reply.content[0].text)
 
         yield specs, call_tool

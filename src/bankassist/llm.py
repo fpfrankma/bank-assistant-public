@@ -34,6 +34,11 @@ class LlmReply:
     completion_tokens: int = 0
     first_token_s: float | None = None  # seconds from sending the request to the first piece of the reply
     total_s: float = 0.0
+    cut: bool = False  # the reply was stopped at the token limit, so its end is missing
+
+
+class ModelError(Exception):
+    """The model server answered with an error inside the stream instead of a reply."""
 
 
 class LocalLlm:
@@ -69,16 +74,19 @@ class LocalLlm:
             body["reasoning_effort"] = self.reasoning_effort
         started = time.monotonic()
         first_token_s: float | None = None
-        content, calls, usage = "", {}, {}
+        content, calls, usage, cut = "", {}, {}, False
         async with self.http.stream("POST", self.url, json=body, timeout=timeout_s) as response:
             response.raise_for_status()
             async for line in response.aiter_lines():
                 if not line.startswith("data: ") or line == "data: [DONE]":
                     continue
                 chunk = json.loads(line[len("data: "):])
+                if chunk.get("error"):
+                    raise ModelError(str(chunk["error"])[:300])
                 usage = chunk.get("usage") or usage
                 for choice in chunk.get("choices", []):
                     delta = choice.get("delta", {})
+                    cut = cut or choice.get("finish_reason") == "length"
                     if first_token_s is None and (delta.get("content") or delta.get("tool_calls")):
                         first_token_s = time.monotonic() - started
                     content += delta.get("content") or ""
@@ -102,6 +110,7 @@ class LocalLlm:
             completion_tokens=usage.get("completion_tokens", 0),
             first_token_s=first_token_s,
             total_s=time.monotonic() - started,
+            cut=cut,
         )
 
 

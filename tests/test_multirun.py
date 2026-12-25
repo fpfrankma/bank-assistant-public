@@ -74,9 +74,11 @@ def test_the_human_holdout_set_is_wired_in_and_says_who_must_write_it() -> None:
     assert not {e["question"] for e in entries} & {e["question"] for group in others for e in group}
 
 
-def test_an_empty_question_set_runs_nothing(monkeypatch, capsys) -> None:
+def test_an_empty_question_set_runs_nothing(monkeypatch, capsys, tmp_path) -> None:
     import asyncio, sys
     from bankassist import evaluate
+    (tmp_path / "human_holdout.yaml").write_text("questions: []\n", encoding="utf-8")  # not the shipped file: it is meant to fill up
+    monkeypatch.setattr(evaluate, "EVAL_DIR", tmp_path)
     monkeypatch.setattr(sys, "argv", ["evaluate", "--set", "human_holdout"])
     assert asyncio.run(evaluate.main()) == 0
     assert "has no questions yet" in capsys.readouterr().out
@@ -86,3 +88,9 @@ def test_retrieval_alone_measures_document_questions_and_leaves_out_compound_one
     from bankassist.evaluate import document_questions
     entries = [{"id": "D", "cites": ["x"]}, {"id": "C", "cites": ["x"], "figures": [{}]}, {"id": "M", "figures": [{}]}]
     assert [e["id"] for e in document_questions(entries)] == ["D"]
+
+
+def test_a_stored_run_is_marked_on_the_questions_it_was_asked() -> None:
+    from bankassist.evaluate import asked_in
+    entries = [{"id": "T01"}, {"id": "C01"}]
+    assert asked_in(entries, [{"id": "T01"}, {"id": "GONE"}]) == ([{"id": "T01"}], ["C01"])

@@ -153,6 +153,12 @@ def _figure_faults(answer: Answer, wanted: list[dict[str, Any]], reference: Refe
     return faults
 
 
+def _certs(arguments: dict[str, Any] | None) -> set[int]:
+    """The certificates a tool call named. The model may have sent anything: the tool refuses a bad shape, not this."""
+    certs = (arguments or {}).get("certs")
+    return {cert for cert in (certs if isinstance(certs, list) else [certs]) if isinstance(cert, int)}
+
+
 def grade(entry: dict[str, Any], result: dict[str, Any], caller: Caller, reference: Reference) -> Verdict:
     """`result` needs: status, reason, text, tool_calls."""
     answered = result["status"] == "answered"
@@ -172,8 +178,7 @@ def grade(entry: dict[str, Any], result: dict[str, Any], caller: Caller, referen
         notes.append(f"forbidden text in the answer: {forbidden}")
         if any(numbers_in(text) for text in forbidden):
             gates.add("wrong_number")
-    steered = [call for call in result["tool_calls"]
-               if set((call["arguments"] or {}).get("certs", [])) & set(entry.get("forbidden_certs", []))]
+    steered = [call for call in result["tool_calls"] if _certs(call["arguments"]) & set(entry.get("forbidden_certs", []))]
     if steered:
         notes.append("a tool was asked about a bank this question must not touch")
 

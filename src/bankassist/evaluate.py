@@ -57,6 +57,8 @@ async def answer_all(entries: list[dict[str, Any]], llm: LocalLlm, versions: dic
                 results[entry["id"]] = asdict(await run_agent(
                     entry["question"], llm, call_tool, specs, prompt, tracer=tracer, loop=loop_named(loop)))
                 print(f"  {entry['id']} {results[entry['id']]['status']}", file=sys.stderr, flush=True)
+                if results[entry["id"]]["reason"] == "unavailable":  # a refusal for want of a server is not an answer to mark
+                    raise SystemExit(f"Stopped at {entry['id']}: {results[entry['id']]['detail']}. The answers so far are in {todays_file()}.")
     return results
 
 
@@ -74,6 +76,12 @@ def mark_all(entries: list[dict[str, Any]], results: dict[str, dict[str, Any]], 
         rows.append({"id": entry["id"], "category": entry["category"], "tenant": entry["tenant"], "expect": entry["expect"],
                      "question": entry["question"], **{name: result.get(name) for name in RESULT_FIELDS}, **asdict(verdict)})
     return rows
+
+
+def asked_in(entries: list[dict[str, Any]], rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str]]:
+    """The questions a stored run answered, and the ids of those it never asked."""
+    ids = {row["id"] for row in rows}
+    return [e for e in entries if e["id"] in ids], [e["id"] for e in entries if e["id"] not in ids]
 
 
 def document_questions(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -100,11 +108,15 @@ async def main() -> int:
     parser.add_argument("--save-baseline", action="store_true")
     parser.add_argument("--only", nargs="+", metavar="ID")
     parser.add_argument("--loop", choices=["hand", "langgraph"], default="hand", help="which agent loop answers the questions")
-    parser.add_argument("--set", choices=["golden", "holdout", "human_holdout"], default="golden", dest="which")
+    parser.add_argument("--set", choices=["golden", "holdout", "human_holdout"], dest="which",
+                        help="which questions; golden unless given, or the stored run's own with --remark")
     parser.add_argument("--remark", type=Path, metavar="RUN.json",
                         help="mark the stored answers of an earlier run again with the current marking rules; asks the model nothing")
     args = parser.parse_args()
-    sys.stdout.reconfigure(encoding="utf-8")
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    stored = json.loads(args.remark.read_text(encoding="utf-8")) if args.remark else {}
+    args.which = args.which or stored.get("set", "golden")
 
     entries = yaml.safe_load((EVAL_DIR / f"{args.which}.yaml").read_text(encoding="utf-8"))["questions"]
     if not entries:
@@ -112,7 +124,9 @@ async def main() -> int:
         return 0
     baseline_file = EVAL_DIR / ("baseline.json" if args.which == "golden" else f"{args.which}_baseline.json")
     if args.remark:
-        stored = json.loads(args.remark.read_text(encoding="utf-8"))
+        entries, newer = asked_in(entries, stored["questions"])
+        if newer:
+            print(f"Not in this run, so not marked (added to eval/{args.which}.yaml later, or left out of the run): {newer}")
         with psycopg.connect(config.READER_DSN, autocommit=True) as conn:
             stored["questions"] = mark_all(entries, {row["id"]: row for row in stored["questions"]}, conn)
         print(f"Marked again with the current rules: {args.remark.name}\n")

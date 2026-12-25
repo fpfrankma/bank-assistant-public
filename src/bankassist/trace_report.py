@@ -29,8 +29,9 @@ def explain(spans: list[dict[str, Any]]) -> list[str]:
     """One request as a timeline: each step, how long it took, and what share of the request that is."""
     request = root(spans)
     total = request["ms"]
-    lines = [f"Request {request['request_id']}  tenant {request.get('tenant')}  {request['status']}"
-             f"{': ' + request['reason'] if request['reason'] else ''}  {total / 1000:.1f} s",
+    # A request that ended in an exception has no outcome: its span was closed before one was known.
+    lines = [f"Request {request['request_id']}  tenant {request.get('tenant')}  {request.get('status') or 'ended in an error'}"
+             f"{': ' + request['reason'] if request.get('reason') else ''}  {total / 1000:.1f} s",
              f"  question: {request['question']}"]
     for span in sorted((s for s in spans if s["span"] != "request"), key=lambda s: s["seq"]):
         share = f"{100 * span['ms'] / total:3.0f}%"
