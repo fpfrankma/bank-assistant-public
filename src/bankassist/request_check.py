@@ -44,7 +44,12 @@ ORDINAL = r"(" + "|".join(ORDINALS) + r")"
 
 CHANGE_WORDS = re.compile(
     r"\b(chang(e|ed|es|ing)|gr(ow|ew|own|owth|owing|ows)|increas(e|ed|es|ing)|decreas(e|ed|es|ing)|"
-    r"declin(e|ed|es|ing)|differences?|r(ise|ose|isen|ising)|fall (by|from|to)|f(ell|allen|alling)|drop(ped|s)?|went (up|down)|"
+    r"declin(e|ed|es|ing)|differences?|r(ise|ose|isen|ising)|fall (by|from|to|in|between|over|during|since)|fall(?=\s*(\?|$))|f(ell|allen|alling)|drop(ped|s)?|went (up|down)|"
+    r"shr(ink|inks|ank|unk|inking|inkage)|improv(e|ed|es|ing|ements?)|worsen(ed|s|ing)?|deteriorat(e|ed|es|ing|ion)|"
+    # "higher than 2024" compares two periods; "higher than 10%" and "higher than Beta's" ask for a value
+    r"(higher|lower|larger|smaller|better|worse) than (it was |they were )?(in |at |on |during )?(the )?(end of )?"
+    r"(a (year|quarter) (ago|earlier|before)|(last|previous|prior) (year|quarter)|q[1-4]|[12]\d{3}\b(?!\.)|" + MONTH + r" [12]\d{3})|"
+    r"(up|down) from|year[- ]on[- ]year|"
     r"go(ne)? (up|down)|mov(ed|es|ing)|move (up|down|from|between|over|in|during)|year[- ]over[- ]year|yoy|"
     r"since (the |last |q[1-4]|\d|" + MONTH + r"|start|beginning|end|prior|previous))")
 TREND_WORDS = re.compile(r"\b(trend(s|ed|ing)?|trajectory|over time|history|compar(e|ed|es|ing|ison)|versus|vs\.?)\b")

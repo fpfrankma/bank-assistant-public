@@ -275,3 +275,18 @@ def test_a_change_beside_values_must_be_for_the_same_metric_and_banks() -> None:
 def test_a_question_the_rules_cannot_read_is_treated_as_unread(question: str) -> None:
     request = read_request(question, FIRST, LATEST)
     assert request.ends is None and request.spans is None
+
+
+@pytest.mark.parametrize("question, operation", [
+    ("Did Acme's ROA fall between 2024 and 2025?", "change"),
+    ("How much did Acme's deposits shrink from 2024 to 2025?", "change"),
+    ("What was Acme's year-on-year change in loans?", "change"),
+    ("How much did Acme's total deposits fall in 2025?", None),  # over the year or the last quarter: not limited
+    ("Did Acme's margin improve in 2025?", None),
+    ("Is Acme's ROA higher than it was in 2024?", None),
+    ("Is Acme's ROA higher than 1.25% in 2025?", "value"),  # compared with a figure, not with a period
+    ("Is Acme's ROA higher than Beta's in 2025?", "value"),
+    ("What were Acme's deposits in fall 2025?", "value"),  # the season
+])
+def test_everyday_words_for_a_change(question: str, operation: str | None) -> None:
+    assert read_request(question, FIRST, LATEST).operation == operation
