@@ -2,7 +2,7 @@
 
 The project was built in eight stages from [SPECIFICATION.md](SPECIFICATION.md), then revised after five independent reviews, all on 2026-12-17. This file records each review's findings and what was done, the design decisions, the open items, and the measurement log. The stage-by-stage design notes are in [DESIGN.md](DESIGN.md).
 
-Commit ids here and in the evaluation run files refer to the history before it was rewritten at release; [COMMIT_MAP.md](COMMIT_MAP.md) gives the new id for each.
+Commit ids of 2026-12-17, here and in the evaluation run files, refer to the history before it was rewritten at release; [COMMIT_MAP.md](COMMIT_MAP.md) gives the new id for each. Later ids are this repository's own.
 
 The code was written by Claude (an AI coding assistant) through Claude Code. The reviews were independent: each reviewer read the repository and reported findings, and each finding was reproduced before it was fixed.
 
@@ -204,7 +204,7 @@ The specification left these choices to the project owner, who delegated them. C
 
 ## Maintenance notes
 
-- `--remark` marks a stored run against the passages stored now. Runs made before 2026-12-19 14:00 quote passages of index 11a0e3dd2b79 (chunker v1), so re-marking them needs that index rebuilt: check out `src/bankassist/chunker.py` from b2f06a5 and run `python -m bankassist.load_docs`. Their stored marks are unaffected.
+- `--remark` marks a stored run against the passages stored now. Each run file names its index under `passage_index`, and re-marking needs that index: check out the `src/bankassist/chunker.py` that built it and run `python -m bankassist.load_docs`. 11a0e3dd2b79 (runs up to 2026-12-19 13:43) was built by b2f06a5, 1226ee93e215 (up to 2026-12-19 14:24) by 349ba72, 660e18b80e44 (from 2026-12-25) by 65d64d1. Runs before 2026-12-17 18:47 also print an older version of the metric definitions, so they need the `metrics.yaml` of that time too. Their stored marks are unaffected.
 - When the FDIC data is refreshed, `tests/hand_checked.yaml` must be redone. A test fails with that message if the loaded data version is not `risview_20261119164126`.
 
 ## Measurement log
@@ -300,3 +300,5 @@ Every measurement taken during the project, oldest first within each block. Rows
 | Audit fixes, 65d64d1: falsified copies, new baseline | development 914 of 914. The old baseline quotes passages that are cut differently now, so 15 of its answers could no longer be tested |
 | Audit fixes, 65d64d1: text of the 31 documents in no passage | 5 fragments of formulas and headings, before 16 fragments, whole sentences among them |
 | Tests, 65d64d1 | 637 pass (421 need no database) |
+| Audit fixes, 2e2c862: development and second set | 53 of 55, 24 of 25, both release pass; no question changed; retrieval alone 8 of 10 and 4 of 5; 95th percentiles are now the nearest rank from above |
+| Tests, 2e2c862 | 657 pass (434 need no database) |

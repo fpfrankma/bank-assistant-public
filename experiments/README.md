@@ -8,7 +8,10 @@ and limiting the eligible results to it, after holdout question H06 ("full-year 
 
 The patch adds to `get_metric` a required `operation` ("value" or "change": only that kind
 of figure comes back) and makes `end_quarter` required ("latest" or a date, no default).
-Prompt v3 unchanged. Apply with `git apply experiments/operation-and-period.patch`.
+Prompt v3 unchanged. It was written against commit 566f1fe of 2026-12-17 and does not apply to later code:
+`git worktree add ../structured 566f1fe`, then in that folder `git apply` with the full path of this patch.
+In it, the test that bad arguments are refused leaves out the new required fields, so all nine of its cases
+are refused for that reason and no longer test what they name.
 
 | Variant | Development set (50) | Holdout (25) |
 | --- | --- | --- |

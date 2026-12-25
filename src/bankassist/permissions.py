@@ -1,9 +1,10 @@
 """Who the caller is, which banks they may see and which documents they may read.
 
-This is the only place that answers "may this caller see this bank?". Every
-bank tool calls `require_banks` before it touches the data. Document search
-takes the caller's collections and puts them in its query, so a passage
-outside them cannot be returned.
+This is the only place that says which banks a caller may see. `get_metric` calls
+`require_banks` for the certificates it is given. `find_bank`, and `get_metric` for a
+state, put the caller's list into the query instead, and document search does the
+same with the caller's collections, so nothing outside them can be returned.
+`list_metrics` shows only the metric menu and which quarter ends are loaded.
 """
 
 from __future__ import annotations

@@ -5,15 +5,19 @@
 # them, so results on this set are development results, not a measurement of
 # accuracy on unseen questions.
 #
-# Where the expected figures came from: each one was read from the FDIC's own
-# published column for that bank and quarter (data version risview_20261119164126),
-# not from this project's metrics layer. tests/test_golden_db.py re-derives every
-# figure that way and fails if one here differs.
+# Where the expected figures came from: a ratio of one bank was read from the FDIC's
+# own published column for that bank and quarter (data version risview_20261119164126).
+# No published ratio exists for a state or a group, and the published return on equity
+# is already rounded, so those are total over total from FDIC columns, with formulas
+# written out a second time in src/bankassist/independent.py. None come from this
+# project's metrics layer. tests/test_golden_db.py derives every figure again in the
+# same way and fails if one here differs.
 #
 # The document questions were written without first trying them against the
 # search. Only this was checked: that some stored passage contains the words in
-# `cites`. They are different questions from tests/dev_retrieval.yaml, which
-# was used to choose the retrieval settings.
+# `cites`. D01 to D10 are different questions from tests/dev_retrieval.yaml, which
+# was used to choose the retrieval settings. The compound questions C02 to C05, added
+# on 2026-12-19, ask for definitions that are also in that file.
 #
 # expect: answer   the question should be answered
 #         refuse   it should be refused

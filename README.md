@@ -4,7 +4,7 @@ A command-line assistant that answers questions about US banks from public FDIC 
 
 The project is a study in making an LLM application **verifiable**: hard rules enforced in code rather than in the prompt, an evaluator that reads the answer text independently of the system it marks, and a falsification suite that attacks the evaluator itself.
 
-- **Scope:** 313 banks headquartered in Wisconsin and Oklahoma with under $10 billion in assets, ten metrics, 12 quarter ends (2023-12-31 to 2026-09-30), and 25 current regulator documents stored as 7,034 passages.
+- **Scope:** 313 banks headquartered in Wisconsin and Oklahoma with under $10 billion in assets, ten metrics, 12 quarter ends (2023-12-31 to 2026-09-30), and 25 current regulator documents. With five superseded editions, which search never returns, and one test file they are stored as 7,037 passages.
 - **Stack:** Python 3.11+, PostgreSQL with pgvector, Ollama (`qwen3.5:9b` for chat, `bge-m3` for embeddings), a cross-encoder re-ranker, and tools served over MCP. LangGraph is optional.
 - **Status:** complete. Eight build stages, five independent reviews and five experiments, all recorded in [docs/](docs/).
 
@@ -28,7 +28,7 @@ flowchart LR
 ```
 
 1. The caller's tenant is fixed when the application starts the tool server. No tool has an identity argument, so neither the model nor the question can choose it.
-2. The model calls four read-only tools: `find_bank`, `list_metrics`, `get_metric` and `search_guidance`. Each tool validates its arguments against a JSON Schema and checks the caller's permissions before it reads anything. The database then applies row-level security as a second, independent layer.
+2. The model calls four read-only tools: `find_bank`, `list_metrics`, `get_metric` and `search_guidance`. Each tool validates its arguments against a JSON Schema, and refuses a bank the caller may not see or leaves it out of the query. The database then applies row-level security as a second, independent layer.
 3. Each figure in a tool result gets an id (`F1`, `F2`, …) and each passage gets an id (`P1`, …). The model's draft is read only for those ids. Its sentences are discarded.
 4. Code writes one fixed sentence per figure, takes "up" or "down" from the sign, ranks figures when two compare, and quotes each chosen passage whole. A footer gives the definitions, the formula and the exact data versions.
 5. Before anything is shown, every number is checked against the tool results and every quotation against the passages the search returned. A rule-based reading of the question also checks that a question asking only for values was not answered with a change. A failed draft is sent back once. If it fails again, the answer is a fixed refusal.
@@ -100,7 +100,7 @@ Document passage index version 11a0e3dd2b79
 
 ## Measured results
 
-All measurements are from one PC with an RTX 4070 SUPER (12 GB), with `qwen3.5:9b` served by Ollama at temperature 0. Each run file in `eval/runs/` records the versions of the code, model, prompt, metric definitions, passage index and data that produced it.
+All measurements are from one PC with an RTX 4070 SUPER (12 GB), with `qwen3.5:9b` served by Ollama at temperature 0. Each run file in `eval/runs/` records the versions of the code, model, prompt, metric definitions, passage index and data that produced it. Four early files have no code version, and 26 were made with uncommitted changes (`+changes`).
 
 **Data and metrics**
 
@@ -108,7 +108,7 @@ All measurements are from one PC with an RTX 4070 SUPER (12 GB), with `qwen3.5:9
 | --- | --- |
 | Institutions and financial rows loaded | 313 and 3,756, both equal to the API's own counts. A reload changes nothing. |
 | Ten metrics for five banks and their group, computed from raw API responses by a separate script without the metrics code (the script is not in this repo; the arithmetic is written out in `tests/hand_checked.yaml`) | 60 of 60 match |
-| Computed ratios against the FDIC's published ratios, 12 quarters | 396 agree, 24 explained (banks with no loans), 0 unexplained |
+| Computed ratios against the FDIC's published ratios, the same five banks, seven ratios, 12 quarters | 396 agree, 24 explained (one bank without loans), 0 unexplained |
 
 **Question sets, marked by code from the answer text**
 
@@ -123,7 +123,7 @@ The evaluator (`answer_reader.py`, `grade.py`) parses every line of an answer as
 
 Measured on 2026-12-19, after five experiments (see `docs/DESIGN.md`), as recorded in each run file: development runs `eval/runs/2026-12-19T135936.json` to `T140607.json` (code 349ba72; the prompt trial that followed was reverted, so the code is the same), and one run of the second set, `T142445-holdout.json`. The development set gained five compound questions (C01 to C05), each needing a figure and a definition. Before the experiments the same design scored 47 of 50 in three runs; the glossary-entry passages of experiment 3 added D04, and the new set's C03. Run `python -m bankassist.multirun` on run files to see what varied between them. How to read these numbers:
 - The system was tuned on the development set, so 96% is not an accuracy estimate.
-- The second set was written by a separate agent that never saw the code. Its first run (88%) is the nearest thing here to an unseen measurement. Since then it has been used to fix defects and to choose between designs, so it is now development data too.
+- The second set was written by a separate agent that never saw the code. Its first run (88%) is the nearest thing here to an unseen measurement. One of its 22 passes was wrong: H16 left out a condition ("more than one" foreign office), which the marking of that time did not notice. Since then it has been used to fix defects and to choose between designs, so it is now development data too.
 - Neither set was written by a person.
 
 **The evaluator, attacked**
@@ -146,7 +146,7 @@ Two outside reviewers' scripts run offline against stored answers. `review/bank_
 | Generation speed | 76 tokens per second |
 | GPU memory | 5.9 GB chat model, 0.7 GB embedding model |
 | Where the time goes | model calls 89%, tool calls 11%, checks under 0.1% |
-| Retrieval alone, 10 development document questions | right passage returned for 8 (D01 and D07 missed; D07 still passes end to end) |
+| Retrieval alone, 10 development document questions | right passage returned for 7 (D01, D04 and D07 missed); 8 since experiment 3 (D04 found) |
 
 The answer is not streamed: the checks need the whole draft before anything is shown.
 
@@ -159,7 +159,7 @@ python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activ
 pip install -r requirements/full.txt               # exact versions used for the results
 pip install --no-deps -e .
 
-docker compose up -d                               # PostgreSQL 17 + pgvector on 127.0.0.1:5433 (see note below)
+docker compose up -d --wait                        # PostgreSQL 17 + pgvector on 127.0.0.1:5433 (see note below)
 python -m bankassist.initdb                        # tables, read-only roles, row-level security
 python -m bankassist.load                          # FDIC data: 9 API requests, cached under data/raw/
 
@@ -171,7 +171,7 @@ python -m bankassist.load_docs                     # fetches the regulator docum
 python -m bankassist.ask --tenant wisconsin_desk "What was Johnson Bank's return on assets in the latest quarter?"
 ```
 
-Only `load`, `rerank` and `load_docs` use the network, and they only download public data and models. Answering a question uses none. The database passwords in `config.py` and `docker-compose.yml` are local development defaults. Set `BANK_OWNER_DSN`, `BANK_READER_DSN`, `BANK_READER_PASSWORD` and `BANK_TENANT_PASSWORD` to use others.
+Only `load`, `rerank` and `load_docs` use the network, and they only download public data and models. Answering a question uses none. The database passwords in `config.py` and `docker-compose.yml` are local development defaults. To use others, set `BANK_READER_PASSWORD` and `BANK_TENANT_PASSWORD`, put the same passwords into `BANK_READER_DSN`, and run `initdb` again. For the owner, set `BANK_OWNER_PASSWORD` before the first `docker compose up` and put it into `BANK_OWNER_DSN`. The model servers have to be on this machine, which is checked; the address of the database is not, so keep that local too.
 
 **Note on Docker Compose.** The Compose file uses the official `pgvector/pgvector:pg17` image, but it has not been run: the development machine could not start Docker's virtual machine. Every result above was produced against PostgreSQL 17.6 with pgvector 1.0.0 installed directly on the host, on port 5433.
 
@@ -181,7 +181,7 @@ Only `load`, `rerank` and `load_docs` use the network, and they only download pu
 
 ```bash
 pip install -r requirements/ci.txt && pip install --no-deps -e .
-python -m pytest -m "not db"                       # 373 tests
+python -m pytest -m "not db"                       # 434 tests
 python review/bank_review_round4.py                # 14 checks against the stored answers in eval/
 python review/bank_release_checks.py               # 13 checks: question reading, refusals, ids, local-only clients
 ```
@@ -189,7 +189,7 @@ python review/bank_release_checks.py               # 13 checks: question reading
 **Full**, with the database loaded and the models available:
 
 ```bash
-python -m pytest                                   # all 637 tests
+python -m pytest                                   # all 657 tests
 python -m bankassist.evaluate                      # 55 development questions; exit code 1 if the release condition fails
 python -m bankassist.evaluate --set holdout        # the second set
 python -m bankassist.evaluate --loop langgraph     # the same, through the LangGraph loop
@@ -225,21 +225,21 @@ can no longer test. That says nothing about the assistant itself.
 | --- | --- |
 | `src/bankassist/` | Loader, metrics layer, tools and MCP server, agent loops, retrieval, composer and checks, evaluator, tracing |
 | `metrics.yaml`, `tenants.yaml`, `documents.yaml` | The metric menu with FDIC field definitions, the two simulated tenants, the document list |
-| `prompts/` | The released prompt (`system_v3.txt`) and the trial prompts that were measured and not adopted |
-| `eval/` | Question sets, the baseline run, every evaluation run, and a traced slow answer |
-| `tests/` | 637 tests; those marked `db` need the loaded database, and never change what they did not create |
+| `prompts/` | The released prompt (`system_v3.txt`) and the trial prompts that were measured and not adopted (v7 was not kept) |
+| `eval/` | Question sets, the baseline run, the evaluation runs (one failed run, made with the wrong database, was left out: see `docs/DESIGN.md`), and a traced slow answer |
+| `tests/` | 657 tests; those marked `db` need the loaded database, and never change what they did not create |
 | `review/` | Two independent reviewers' regression scripts, run offline against stored answers |
 | `experiments/` | Designs that were built, measured and rejected, with their numbers |
 | `docs/SPECIFICATION.md` | The specification the project was built from, including the eight hard rules |
 | `docs/DESIGN.md` | One section per build stage and per review: the decision that mattered, the rejected alternative, what failed |
-| `docs/HISTORY.md` | Every review finding and what was done, the 32 design decisions, open items, and the full measurement log |
+| `docs/HISTORY.md` | Every review finding and what was done, the 35 design decisions, open items, and the full measurement log |
 | `docs/COMMIT_MAP.md` | New ids for the commit ids quoted in the documents and run files, which predate a history rewrite |
 
 ## How it was built
 
 The code and documentation were written by Claude (Anthropic's AI model) through Claude Code, working to the specification in `docs/SPECIFICATION.md`. The project owner directed the work and commissioned five independent reviews. Each review finding was reproduced before it was fixed, and each fix was measured. Design decisions and disagreements with reviewers are recorded with their evidence in `docs/HISTORY.md`.
 
-Data comes from the FDIC BankFind Suite API, which is public. The regulator documents are fetched from their publishers' websites and are not redistributed here. The one document in this repository (`documents/planted/`) is a test file written for this project.
+Data comes from the FDIC BankFind Suite API, which is public. The regulator documents are fetched from their publishers' websites, and none is in this repository; the stored answers in `eval/` quote passages from them, with their source. `reference/fdic_api/` holds the FDIC's own API definition files. The one document here (`documents/planted/`) is a test file written for this project.
 
 ## License
 

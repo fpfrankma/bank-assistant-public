@@ -1,6 +1,7 @@
 """Reading the operation and period from a question, and checking the chosen figures. No database, no model.
 
-The phrasings here are written for these tests, not copied from the evaluation questions."""
+The phrasings here are written for these tests. Two follow a question of the second set closely, with another bank:
+H06 (full-year return) and H25 ("just say yes")."""
 
 from __future__ import annotations
 

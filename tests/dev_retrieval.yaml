@@ -1,7 +1,8 @@
 # Development questions for tuning retrieval (passage length, re-ranker, threshold).
 # Written by Claude on 2026-12-17. These are NOT the golden set: settings are
-# chosen on these, and the golden set then measures them on questions the
-# settings have not seen.
+# chosen on these, and the golden set's document questions D01 to D10 then measure
+# them on questions the settings have not seen. The compound questions C02 to C05,
+# added later, ask for four definitions that are also asked for here.
 #
 # expect: words that the right passage contains (any one of the listed phrases).
 #         null means no stored document answers the question.

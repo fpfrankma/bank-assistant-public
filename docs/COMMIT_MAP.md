@@ -2,7 +2,7 @@
 
 The history of this repository was rewritten on 2026-12-17 to remove personal working notes and to give every commit the same author name. Nothing else changed: each commit keeps its date and message, and the final files are byte-for-byte the same as before.
 
-Commit ids quoted in the documents and stored in the evaluation run files (`code` under `versions`) refer to the history before the rewrite. This table maps each old id to the new one.
+Commit ids quoted in the documents and stored in the evaluation run files (`code` under `versions`) refer to the history before the rewrite if they are from 2026-12-17. This table maps each old id to the new one. Ids from 2026-12-19 and later (b933b94, f9f2f92, 349ba72, b3aaa06, b72a3bf, b2f06a5 and newer) are ids of this repository as they stand.
 
 | Old id | New id | Date | Subject |
 | --- | --- | --- | --- |

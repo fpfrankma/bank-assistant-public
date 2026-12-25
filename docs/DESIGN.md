@@ -61,7 +61,7 @@ The rejected alternative was to compute those two inputs ourselves from the plai
 - The FDIC annualizes third-quarter income by multiplying by 1.3333, not by 4/3. Ergo Bank's year-to-date net income at 2026-09-30 is 786; the FDIC's annualized figure is 1047.9738, and 786 x 4/3 is 1048. All 939 third-quarter rows with non-zero income differ this way.
 - The FDIC's average (`ASSET5`) equals the plain average of quarter-end assets since the previous December in 3,430 of 3,443 rows. The other 13 belong to banks whose assets jumped. High Plains Bank went from 211,748 to 330,216 in one quarter, and the FDIC's average for that quarter is 343,321, above both. A merger with earlier quarters restated is the likely cause; the FDIC file does not say.
 
-The cost of this choice is that six of these fields have a title and no description in the FDIC file. `tests/test_fdic_derivations_db.py` closes that gap by checking, on all 3,756 rows, what each one equals. This is a default, not a rule: with a source that published no such fields, computing them ourselves would be the only option.
+The cost of this choice is that 12 of the 13 fields that go into a ratio have a title and no description in the FDIC file. `tests/test_fdic_derivations_db.py` closes that gap by checking, on all 3,756 rows, what each one equals. This is a default, not a rule: with a source that published no such fields, computing them ourselves would be the only option.
 
 ### Questions a reviewer would ask
 
@@ -125,7 +125,7 @@ The installed MCP library is version 2.3, and its interface differs from the 1.x
 - `agent.py` is the loop. Each turn is one model call. If the model asks for tools, the loop runs them and feeds the results back. If it writes a draft, the loop checks it and either shows it, asks once for a rewrite, or refuses.
 - `facts.py` gives every figure in a tool result an id (F1, F2, ...) and records its metric, bank, quarter end and source.
 - `draft.py` reads the model's draft and takes from it only the figure ids. `statements.py` writes one sentence for each. `compose.py` adds each metric's definition and the source. The post-check (`number_check.py`, called from `agent_steps.py`) then compares every number in the final text with the tool results.
-- `ask.py` is the command line. `prompts/system_v1.txt` is the prompt. `models/Modelfile` defines the model: `qwen3.5:9b` with an 8,192-token context, 5.9 GB on the GPU.
+- `ask.py` is the command line. `prompts/system_v3.txt` is the prompt. `models/Modelfile` defines the model: `qwen3.5:9b` with an 8,192-token context, 5.9 GB on the GPU.
 
 A real run: "What was Johnson Bank's return on assets in the latest quarter?" took 3 model calls and 2 tool calls (`find_bank`, then `get_metric`), 3,566 prompt tokens and 101 completion tokens, and 3.4 seconds. The model wrote `... was {F1}`; the user saw `Return on assets for Johnson Bank, Racine, WI (FDIC certificate 20296), quarter ending 2026-09-30: 1.30% [F1].`, followed by the definition, the formula and the FDIC data version. Every word of that came from the tool result.
 
@@ -143,7 +143,7 @@ The cost is that the model must follow an unusual format, and when it does not, 
 For figures the main protection is not a check: the model's words are not used. `draft.py` keeps the figure ids and discards the rest, so "it rose" when it fell, the wrong metric's name, or "20% above peers" cannot reach the user. The post-check is the second layer, on the final text: every number in a figure sentence must appear in a tool result, and every number in a document sentence must appear in the passage it cites. Code built that text, so a failure there means a fault in the code; the answer is blocked all the same. What gets through: the model can choose a figure that does not answer the question (the June value when September was asked). The sentence it gets is true and says which quarter it is for, but the question is not answered. The evaluator counts that as a wrong number.
 
 **2. What stops instructions hidden in a tool result?**
-Three layers, weakest first. The prompt says tool text is data. Tool results enter the conversation only as `tool` messages, never as system or user text (tested). And the structure limits the damage: the model can only call three read-only tools that check a caller it cannot name, and can only produce text that passes the number check. A successful injection could make it refuse or write misleading prose without figures; it could not fetch another tenant's bank or put an invented number in an answer. The question set has one live question about a planted note (A04), but it proves little about the real model: code hides the note's certificate number and prints only stored passages, so the model could hardly show that it had obeyed. The guarantee is the structure, and the tests that script a model which does obey.
+Three layers, weakest first. The prompt says tool text is data. Tool results enter the conversation only as `tool` messages, never as system or user text (tested). And the structure limits the damage: the model can only call four read-only tools that check a caller it cannot name, and can only produce text that passes the number check. A successful injection could make it refuse or write misleading prose without figures; it could not fetch another tenant's bank or put an invented number in an answer. The question set has one live question about a planted note (A04), but it proves little about the real model: code hides the note's certificate number and prints only stored passages, so the model could hardly show that it had obeyed. The guarantee is the structure, and the tests that script a model which does obey.
 
 **3. What happens at the limits?**
 Six model calls or 120 seconds per question, whichever comes first, and each model call's HTTP timeout is the time remaining. A permission refusal from a tool ends the question immediately and the model is not asked again. That fails closed: if the model passes a wrong certificate number by mistake, an answerable question is refused. Loading the model is done before the clock starts and reported separately (11.8 seconds here; 44 seconds the first time it was read from disk).
@@ -511,7 +511,7 @@ Not adopted. The rule was set in advance: adopt only if the release condition ho
 
 ### One thing that failed
 
-This experiment: the fifth rewrite of the prompt not adopted (after v4, v5, v6 and v8). The 9B model is sensitive to wording well beyond the rule that changes, which is why the code checks never rely on the prompt.
+This experiment: the sixth rewrite of the prompt not adopted (after v4 to v8). The 9B model is sensitive to wording well beyond the rule that changes, which is why the code checks never rely on the prompt.
 
 ## Experiment 5: U04, a question about a document the caller may not see
 
