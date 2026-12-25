@@ -67,7 +67,7 @@ class Retriever:
         PostgreSQL's own ts_rank has no such weighting, so it only breaks ties."""
         stemmed = self.conn.execute("SELECT plainto_tsquery('english', %s)::text", (query,)).fetchone()[0]
         words = sorted(set(re.findall(r"'(?:[^']|'')+'", stemmed)))  # each still in its quotes
-        any_word = " | ".join(words)
+        any_word = " | ".join(words)  # cast to tsquery, not parsed again: to_tsquery would split 'charge-off' into words no passage holds
         if not words:
             return []
         # Step 1: one weight per query word, worked out once.
@@ -75,21 +75,21 @@ class Retriever:
         weights = {
             word: math.log(total / (1 + containing))
             for word, containing in self.conn.execute(
-                "SELECT w, (SELECT count(*) FROM chunks WHERE tsv @@ to_tsquery('simple', w)) FROM unnest(%s::text[]) AS w",
+                "SELECT w, (SELECT count(*) FROM chunks WHERE tsv @@ w::tsquery) FROM unnest(%s::text[]) AS w",
                 (words,)).fetchall()
         }
         # Step 2: score every passage that contains any of the words. ts_rank_cd is slow, so it is
         # only worked out for passages that score at least as well as the last one that can be returned.
-        score = " + ".join("CASE WHEN c.tsv @@ to_tsquery('simple', %s) THEN %s::float ELSE 0 END" for _ in words)
+        score = " + ".join("CASE WHEN c.tsv @@ %s::tsquery THEN %s::float ELSE 0 END" for _ in words)
         rows = self.conn.execute(
             f"""WITH scored AS (
                     SELECT c.chunk_id, c.tsv, {score} AS score
                     FROM chunks c JOIN documents d USING (doc_id)
-                    WHERE {SCOPE.replace("%(collections)s", "%s")} AND c.tsv @@ to_tsquery('simple', %s)),
+                    WHERE {SCOPE.replace("%(collections)s", "%s")} AND c.tsv @@ %s::tsquery),
                 cut AS (SELECT score FROM scored ORDER BY score DESC OFFSET %s LIMIT 1)
                 SELECT chunk_id FROM scored
                 WHERE score >= COALESCE((SELECT score FROM cut), 0)
-                ORDER BY score DESC, ts_rank_cd(tsv, to_tsquery('simple', %s)) DESC, chunk_id
+                ORDER BY score DESC, ts_rank_cd(tsv, %s::tsquery) DESC, chunk_id
                 LIMIT %s""",
             [*(value for word in words for value in (word, weights[word])), collections, any_word,
              config.CANDIDATES_PER_SEARCH - 1, any_word, config.CANDIDATES_PER_SEARCH],

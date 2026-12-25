@@ -69,6 +69,8 @@ def fetch_all(docs: list[dict], folder: Path = config.DOCUMENTS_DIR) -> int:
             response.raise_for_status()
             if doc["format"] == "pdf" and not response.content.lstrip()[:5] == b"%PDF-":
                 raise ValueError(f"{doc['id']}: {doc['url']} did not answer with a PDF (a notice or an error page?); nothing was stored")
-            path.write_bytes(response.content)
+            part = path.with_name(path.name + ".part")
+            part.write_bytes(response.content)
+            part.replace(path)  # a crash mid-write never leaves half a document that later runs take for a whole one
             note(doc)
     return sent

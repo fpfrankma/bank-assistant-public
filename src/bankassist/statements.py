@@ -46,8 +46,8 @@ def rankings(facts: list[Fact]) -> list[str]:
             groups.setdefault((fact.metric, fact.when), []).append(fact)
     lines = []
     for (_, when), group in groups.items():
-        if len({fact.who for fact in group}) < 2:
-            continue
+        if len({fact.who for fact in group}) < 2 or len({Decimal(fact.value) for fact in group}) < 2:
+            continue  # one bank, or all the same as printed: then there is no order to state
         ordered = sorted(group, key=lambda fact: Decimal(fact.value), reverse=True)  # equal values keep their order
         entries = "; ".join(f"{fact.who} at {_reading(fact)}" for fact in ordered)
         ids = " ".join(f"[{fact.id}]" for fact in ordered)

@@ -181,3 +181,34 @@ def test_a_certificate_with_no_loaded_bank_is_refused_not_dropped(reader) -> Non
     result = Toolbox(ghost, reader, load_metrics()).call(
         "get_metric", {"metric": "total_assets", "certs": [20296, 999_999_999], "end_quarter": "2026-09-30"})
     assert result["error"] == "invalid_input" and "999999999" in result["message"]
+
+
+@pytest.mark.parametrize("name, arguments", [
+    ("get_metric", {"metric": "return_on_assets", "certs": [JOHNSON_WI], "end_quarter": "0001-03-31", "quarters": 2}),
+    ("find_bank", {"name": "ab\x00"})])
+def test_arguments_the_schema_lets_through_are_still_refused_and_not_a_crash(wisconsin, name: str, arguments: dict) -> None:
+    assert wisconsin.call(name, arguments)["error"] == "invalid_input"
+
+
+def test_an_empty_database_is_a_fault_and_not_an_unknown_bank() -> None:
+    import psycopg
+    from bankassist import config
+    with psycopg.connect(config.OWNER_DSN) as conn:
+        conn.execute("CREATE TEMP TABLE load_state (LIKE public.load_state)")  # hides the real one, for this connection only
+        with pytest.raises(RuntimeError, match="nothing is loaded"):
+            Toolbox(load_caller("wisconsin_desk"), conn, load_metrics()).call("find_bank", {"name": "Johnson"})
+        conn.rollback()
+
+
+def test_the_answer_key_gives_no_total_when_one_banks_amount_is_missing() -> None:
+    import psycopg
+    from bankassist import config
+    from bankassist.independent import figure
+    pair = [JOHNSON_WI, THRIVENT_WI]
+    with psycopg.connect(config.OWNER_DSN) as conn:
+        conn.execute("CREATE TEMP TABLE financials AS SELECT * FROM public.financials WHERE cert = ANY(%s) AND repdte = '2026-09-30'", (pair,))
+        assert figure(conn, "total_deposits", pair, "2026-09-30") and figure(conn, "return_on_assets", pair, "2026-09-30")
+        conn.execute("UPDATE pg_temp.financials SET dep = NULL, netinca = NULL WHERE cert = %s", (THRIVENT_WI,))
+        assert figure(conn, "total_deposits", pair, "2026-09-30") is None
+        assert figure(conn, "return_on_assets", pair, "2026-09-30") is None
+        conn.rollback()

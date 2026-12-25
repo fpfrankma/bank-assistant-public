@@ -67,3 +67,8 @@ def test_the_report_says_which_versions_changed_since_the_baseline() -> None:
     after["versions"] = {"model": "m@1", "prompt": "p@2"}
     assert "changed since then: prompt" in render(after, before)
     assert "same versions" in render(before, before)
+
+
+def test_a_run_that_does_not_say_what_was_expected_is_not_released() -> None:
+    rows = [{k: v for k, v in row(f"M{i}", True).items() if k != "expect"} for i in range(10)]
+    assert ["answer rate was not checked" in failure for failure in release_failures(run_of(rows))] == [True]

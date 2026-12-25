@@ -8,6 +8,7 @@ from typing import Any
 
 import httpx
 import pytest
+from sample_results import NIM, NIM_RCB, metric_result, value
 
 from bankassist.agent import REFUSAL, AgentResult, run_agent
 from bankassist.agent_steps import NO_BANK, NO_PASSAGE, TOO_LONG, UNAVAILABLE
@@ -113,3 +114,51 @@ def test_a_request_that_ended_in_an_exception_can_still_be_read(tmp_path) -> Non
         asyncio.run(run_agent("q", Stops(), None, [], "", tracer=Tracer(file, {"tenant": "t"})))
     spans = [json.loads(line) for line in file.read_text(encoding="utf-8").splitlines()]
     assert "ended in an error" in explain(spans)[0]
+
+
+def test_a_reply_that_trickles_in_is_stopped_at_the_time_limit_and_counted() -> None:
+    class Trickle:
+        async def chat(self, messages, tools, timeout_s) -> LlmReply:
+            for _ in range(200):  # every piece comes in time, the whole does not
+                await asyncio.sleep(0.05)
+            raise AssertionError("not stopped")
+    result = asyncio.run(run_agent("Q", Trickle(), None, [], "", time_limit_s=0.2))
+    assert result.reason == "time_limit" and result.steps == 1
+
+
+def test_a_reply_that_comes_too_late_is_counted_with_its_tokens() -> None:
+    times = iter([0.0, 0.0, 500.0])
+    late = LlmReply({"role": "assistant", "content": "x"}, "x", prompt_tokens=70, completion_tokens=5)
+    result = ask([late], clock=lambda: next(times, 500.0))
+    assert (result.reason, result.steps, result.prompt_tokens, result.completion_tokens) == ("time_limit", 1, 70, 5)
+
+
+ROA = metric_result([value("2025-03-31", "1.10"), value("2025-12-31", "1.20")], metric=NIM, banks=NIM_RCB["banks"])
+
+
+async def gives_roa(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    return {**ROA, "loaded_quarter_ends": {"first": "2023-12-31", "last": "2026-09-30"}}
+
+
+@pytest.mark.parametrize("draft", ["**CANNOT_ANSWER:** not a listed metric; only {F1} was retrieved.",
+                                   "Only {F1} was retrieved. CANNOT_ANSWER: metric not listed.", "CANNOT_ANSWER: no such metric"])
+def test_a_decline_is_a_decline_wherever_the_draft_says_it(draft: str) -> None:
+    result = ask([("get_metric", {}), draft], gives_roa)
+    assert (result.status, result.reason) == ("refused", "model_declined")
+
+
+def test_the_period_is_asked_about_once_even_if_the_first_rewrite_was_about_something_else() -> None:
+    question = "What was RCB Bank's net interest margin at the end of 2025?"
+    told: list[str] = []
+
+    class Model:
+        script = [("get_metric", {}), "It was good.", "{F1}", "{F2}"]
+
+        async def chat(self, messages, tools, timeout_s) -> LlmReply:
+            told.append(str(messages[-1]["content"]))
+            step = self.script.pop(0)
+            return (LlmReply({"role": "assistant", "content": ""}, "", [ToolCall("c", *step)]) if isinstance(step, tuple)
+                    else LlmReply({"role": "assistant", "content": step}, step))
+    result = asyncio.run(run_agent(question, Model(), gives_roa, [], ""))
+    assert "names no figure" in told[2] and "2025-03-31" in told[3]
+    assert result.status == "answered" and "1.20%" in result.text

@@ -21,6 +21,9 @@ class StubClient:
         self.calls.append((endpoint, params))
         return self.answer(endpoint, params)
 
+    def forget(self, endpoint: str, params: dict[str, str]) -> None:
+        self.calls.append(("forget", params))
+
 
 def payload(rows: list[dict[str, Any]], total: int, version: str = "index_v1") -> dict[str, Any]:
     return {

@@ -140,3 +140,10 @@ def test_search_guidance_has_no_field_for_identity_or_collection(docs) -> None:
 
 def test_without_a_passage_index_the_tool_is_not_offered(docs) -> None:
     assert "search_guidance" not in Toolbox(load_caller("regional_desk"), docs, load_metrics()).schemas
+
+
+def test_a_hyphenated_word_is_looked_for_as_it_is_stored(reader) -> None:
+    holding = {row[0] for row in reader.execute("SELECT chunk_id FROM chunks WHERE tsv @@ $$'charge-off'$$::tsquery").fetchall()}
+    found = Retriever(reader, None, None).keyword("charge-off", ["public_guidance"])
+    # The rarer of the two stems, so the passages that hold it come before those that only hold "charge".
+    assert len(holding) > len(found) == 20 and set(found) <= holding

@@ -76,6 +76,7 @@ class Run:
     result: AgentResult = field(default_factory=lambda: AgentResult(status="refused", text=REFUSAL))
     lookups: list[tuple[str, str, bool]] = field(default_factory=list)  # each search: tool, words looked for, found anything
     redraft_used: bool = False
+    period_told: bool = False  # the model was asked whether its figures are for the period the question means
     finished: bool = False  # set when the result is final: answered or refused
 
     def refuse(self, reason: str, detail: str = "", shown: str = "") -> None:
@@ -116,9 +117,11 @@ async def model_step(run: Run, llm: Llm, tool_specs: list[dict[str, Any]]) -> Ll
         return None
     with run.tracer.span("model_call", step=result.steps + 1) as span:
         try:
-            reply = await llm.chat(run.messages, tool_specs, timeout_s=remaining)
-        except httpx.TimeoutException:
+            # wait_for as well: httpx applies its timeout to each read, and every streamed piece starts it again
+            reply = await asyncio.wait_for(llm.chat(run.messages, tool_specs, timeout_s=remaining), remaining)
+        except (httpx.TimeoutException, TimeoutError):
             span["timed_out"] = True
+            result.steps += 1
             run.refuse("time_limit", shown=limit)
             return None
         except (httpx.HTTPError, ModelError, json.JSONDecodeError) as problem:  # the model server is down, or broke off
@@ -126,17 +129,22 @@ async def model_step(run: Run, llm: Llm, tool_specs: list[dict[str, Any]]) -> Ll
             run.refuse("unavailable", f"model server: {type(problem).__name__}: {problem}", shown=UNAVAILABLE)
             return None
         if run.clock() - run.started > run.time_limit_s:  # the reply came, but too late: the limit covers the answer
-            span["late"] = True
+            span.update(late=True, prompt_tokens=reply.prompt_tokens, completion_tokens=reply.completion_tokens)
+            _count(result, reply)
             run.refuse("time_limit", shown=limit)
             return None
         span.update(prompt_tokens=reply.prompt_tokens, completion_tokens=reply.completion_tokens,
                     first_token_ms=None if reply.first_token_s is None else round(reply.first_token_s * 1000, 1),
                     asked_for=[call.name for call in reply.tool_calls] or "draft")
+    _count(result, reply)
+    run.messages.append(reply.message)
+    return reply
+
+
+def _count(result: AgentResult, reply: LlmReply) -> None:
     result.steps += 1
     result.prompt_tokens += reply.prompt_tokens
     result.completion_tokens += reply.completion_tokens
-    run.messages.append(reply.message)
-    return reply
 
 
 async def tool_step(run: Run, reply: LlmReply, call_tool: ToolCaller) -> None:
@@ -184,7 +192,7 @@ def draft_step(run: Run, reply: LlmReply) -> None:
     if reply.cut:  # the figures after the cut never arrived, so what is there is not the whole answer
         run.refuse("too_long", "the draft was cut off at the token limit", shown=TOO_LONG)
         return
-    if draft.lstrip("{[ ").startswith(DECLINE_MARK):  # the model sometimes wraps it in a brace
+    if DECLINE_MARK in draft:  # wherever it stands: a draft that also names an id still says it cannot answer
         run.refuse("model_declined", draft.split(DECLINE_MARK, 1)[1].strip(":}] "))
         return
     if not book.any_data:
@@ -201,7 +209,7 @@ def draft_step(run: Run, reply: LlmReply) -> None:
     with run.tracer.span("checks") as span:
         reading = read_draft(draft, book)
         wrong_kind, other_period = _answers_another_question(run.question, reading, book)
-        if run.redraft_used:
+        if run.period_told:
             other_period = None  # the period is a hint, given once; the model's second choice stands
         problem = "; ".join(reading.problems) or _final_check(reading, book) or wrong_kind or other_period
         span["problem"] = problem
@@ -217,10 +225,11 @@ def draft_step(run: Run, reply: LlmReply) -> None:
         result.passages = {pid: book.passages[pid]["passage_id"] for pid in cited_passages(reading)}
         result.seconds = run.clock() - run.started
         run.finished = True
-    elif run.redraft_used:
+    elif run.redraft_used and problem != other_period:
         run.refuse("request_mismatch" if problem == wrong_kind else "blocked_by_check", problem)
     else:
         run.redraft_used = True
+        run.period_told = problem == other_period
         run.messages.append({"role": "user", "content": (
             f"Your draft was not accepted: {problem}. Rewrite it. Give each figure that answers the question by "
             "its id, such as {F1}, and each passage that answers it by its id, such as [P1]. Only ids that the "

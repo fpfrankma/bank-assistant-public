@@ -9,7 +9,8 @@
     python -m bankassist.multirun --runs 3          the development set three times, with what varied between the runs
     python -m bankassist.evaluate --remark eval/runs/X.json   mark a stored run again with the current rules
 
-Exit code 0 if every hard gate is zero, 1 otherwise.
+Exit code 0 if the run may be released: every hard gate zero, and enough questions passed and answered
+(RELEASE_MIN_PASS_RATE and RELEASE_MIN_ANSWER_RATE in config.py). 1 otherwise.
 """
 
 from __future__ import annotations
@@ -136,6 +137,8 @@ async def main() -> int:
         print(f"Marked again with the current rules: {args.remark.name}\n")
         print(render(stored, None))
         return 1 if release_failures(stored) else 0
+    if args.only and (unknown := sorted(set(args.only) - {entry["id"] for entry in entries})):
+        parser.error(f"eval/{args.which}.yaml has no question {', '.join(unknown)} (ids are written like {entries[0]['id']})")
     if args.only:
         entries = [entry for entry in entries if entry["id"] in args.only]
     llm = LocalLlm()

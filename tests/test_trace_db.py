@@ -92,3 +92,14 @@ def test_serving_numbers_come_from_the_spans() -> None:
     # A tool call arrives in one piece, so speed is measured on the draft only: 60 tokens in 2.5 - 1.0 s.
     assert "median 40 tokens per second" in lines[5]
     assert "model calls 34%, tool calls 65%" in lines[6]
+
+
+def test_the_95th_percentile_is_never_under_the_median() -> None:
+    fast, slow = ([{**span, "ms": ms} if span["span"] == "request" else span for span in SLOW] for ms in (10000.0, 50000.0))
+    assert "median 30.0 s, 95th percentile 50.0 s, longest 50.0 s" in serving_numbers({"r1": fast, "r2": slow})[1]
+
+
+def test_a_call_over_the_time_limit_is_named_and_counted() -> None:
+    spans = spans_of(120000.0, [{"span": "model_call", "step": 1, "ms": 119000.0, "timed_out": True}])
+    assert "ran into the time limit" in explain(spans)[2]
+    assert serving_numbers({"r1": spans})[0] == "1 requests, 0 model calls, 1 more over the time limit"

@@ -12,3 +12,8 @@ def test_passage_ids_in_braces_or_lists_are_put_into_one_form() -> None:
 def test_figure_ids_are_found_in_braces_or_brackets() -> None:
     assert FIGURE_ID.findall("{F1} and [F12]") == ["F1", "F12"]
     assert CITATION.findall(tidy("{P1} [P2, P4]")) == ["P1", "P2", "P4"]
+
+
+def test_a_list_of_figure_ids_names_each_of_them() -> None:
+    assert FIGURE_ID.findall(tidy("The values were {F1} and {F2, F3}, then [F4,F5].")) == ["F1", "F2", "F3", "F4", "F5"]
+    assert CITATION.findall(tidy("{P1, P2}")) == ["P1", "P2"]

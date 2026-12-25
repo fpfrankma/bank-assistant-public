@@ -46,23 +46,25 @@ def figure(conn, metric: str, certs: list[int], quarter: str) -> Decimal | None:
     if present < len(set(certs)):
         return None  # a bank with no report for the quarter: no total
     if metric in AMOUNTS:
-        total = conn.execute(
-            f"SELECT sum({PUBLISHED[metric]}) FROM financials WHERE cert = ANY(%s) AND repdte = %s", (certs, quarter)
-        ).fetchone()[0]
-        return None if total is None else _round(total, "1")  # None: no such bank or quarter is loaded
+        total, given = conn.execute(
+            f"SELECT sum({PUBLISHED[metric]}), count({PUBLISHED[metric]}) FROM financials"
+            " WHERE cert = ANY(%s) AND repdte = %s", (certs, quarter)
+        ).fetchone()
+        return None if total is None or given < present else _round(total, "1")  # one bank's amount is missing: no total
     numerator, denominator = TOTALS[metric]
-    top, bottom = conn.execute(
-        f"SELECT sum({numerator}), sum({denominator}) FROM financials WHERE cert = ANY(%s) AND repdte = %s",
+    top, bottom, given = conn.execute(
+        f"SELECT sum({numerator}), sum({denominator}), count(*) FILTER (WHERE {numerator} IS NOT NULL AND {denominator} IS NOT NULL)"
+        " FROM financials WHERE cert = ANY(%s) AND repdte = %s",
         (certs, quarter),
     ).fetchone()
-    if not bottom:
+    if not bottom or given < present:
         return None  # zero: the FDIC publishes 0 here and this project says "not defined". None: nothing is loaded
     if len(certs) == 1 and metric != "return_on_equity":
         # One bank: take the FDIC's published ratio. (ROE is published already rounded, so it is recomputed.)
         published = conn.execute(
             f"SELECT {PUBLISHED[metric]} FROM financials WHERE cert = %s AND repdte = %s", (certs[0], quarter)
         ).fetchone()[0]
-        return _round(published, "0.01")
+        return None if published is None else _round(published, "0.01")
     return _round(Decimal(100) * top / bottom, "0.01")
 
 

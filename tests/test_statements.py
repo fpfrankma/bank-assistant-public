@@ -73,3 +73,8 @@ def test_a_small_change_is_never_written_as_no_change() -> None:
     assert change["difference"] == "-1" and change["percent_change"] == "-0.0001"
     exact = _change([values[0], SimpleNamespace(quarter=date(2026, 6, 30), value=Decimal(1_000_000))], "usd_thousands")
     assert exact["percent_change"] == "+0.00"
+
+
+def test_banks_that_print_the_same_are_not_put_in_an_order() -> None:
+    same = metric_result([value("2026-09-30", "3.89")], metric=NIM, banks=NIM_INTERBANK["banks"])
+    assert rankings(list(book_of(NIM_RCB, same).facts.values())) == []

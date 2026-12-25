@@ -112,8 +112,10 @@ def _fetch_all_pages(
 ) -> Fetched:
     rows: list[dict[str, Any]] = []
     index_name = ""
+    asked = []
     while True:
         page = {**params, "limit": str(PAGE_SIZE), "offset": str(len(rows)), "format": "json"}
+        asked.append(page)
         payload = client.get(endpoint, page, refresh)
         index_name = _same_version(index_name, payload["meta"]["index"]["name"], endpoint)
         rows.extend(item["data"] for item in payload["data"])
@@ -121,5 +123,7 @@ def _fetch_all_pages(
         if len(rows) >= total or not payload["data"]:
             break
     if len(rows) != total:
-        raise RuntimeError(f"{endpoint}: API reported {total} rows but returned {len(rows)}")
+        for page in asked:
+            client.forget(endpoint, page)
+        raise RuntimeError(f"{endpoint}: API reported {total} rows but returned {len(rows)}; nothing was stored. Run the load again.")
     return Fetched(rows, total, index_name)

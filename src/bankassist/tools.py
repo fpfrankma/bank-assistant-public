@@ -55,7 +55,10 @@ class Toolbox:
             jsonschema.validate(arguments, self.schemas[name]["input_schema"])
         except jsonschema.ValidationError as problem:
             return _refusal("invalid_input", problem.message)
+        if any(isinstance(value, str) and "\x00" in value for value in arguments.values()):
+            return _refusal("invalid_input", "text may not contain a NUL character")
         began = time.monotonic()
+        self._check_loaded(name)
         try:
             # Every query of one tool call reads the same snapshot, so a reload that commits halfway
             # through cannot mix two data versions in one result.
@@ -70,8 +73,16 @@ class Toolbox:
             return result
         except PermissionDenied as problem:
             return _refusal("permission_denied", str(problem))
-        except (InvalidRequest, ValueError) as problem:  # ValueError: an impossible date
+        except (InvalidRequest, ValueError, OverflowError) as problem:  # an impossible date, or one before the year 1
             return _refusal("invalid_input", str(problem))
+
+    def _check_loaded(self, name: str) -> None:
+        """An empty database is a fault to report, not a wrong question or a bank the caller may not see. Not caught in
+        call(): the tool server then answers with an error, and the user is told the service is not available."""
+        missing = ("SELECT NOT EXISTS (SELECT 1 FROM index_state)", "load_docs") if name == "search_guidance" else (
+            "SELECT NOT EXISTS (SELECT 1 FROM load_state WHERE endpoint = 'financials')", "load")
+        if self.conn.execute(missing[0]).fetchone()[0]:
+            raise RuntimeError(f"nothing is loaded: run python -m bankassist.{missing[1]}")
 
     # --- the tools ----------------------------------------------------------
 

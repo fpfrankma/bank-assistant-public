@@ -64,6 +64,9 @@ def release_failures(run: dict[str, Any]) -> list[str]:
     passed = sum(row["passed"] for row in rows)
     if passed < config.RELEASE_MIN_PASS_RATE * len(rows):
         failures.append(f"passed {passed} of {len(rows)}, under the minimum of {config.RELEASE_MIN_PASS_RATE:.0%}")
+    if any("expect" not in row for row in rows):
+        failures.append("this run does not record which questions expect an answer, so the answer rate was not checked "
+                        "(mark it again with python -m bankassist.evaluate --remark)")
     expected = [row for row in rows if row.get("expect") == "answer"]
     answered = sum(row["status"] == "answered" for row in expected)
     if expected and answered < config.RELEASE_MIN_ANSWER_RATE * len(expected):

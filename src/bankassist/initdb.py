@@ -39,7 +39,9 @@ def init_db(owner_dsn: str, reader_password: str, tenant_password: str, reset: b
         roles = {READER_ROLE: reader_password} | {config.tenant_role(name): tenant_password for name in tenants}
         for role, password in roles.items():
             if not conn.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (role,)).fetchone():
-                conn.execute(sql.SQL("CREATE ROLE {} LOGIN PASSWORD {}").format(sql.Identifier(role), sql.Literal(password)))
+                conn.execute(sql.SQL("CREATE ROLE {} LOGIN").format(sql.Identifier(role)))
+            # Also for a role that exists: a changed password has to replace the old one, not leave it working.
+            conn.execute(sql.SQL("ALTER ROLE {} PASSWORD {}").format(sql.Identifier(role), sql.Literal(password)))
             # Each role may look at the tables and do nothing else, so a tool cannot write even if asked to.
             conn.execute(sql.SQL("GRANT SELECT ON {} TO {}").format(
                 sql.SQL(", ").join(map(sql.Identifier, TABLES)), sql.Identifier(role)))

@@ -51,7 +51,7 @@ def summarize(runs: list[dict[str, Any]]) -> dict[str, Any]:
         rows = run["questions"]
         expected = [row for row in rows if row.get("expect") == "answer"]
         per_run.append({
-            "started": run["started"], "code": run["versions"].get("code"),
+            "started": run["started"], "code": run["versions"].get("code") or "not recorded",
             "passed": sum(row["passed"] for row in rows), "questions": len(rows),
             "answered": sum(row["status"] == "answered" for row in expected), "expected": len(expected),
             "gates": {gate: len(found) for gate, found in gate_counts(run).items()},

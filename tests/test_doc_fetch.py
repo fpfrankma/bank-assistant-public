@@ -56,3 +56,17 @@ def test_a_file_other_than_the_listed_one_is_named(tmp_path: Path) -> None:
     assert doc_fetch.not_as_listed([listed], tmp_path) == ["a"]
     (tmp_path / "a.pdf").write_bytes(b"%PDF-old edition")
     assert doc_fetch.not_as_listed([listed, {**entry("x"), "id": "b", "sha256": "0"}], tmp_path) == []  # b is not here yet
+
+
+def test_a_write_that_breaks_off_leaves_no_document(tmp_path: Path, web: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    real = Path.write_bytes
+
+    def half(self: Path, content: bytes) -> int:
+        real(self, content[:4])
+        raise OSError("disk full")
+    monkeypatch.setattr(Path, "write_bytes", half)
+    with pytest.raises(OSError):
+        doc_fetch.fetch_all([entry("https://example.org/1")], tmp_path)
+    monkeypatch.setattr(Path, "write_bytes", real)
+    assert not (tmp_path / "a.pdf").exists()
+    assert doc_fetch.fetch_all([entry("https://example.org/1")], tmp_path) == 1

@@ -70,6 +70,10 @@ class FdicClient:
         tmp.replace(path)  # a crash mid-write never leaves a half-written cache file
         return parsed
 
+    def forget(self, endpoint: str, params: dict[str, str]) -> None:
+        """Drop one saved reply: it was valid JSON, but the caller found it incomplete. The next run asks again."""
+        self._cache_path(endpoint, params).unlink(missing_ok=True)
+
     def _cache_path(self, endpoint: str, params: dict[str, str]) -> Path:
         key = json.dumps([endpoint, sorted(params.items())])
         digest = hashlib.sha256(key.encode("utf-8")).hexdigest()[:16]

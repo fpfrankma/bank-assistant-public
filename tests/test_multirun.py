@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
+
 from bankassist.multirun import by_set, compare, render, render_comparison, summarize
 
 
@@ -94,3 +96,17 @@ def test_a_stored_run_is_marked_on_the_questions_it_was_asked() -> None:
     from bankassist.evaluate import asked_in
     entries = [{"id": "T01"}, {"id": "C01"}]
     assert asked_in(entries, [{"id": "T01"}, {"id": "GONE"}]) == ([{"id": "T01"}], ["C01"])
+
+
+def test_a_run_from_before_the_code_was_recorded_can_be_read() -> None:
+    old = {**run("2026-12-17T12:19:04", ten(set())), "versions": {}}
+    assert "code abc1234, not recorded" in render(summarize([old, run("2026-12-18T12:00:00", ten(set()))]))
+
+
+def test_a_question_that_does_not_exist_is_named(monkeypatch, capsys) -> None:
+    import asyncio, sys
+    from bankassist import evaluate
+    monkeypatch.setattr(sys, "argv", ["evaluate", "--only", "m01", "M02"])
+    with pytest.raises(SystemExit):
+        asyncio.run(evaluate.main())
+    assert "has no question m01" in capsys.readouterr().err

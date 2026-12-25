@@ -111,3 +111,13 @@ def test_a_body_that_is_not_json_is_not_cached(tmp_path: Path) -> None:
     with pytest.raises(ValueError):
         client.get("institutions", {"filters": "STALP:WI"})
     assert not list(tmp_path.rglob("*.json"))
+
+
+def test_an_incomplete_reply_is_asked_for_again(tmp_path: Path) -> None:
+    from bankassist import fetch
+    short = '{"meta": {"total": 3, "index": {"name": "v1"}}, "data": []}'
+    whole = '{"meta": {"total": 1, "index": {"name": "v1"}}, "data": [{"data": {"CERT": 1}}]}'
+    client = make_client(tmp_path, [ok(short), ok(whole)])[0]
+    with pytest.raises(RuntimeError, match="reported 3 rows but returned 0"):
+        fetch.fetch_institutions(client)
+    assert fetch.fetch_institutions(client).rows == [{"CERT": 1}]

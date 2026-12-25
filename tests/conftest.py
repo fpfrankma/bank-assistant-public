@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import socket
 from pathlib import Path
 
 import psycopg
@@ -35,12 +36,23 @@ def refused_write():
     return _refuse_write
 
 
+def _something_listens(dsn: str) -> bool:
+    where = psycopg.conninfo.conninfo_to_dict(dsn)
+    try:
+        socket.create_connection((where.get("host") or "localhost", int(where.get("port") or 5432)), timeout=3).close()
+    except OSError:
+        return False
+    return True
+
+
 @pytest.fixture(scope="session")
 def reader() -> psycopg.Connection:
     """A read-only connection to the loaded database, or a skip if there is none."""
     try:
         conn = psycopg.connect(config.READER_DSN, connect_timeout=3, autocommit=True)
     except psycopg.OperationalError:
+        if _something_listens(config.READER_DSN):
+            raise  # a server that turns the reader away (wrong password, no such role) is a fault, not a missing server
         pytest.skip("no PostgreSQL server at BANK_READER_DSN")
     if conn.execute("SELECT count(*) FROM financials").fetchone()[0] == 0:
         pytest.skip("the database is empty; run python -m bankassist.load")

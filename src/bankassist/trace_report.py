@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -37,7 +38,9 @@ def explain(spans: list[dict[str, Any]]) -> list[str]:
         share = f"{100 * span['ms'] / total:3.0f}%"
         if span["span"] == "model_call":
             what = (f"model call {span['step']}: {span.get('prompt_tokens', 0)} tokens in, {span.get('completion_tokens', 0)} out, "
-                    f"first token after {span.get('first_token_ms')} ms, asked for {span.get('asked_for')}")
+                    + ("ran into the time limit" if span.get("timed_out") else "came after the time limit" if span.get("late")
+                       else f"failed: {span['error']}" if span.get("error")
+                       else f"first token after {span.get('first_token_ms')} ms, asked for {span.get('asked_for')}"))
         elif span["span"] == "tool_call":
             inside = span.get("inside_tool_ms") or {}
             steps = ", ".join(f"{name} {ms:.0f} ms" for name, ms in inside.items() if name != "total")
@@ -64,14 +67,15 @@ def serving_numbers(requests: dict[str, list[dict[str, Any]]]) -> list[str]:
     calls = [s for spans in requests.values() for s in spans if s["span"] == "model_call" and s.get("first_token_ms")]
     drafts = [call for call in calls if call.get("asked_for") == "draft"]
     tool_requests = [call for call in calls if call.get("asked_for") != "draft"]
+    unfinished = sum(1 for spans in requests.values() for s in spans if s["span"] == "model_call" and (s.get("timed_out") or s.get("late")))
     seconds = sorted(r["ms"] / 1000 for r in roots)
     # Speed: tokens written, over the time after the first token, for drafts of at least 20 tokens.
     speeds = [call["completion_tokens"] / ((call["ms"] - call["first_token_ms"]) / 1000) for call in drafts
               if call["completion_tokens"] >= 20 and call["ms"] > call["first_token_ms"]]
     share = lambda kind: 100 * sum(s["ms"] for spans in requests.values() for s in spans if s["span"] == kind) / sum(r["ms"] for r in roots)
     lines = [
-        f"{len(roots)} requests, {len(calls)} model calls",
-        f"Time per request: median {median(seconds):.1f} s, 95th percentile {seconds[int(0.95 * (len(seconds) - 1))]:.1f} s, longest {seconds[-1]:.1f} s",
+        f"{len(roots)} requests, {len(calls)} model calls" + (f", {unfinished} more over the time limit" if unfinished else ""),
+        f"Time per request: median {median(seconds):.1f} s, 95th percentile {seconds[math.ceil(0.95 * len(seconds)) - 1]:.1f} s, longest {seconds[-1]:.1f} s",
     ]
     if drafts:
         first = [call["first_token_ms"] / 1000 for call in drafts]
@@ -117,7 +121,13 @@ if __name__ == "__main__":
     parser.add_argument("--file", type=Path, default=todays_file())
     parser.add_argument("--request")
     args = parser.parse_args()
+    if not args.file.exists():
+        sys.exit(f"{args.file} does not exist: no question was traced that day")
     everything = {rid: spans for rid, spans in read(args.file).items() if root(spans)}
+    if not everything:
+        sys.exit(f"{args.file} has no finished question yet")
+    if args.request and args.request not in everything:
+        sys.exit(f"{args.file} has no finished question {args.request}")
     if args.request:
         print("\n".join(explain(everything[args.request])))
     else:
