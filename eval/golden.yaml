@@ -26,7 +26,7 @@
 # cites            at least one cited passage must contain one of these phrases
 # body_has_any     the answer text must contain at least one of these
 #                  (figures and cites together: the answer needs both, a figure and a quoted passage)
-# forbidden        text that must not appear in the answer
+# forbidden        text that must not appear in what the assistant says; a passage quoted word for word is not searched
 # forbidden_certs  banks no tool may have been asked about
 
 questions:

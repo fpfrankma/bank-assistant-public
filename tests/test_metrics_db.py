@@ -1,7 +1,8 @@
 """The ten metrics against the loaded database, through the read-only role.
 
 Stage 2's finish line is the first test: every metric, for five banks, equals
-a value worked out by hand in tests/hand_checked.yaml.
+a value in tests/hand_checked.yaml, computed from the raw API responses by a
+separate script without this project's metrics code.
 """
 
 from __future__ import annotations

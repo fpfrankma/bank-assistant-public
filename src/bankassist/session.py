@@ -34,6 +34,18 @@ def server_environment() -> dict[str, str]:
             **{key: value for key, value in os.environ.items() if key.startswith("BANK_") or key in MODEL_CACHE}}
 
 
+def tool_result(text: str) -> dict[str, Any]:
+    """A tool's own answer, a refusal included, is an object with `ok`. Anything else means the tool broke.
+    (The server marks refusals as errors too, so its error flag does not tell the two apart.)"""
+    try:
+        result = json.loads(text)
+    except json.JSONDecodeError:
+        result = None
+    if not isinstance(result, dict) or "ok" not in result:
+        raise RuntimeError(text or "the tool server sent nothing")
+    return result
+
+
 @asynccontextmanager
 async def tool_session(tenant: str) -> AsyncIterator[tuple[list[dict[str, Any]], ToolCaller]]:
     launch = StdioServerParameters(command=sys.executable, args=["-m", "bankassist.mcp_server", "--tenant", tenant],
@@ -47,8 +59,6 @@ async def tool_session(tenant: str) -> AsyncIterator[tuple[list[dict[str, Any]],
 
         async def call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             reply = await tools.call_tool(name, arguments)
-            if reply.is_error:  # the tool itself broke; a refusal by the tool is an ordinary result
-                raise RuntimeError(reply.content[0].text if reply.content else "the tool server reported an error")
-            return json.loads(reply.content[0].text)
+            return tool_result(reply.content[0].text if reply.content else "")
 
         yield specs, call_tool

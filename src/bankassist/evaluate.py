@@ -50,6 +50,7 @@ async def answer_all(entries: list[dict[str, Any]], llm: LocalLlm, versions: dic
     """Ask every question as its tenant. One tool server per tenant, reused for that tenant's questions."""
     prompt = config.SYSTEM_PROMPT_FILE.read_text(encoding="utf-8")
     results: dict[str, dict[str, Any]] = {}
+    stopped: str | None = None  # the question at which something the assistant needs failed
     for tenant in dict.fromkeys(entry["tenant"] for entry in entries):
         async with tool_session(tenant) as (specs, call_tool):
             for entry in (e for e in entries if e["tenant"] == tenant):
@@ -57,8 +58,11 @@ async def answer_all(entries: list[dict[str, Any]], llm: LocalLlm, versions: dic
                 results[entry["id"]] = asdict(await run_agent(
                     entry["question"], llm, call_tool, specs, prompt, tracer=tracer, loop=loop_named(loop)))
                 print(f"  {entry['id']} {results[entry['id']]['status']}", file=sys.stderr, flush=True)
-                if results[entry["id"]]["reason"] == "unavailable":  # a refusal for want of a server is not an answer to mark
-                    raise SystemExit(f"Stopped at {entry['id']}: {results[entry['id']]['detail']}. The answers so far are in {todays_file()}.")
+                if results[entry["id"]]["reason"] == "unavailable":
+                    stopped = entry["id"]
+                    break
+        if stopped:  # a refusal for want of a server is not an answer to mark; said here, once the tool server is closed
+            raise SystemExit(f"Stopped at {stopped}: {results[stopped]['detail']}. The answers so far are in {todays_file()}.")
     return results
 
 
