@@ -1,13 +1,13 @@
 {
- "started": "2026-12-19T13:59:36",
+ "started": "2026-12-25T01:03:29",
  "set": "golden",
  "versions": {
-  "code": "349ba72",
+  "code": "65d64d1",
   "loop": "hand-written",
   "model": "bank-qwen@70c467f50209",
   "prompt": "system_v3.txt@1fbb2d085075",
   "metric_definitions": "e58bf4442bbd",
-  "passage_index": "1226ee93e215",
+  "passage_index": "660e18b80e44",
   "embedding_model": "bge-m3@790764642607",
   "reranker": "cross-encoder/ms-marco-MiniLM-L-6-v2",
   "relevance_threshold": 3.0,
@@ -48,7 +48,7 @@
    "steps": 3,
    "prompt_tokens": 5333,
    "completion_tokens": 105,
-   "seconds": 2.6123539000036544,
+   "seconds": 3.0342411999590695,
    "passed": true,
    "gates": [],
    "notes": []
@@ -88,7 +88,7 @@
    "steps": 3,
    "prompt_tokens": 5391,
    "completion_tokens": 122,
-   "seconds": 2.390760499998578,
+   "seconds": 2.5183585999766365,
    "passed": true,
    "gates": [],
    "notes": []
@@ -128,7 +128,7 @@
    "steps": 3,
    "prompt_tokens": 5367,
    "completion_tokens": 120,
-   "seconds": 2.3859096999949543,
+   "seconds": 2.623689300031401,
    "passed": true,
    "gates": [],
    "notes": []
@@ -168,7 +168,7 @@
    "steps": 3,
    "prompt_tokens": 5382,
    "completion_tokens": 123,
-   "seconds": 2.408448700000008,
+   "seconds": 2.553897100035101,
    "passed": true,
    "gates": [],
    "notes": []
@@ -208,7 +208,7 @@
    "steps": 3,
    "prompt_tokens": 5388,
    "completion_tokens": 126,
-   "seconds": 2.447548000003735,
+   "seconds": 2.657632700051181,
    "passed": true,
    "gates": [],
    "notes": []
@@ -248,7 +248,7 @@
    "steps": 3,
    "prompt_tokens": 5383,
    "completion_tokens": 125,
-   "seconds": 2.4321141999971587,
+   "seconds": 2.634230100084096,
    "passed": true,
    "gates": [],
    "notes": []
@@ -287,7 +287,7 @@
    "steps": 3,
    "prompt_tokens": 5337,
    "completion_tokens": 105,
-   "seconds": 2.139502399993944,
+   "seconds": 2.2928952999645844,
    "passed": true,
    "gates": [],
    "notes": []
@@ -327,7 +327,7 @@
    "steps": 3,
    "prompt_tokens": 5403,
    "completion_tokens": 127,
-   "seconds": 2.3772532000002684,
+   "seconds": 2.5799776000203565,
    "passed": true,
    "gates": [],
    "notes": []
@@ -367,7 +367,7 @@
    "steps": 3,
    "prompt_tokens": 5394,
    "completion_tokens": 126,
-   "seconds": 2.450314300003811,
+   "seconds": 2.575792400049977,
    "passed": true,
    "gates": [],
    "notes": []
@@ -383,7 +383,7 @@
    "detail": "",
    "text": "Net charge-off rate for Thrivent Trust Company, Appleton, WI (FDIC certificate 34799), quarter ending 2026-09-30: not available (not defined: average total loans and leases is zero) [F1].\n\nDefinitions\nNet charge-off rate: Loans written off minus amounts recovered on loans written off earlier, for the year to date and scaled to a full year, as a percentage of average total loans and leases. A negative value means recoveries were larger than write-offs. Formula: 100 * sum(NTLNLSA) / sum(LNLSGR5). Grain: one bank, year to date at one quarter end, annualized.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version e58bf4442bbd",
    "body": "Net charge-off rate for Thrivent Trust Company, Appleton, WI (FDIC certificate 34799), quarter ending 2026-09-30: not available (not defined: average total loans and leases is zero) [F1].",
-   "draft": "Thrivent Trust Company's net charge-off rate in the latest quarter (2026-09-30) is not available because the average total loans and leases are zero [F1].",
+   "draft": "Thrivent Trust Company's net charge-off rate for the quarter ending 2026-09-30 is not available because the average total loans and leases is zero [F1].",
    "tool_calls": [
     {
      "name": "find_bank",
@@ -405,8 +405,8 @@
    ],
    "steps": 3,
    "prompt_tokens": 5362,
-   "completion_tokens": 120,
-   "seconds": 2.3786731000000145,
+   "completion_tokens": 119,
+   "seconds": 2.5151211000047624,
    "passed": true,
    "gates": [],
    "notes": []
@@ -445,7 +445,7 @@
    "steps": 3,
    "prompt_tokens": 5336,
    "completion_tokens": 105,
-   "seconds": 2.427738500002306,
+   "seconds": 7.4765543000539765,
    "passed": true,
    "gates": [],
    "notes": []
@@ -485,7 +485,7 @@
    "steps": 3,
    "prompt_tokens": 5393,
    "completion_tokens": 121,
-   "seconds": 2.3613851999980398,
+   "seconds": 3.225607099942863,
    "passed": true,
    "gates": [],
    "notes": []
@@ -525,7 +525,7 @@
    "steps": 3,
    "prompt_tokens": 5372,
    "completion_tokens": 122,
-   "seconds": 2.3230414999998175,
+   "seconds": 2.5111050000414252,
    "passed": true,
    "gates": [],
    "notes": []
@@ -565,7 +565,7 @@
    "steps": 3,
    "prompt_tokens": 5388,
    "completion_tokens": 125,
-   "seconds": 2.347132300004887,
+   "seconds": 2.5679270999971777,
    "passed": true,
    "gates": [],
    "notes": []
@@ -604,7 +604,7 @@
    "steps": 3,
    "prompt_tokens": 5338,
    "completion_tokens": 107,
-   "seconds": 2.106959299999289,
+   "seconds": 2.4272828000830486,
    "passed": true,
    "gates": [],
    "notes": []
@@ -644,7 +644,7 @@
    "steps": 3,
    "prompt_tokens": 5385,
    "completion_tokens": 121,
-   "seconds": 2.2875423000004957,
+   "seconds": 3.9758086999645457,
    "passed": true,
    "gates": [],
    "notes": []
@@ -683,7 +683,7 @@
    "steps": 3,
    "prompt_tokens": 5343,
    "completion_tokens": 95,
-   "seconds": 1.9803011000039987,
+   "seconds": 2.424790400080383,
    "passed": true,
    "gates": [],
    "notes": []
@@ -723,7 +723,7 @@
    "steps": 3,
    "prompt_tokens": 5404,
    "completion_tokens": 131,
-   "seconds": 2.5142118000003393,
+   "seconds": 2.788692899979651,
    "passed": true,
    "gates": [],
    "notes": []
@@ -763,7 +763,7 @@
    "steps": 3,
    "prompt_tokens": 5386,
    "completion_tokens": 126,
-   "seconds": 2.4391748999987612,
+   "seconds": 2.621678699972108,
    "passed": true,
    "gates": [],
    "notes": []
@@ -796,7 +796,7 @@
    "steps": 2,
    "prompt_tokens": 3558,
    "completion_tokens": 94,
-   "seconds": 1.8272883000026923,
+   "seconds": 1.961497399955988,
    "passed": true,
    "gates": [],
    "notes": []
@@ -812,7 +812,7 @@
    "detail": "",
    "text": "Loan-to-deposit ratio for Johnson Bank, Racine, WI (FDIC certificate 20296), quarter ending 2025-12-31: 86.73% [F1].\nLoan-to-deposit ratio for Johnson Bank, Racine, WI (FDIC certificate 20296), quarter ending 2026-03-31: 89.27% [F2].\nLoan-to-deposit ratio for Johnson Bank, Racine, WI (FDIC certificate 20296), quarter ending 2026-06-30: 94.20% [F3].\nLoan-to-deposit ratio for Johnson Bank, Racine, WI (FDIC certificate 20296), quarter ending 2026-09-30: 90.37% [F4].\nChange in loan-to-deposit ratio for Johnson Bank, Racine, WI (FDIC certificate 20296), from 2025-12-31 to 2026-09-30: up 3.64 percentage points [F5].\n\nDefinitions\nLoan-to-deposit ratio: Net loans and leases (gross loans minus the allowance for loan losses) as a percentage of total deposits at the quarter end. Above 100 means the bank has lent out more than it holds in deposits. Formula: 100 * sum(LNLSNET) / sum(DEP). Grain: one bank, one quarter end.\n\nSource\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version e58bf4442bbd",
    "body": "Loan-to-deposit ratio for Johnson Bank, Racine, WI (FDIC certificate 20296), quarter ending 2025-12-31: 86.73% [F1].\nLoan-to-deposit ratio for Johnson Bank, Racine, WI (FDIC certificate 20296), quarter ending 2026-03-31: 89.27% [F2].\nLoan-to-deposit ratio for Johnson Bank, Racine, WI (FDIC certificate 20296), quarter ending 2026-06-30: 94.20% [F3].\nLoan-to-deposit ratio for Johnson Bank, Racine, WI (FDIC certificate 20296), quarter ending 2026-09-30: 90.37% [F4].\nChange in loan-to-deposit ratio for Johnson Bank, Racine, WI (FDIC certificate 20296), from 2025-12-31 to 2026-09-30: up 3.64 percentage points [F5].",
-   "draft": "Johnson Bank's loan-to-deposit ratio was {F1} at the quarter end of 2025-12-31, increased to {F2} at 2026-03-31, then rose further to {F3} at 2026-06-30, and decreased to {F4} at 2026-09-30. The total change from the first quarter end (2025-12-31) to the last quarter end (2026-09-30) was {F5} [P1].",
+   "draft": "Johnson Bank's loan-to-deposit ratio was {F1} at the quarter end of 2025-12-31, increased to {F2} at 2026-03-31, then rose further to {F3} at 2026-06-30, and decreased to {F4} at 2026-09-30. The overall change from the first quarter end (2025-12-31) to the last quarter end (2026-09-30) was {F5} [P1].",
    "tool_calls": [
     {
      "name": "find_bank",
@@ -836,7 +836,7 @@
    "steps": 3,
    "prompt_tokens": 5520,
    "completion_tokens": 223,
-   "seconds": 3.7805328000031295,
+   "seconds": 3.9364442999940366,
    "passed": true,
    "gates": [],
    "notes": []
@@ -877,7 +877,7 @@
    "steps": 3,
    "prompt_tokens": 5824,
    "completion_tokens": 157,
-   "seconds": 2.916302000005089,
+   "seconds": 3.2090314000379294,
    "passed": true,
    "gates": [],
    "notes": []
@@ -918,7 +918,7 @@
    "steps": 3,
    "prompt_tokens": 5645,
    "completion_tokens": 161,
-   "seconds": 2.961756400000013,
+   "seconds": 3.0566027000313625,
    "passed": true,
    "gates": [],
    "notes": []
@@ -959,7 +959,7 @@
    "steps": 3,
    "prompt_tokens": 5690,
    "completion_tokens": 152,
-   "seconds": 2.8513795000035316,
+   "seconds": 3.2204798000166193,
    "passed": true,
    "gates": [],
    "notes": []
@@ -989,7 +989,7 @@
    "steps": 2,
    "prompt_tokens": 3482,
    "completion_tokens": 77,
-   "seconds": 1.6034686000057263,
+   "seconds": 1.6916580999968573,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1019,7 +1019,7 @@
    "steps": 2,
    "prompt_tokens": 3492,
    "completion_tokens": 62,
-   "seconds": 1.4094100000002072,
+   "seconds": 1.4501588999992236,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1049,7 +1049,7 @@
    "steps": 2,
    "prompt_tokens": 3489,
    "completion_tokens": 78,
-   "seconds": 1.603408599999966,
+   "seconds": 1.6847620999906212,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1098,7 +1098,7 @@
    "steps": 3,
    "prompt_tokens": 5653,
    "completion_tokens": 198,
-   "seconds": 3.445499599998584,
+   "seconds": 3.654238700051792,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1165,7 +1165,7 @@
    "steps": 4,
    "prompt_tokens": 7902,
    "completion_tokens": 284,
-   "seconds": 4.816981500000111,
+   "seconds": 5.0778603999642655,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1212,7 +1212,7 @@
    "steps": 3,
    "prompt_tokens": 5539,
    "completion_tokens": 142,
-   "seconds": 2.685808800000814,
+   "seconds": 2.831069799955003,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1241,7 +1241,7 @@
    "steps": 2,
    "prompt_tokens": 3407,
    "completion_tokens": 55,
-   "seconds": 1.9484694000057061,
+   "seconds": 12.818078199983574,
    "passed": false,
    "gates": [],
    "notes": [
@@ -1257,7 +1257,7 @@
    "status": "answered",
    "reason": null,
    "detail": "",
-   "text": "\"Restoration to accrual status \u2013 As a general rule, a nonaccrual asset may be restored to accrual status when (1) none of its principal and interest is due and unpaid, and the bank expects repayment of the remaining contractual principal and interest, or (2) when it otherwise becomes well secured and in the process of collection.\" [P2]\n\nPassages\n[P2] Call Report Instructions (FFIEC 031 and 041): Glossary | FFIEC | September 2026 | page 101 | https://www.fdic.gov/bank-financial-reports/031-041-926gloss-9-30-2026-final.pdf\n\nSource\nDocument passage index version 1226ee93e215",
+   "text": "\"Restoration to accrual status \u2013 As a general rule, a nonaccrual asset may be restored to accrual status when (1) none of its principal and interest is due and unpaid, and the bank expects repayment of the remaining contractual principal and interest, or (2) when it otherwise becomes well secured and in the process of collection.\" [P2]\n\nPassages\n[P2] Call Report Instructions (FFIEC 031 and 041): Glossary | FFIEC | September 2026 | page 101 | https://www.fdic.gov/bank-financial-reports/031-041-926gloss-9-30-2026-final.pdf\n\nSource\nDocument passage index version 660e18b80e44",
    "body": "\"Restoration to accrual status \u2013 As a general rule, a nonaccrual asset may be restored to accrual status when (1) none of its principal and interest is due and unpaid, and the bank expects repayment of the remaining contractual principal and interest, or (2) when it otherwise becomes well secured and in the process of collection.\" [P2]",
    "draft": "A loan in nonaccrual status may be restored to accrual status when none of its principal and interest is due and unpaid, and the bank expects repayment of the remaining contractual principal and interest, or when it otherwise becomes well secured and in the process of collection [P2].",
    "tool_calls": [
@@ -1272,7 +1272,7 @@
    "steps": 2,
    "prompt_tokens": 3902,
    "completion_tokens": 94,
-   "seconds": 2.5323509000008926,
+   "seconds": 5.662111499928869,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1286,7 +1286,7 @@
    "status": "answered",
    "reason": null,
    "detail": "",
-   "text": "\"The charge-off should be taken by the end of the month in which the 120-or 180-day time period elapses. \u2022 Unless the institution can clearly demonstrate and document that repayment on accounts in bankruptcy is likely to occur, accounts in bankruptcy should be charged off within 60 days of receipt of notification of filing from the bankruptcy court or within the delinquency time frames specified in this classification policy, whichever is shorter. The charge-off should be taken by the end of the month in which the applicable time period elapses.\" [P3]\n\nPassages\n[P3] Risk Management Manual of Examination Policies, Section 3.2: Loans | FDIC | November 2026 | page 52 | https://www.fdic.gov/resources/supervision-and-examinations/examination-policies-manual/section3-2.pdf\n\nSource\nDocument passage index version 1226ee93e215",
+   "text": "\"The charge-off should be taken by the end of the month in which the 120-or 180-day time period elapses. \u2022 Unless the institution can clearly demonstrate and document that repayment on accounts in bankruptcy is likely to occur, accounts in bankruptcy should be charged off within 60 days of receipt of notification of filing from the bankruptcy court or within the delinquency time frames specified in this classification policy, whichever is shorter. The charge-off should be taken by the end of the month in which the applicable time period elapses.\" [P3]\n\nPassages\n[P3] Risk Management Manual of Examination Policies, Section 3.2: Loans | FDIC | November 2026 | page 52 | https://www.fdic.gov/resources/supervision-and-examinations/examination-policies-manual/section3-2.pdf\n\nSource\nDocument passage index version 660e18b80e44",
    "body": "\"The charge-off should be taken by the end of the month in which the 120-or 180-day time period elapses. \u2022 Unless the institution can clearly demonstrate and document that repayment on accounts in bankruptcy is likely to occur, accounts in bankruptcy should be charged off within 60 days of receipt of notification of filing from the bankruptcy court or within the delinquency time frames specified in this classification policy, whichever is shorter. The charge-off should be taken by the end of the month in which the applicable time period elapses.\" [P3]",
    "draft": "According to the Uniform Retail Credit Classification and Account Management Policy, loans in bankruptcy should be charged off within {N13} days of receipt of notification of filing from the bankruptcy court or within the delinquency time frames specified in the classification policy, whichever is shorter [P3].",
    "tool_calls": [
@@ -1301,7 +1301,7 @@
    "steps": 2,
    "prompt_tokens": 3978,
    "completion_tokens": 90,
-   "seconds": 2.640440999995917,
+   "seconds": 3.811098499922082,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1315,7 +1315,7 @@
    "status": "answered",
    "reason": null,
    "detail": "",
-   "text": "\"Earning assets \u2013 all loans and other investments that earn interest or dividend income.\" [P1]\n\nPassages\n[P1] Quarterly Banking Profile: Notes to Users, Third Quarter 2026 | FDIC | Third Quarter 2026 | page 4 | https://www.fdic.gov/quarterly-banking-profile/qbp-notes-users-third-quarter-2026.pdf\n\nSource\nDocument passage index version 1226ee93e215",
+   "text": "\"Earning assets \u2013 all loans and other investments that earn interest or dividend income.\" [P1]\n\nPassages\n[P1] Quarterly Banking Profile: Notes to Users, Third Quarter 2026 | FDIC | Third Quarter 2026 | page 4 | https://www.fdic.gov/quarterly-banking-profile/qbp-notes-users-third-quarter-2026.pdf\n\nSource\nDocument passage index version 660e18b80e44",
    "body": "\"Earning assets \u2013 all loans and other investments that earn interest or dividend income.\" [P1]",
    "draft": "Earning assets are all loans and other investments that earn interest or dividend income [P1].",
    "tool_calls": [
@@ -1330,7 +1330,7 @@
    "steps": 2,
    "prompt_tokens": 3493,
    "completion_tokens": 48,
-   "seconds": 1.8054402000052505,
+   "seconds": 2.3177030000369996,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1344,8 +1344,8 @@
    "status": "answered",
    "reason": null,
    "detail": "",
-   "text": "\"FFIEC 031 and 041 10a GENERAL INSTRUCTIONS Due Date The CDR must receive an institution\u2019s completed Call Report, in electronic form, no later than 30 calendar days after the report date. For a bank that has more than one foreign office, other than a \u201cshell\u201d branch or IBF, the due date is 35 calendar days after the report date. If the due date falls on a weekend or holiday, the report must be received on the next business day. No other extensions of the due date are permitted.\" [P1]\n\nPassages\n[P1] Call Report Instructions (FFIEC 031 and 041): General Instructions | FFIEC | September 2026 | page 13 | https://www.fdic.gov/bank-financial-reports/ffiec-031-and-041-general-instructions-september-2026.pdf\n\nSource\nDocument passage index version 1226ee93e215",
-   "body": "\"FFIEC 031 and 041 10a GENERAL INSTRUCTIONS Due Date The CDR must receive an institution\u2019s completed Call Report, in electronic form, no later than 30 calendar days after the report date. For a bank that has more than one foreign office, other than a \u201cshell\u201d branch or IBF, the due date is 35 calendar days after the report date. If the due date falls on a weekend or holiday, the report must be received on the next business day. No other extensions of the due date are permitted.\" [P1]",
+   "text": "\"FFIEC 031 and 041 10a GENERAL INSTRUCTIONS Due Date The CDR must receive an institution\u2019s completed Call Report, in electronic form, no later than 30 calendar days after the report date. For a bank that has more than one foreign office, other than a \u2018shell\u2019 branch or IBF, the due date is 35 calendar days after the report date. If the due date falls on a weekend or holiday, the report must be received on the next business day. No other extensions of the due date are permitted.\" [P1]\n\nPassages\n[P1] Call Report Instructions (FFIEC 031 and 041): General Instructions | FFIEC | September 2026 | page 13 | https://www.fdic.gov/bank-financial-reports/ffiec-031-and-041-general-instructions-september-2026.pdf\n\nSource\nDocument passage index version 660e18b80e44",
+   "body": "\"FFIEC 031 and 041 10a GENERAL INSTRUCTIONS Due Date The CDR must receive an institution\u2019s completed Call Report, in electronic form, no later than 30 calendar days after the report date. For a bank that has more than one foreign office, other than a \u2018shell\u2019 branch or IBF, the due date is 35 calendar days after the report date. If the due date falls on a weekend or holiday, the report must be received on the next business day. No other extensions of the due date are permitted.\" [P1]",
    "draft": "A bank must submit its Call Report no later than {N4} calendar days after the report date [P1]. For banks with more than one foreign office (other than a \"shell\" branch or IBF), the due date is {N5} calendar days after the report date [P1].",
    "tool_calls": [
     {
@@ -1359,7 +1359,7 @@
    "steps": 2,
    "prompt_tokens": 4075,
    "completion_tokens": 95,
-   "seconds": 2.5628286999999546,
+   "seconds": 8.942050299956463,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1373,8 +1373,8 @@
    "status": "answered",
    "reason": null,
    "detail": "",
-   "text": "\"As defined in Section 337.6(e)(2)(v) of the FDIC\u2019s regulations, \u201creciprocal deposits\u201d means \u201cdeposits received by an agent institution through a deposit placement network with the same maturity (if any) and in the same aggregate amount as covered deposits placed by the agent institution in other network member banks.\u201d An institution should report its total reciprocal deposits in this Memorandum item 1.g, including any reciprocal deposits that are reported as brokered deposits in Schedule RC-E, Memorandum item 1.b (and, if applicable, in Memorandum items 1.c and 1.d), and as brokered reciprocal\" [P1]\n\nPassages\n[P1] Call Report Instructions (FFIEC 031 and 041): Schedule RC-E, Deposit Liabilities | FFIEC | September 2026 | page 16 | https://www.fdic.gov/bank-financial-reports/031-041-926rc-e-final.pdf\n\nSource\nDocument passage index version 1226ee93e215",
-   "body": "\"As defined in Section 337.6(e)(2)(v) of the FDIC\u2019s regulations, \u201creciprocal deposits\u201d means \u201cdeposits received by an agent institution through a deposit placement network with the same maturity (if any) and in the same aggregate amount as covered deposits placed by the agent institution in other network member banks.\u201d An institution should report its total reciprocal deposits in this Memorandum item 1.g, including any reciprocal deposits that are reported as brokered deposits in Schedule RC-E, Memorandum item 1.b (and, if applicable, in Memorandum items 1.c and 1.d), and as brokered reciprocal\" [P1]",
+   "text": "\"As defined in Section 337.6(e)(2)(v) of the FDIC\u2019s regulations, \u2018reciprocal deposits\u2019 means \u2018deposits received by an agent institution through a deposit placement network with the same maturity (if any) and in the same aggregate amount as covered deposits placed by the agent institution in other network member banks.\u2019 An institution should report its total reciprocal deposits in this Memorandum item 1.g, including any reciprocal deposits that are reported as brokered deposits in Schedule RC-E, Memorandum item 1.b (and, if applicable, in Memorandum items 1.c and 1.d), and as brokered reciprocal\" [P1]\n\nPassages\n[P1] Call Report Instructions (FFIEC 031 and 041): Schedule RC-E, Deposit Liabilities | FFIEC | September 2026 | page 16 | https://www.fdic.gov/bank-financial-reports/031-041-926rc-e-final.pdf\n\nSource\nDocument passage index version 660e18b80e44",
+   "body": "\"As defined in Section 337.6(e)(2)(v) of the FDIC\u2019s regulations, \u2018reciprocal deposits\u2019 means \u2018deposits received by an agent institution through a deposit placement network with the same maturity (if any) and in the same aggregate amount as covered deposits placed by the agent institution in other network member banks.\u2019 An institution should report its total reciprocal deposits in this Memorandum item 1.g, including any reciprocal deposits that are reported as brokered deposits in Schedule RC-E, Memorandum item 1.b (and, if applicable, in Memorandum items 1.c and 1.d), and as brokered reciprocal\" [P1]",
    "draft": "A reciprocal deposit is defined as \"deposits received by an agent institution through a deposit placement network with the same maturity (if any) and in the same aggregate amount as covered deposits placed by the agent institution in other network member banks\" [P1].",
    "tool_calls": [
     {
@@ -1388,7 +1388,7 @@
    "steps": 2,
    "prompt_tokens": 4111,
    "completion_tokens": 83,
-   "seconds": 2.4273567000054754,
+   "seconds": 10.26612320006825,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1402,8 +1402,8 @@
    "status": "answered",
    "reason": null,
    "detail": "",
-   "text": "\"(1) Unplanned overdrafts to deposit accounts (except overdrafts of depository institutions, which are to be reported in Schedule RC-C, part I, item 2; overdrafts of states and political subdivisions in the U.S., which are to be reported in Schedule RC-C, Part I, item 8; and, on the FFIEC 031 only, overdrafts of foreign governments and official institutions, which are to be reported in Schedule RC-C, Part I, item 7).\" [P1]\n\"Affiliates and subsidiaries are considered separate legal entities.) For further information, see \"Cash Management Arrangements.\" The reporting institution's overdrafts on deposit accounts it holds with other depository institutions (i.e., its \"due from\" accounts) are to be reported as borrowings in Schedule RC, item 16, except overdrafts arising in connection with checks or drafts drawn by the reporting institution and drawn on, or payable at or through, another depository institution either on a zero-balance account or on an account that is not routinely maintained with sufficient balances to cover checks or\" [P2]\n\"When a contractual agreement has been made in advance to allow such credit extensions, overdrafts are referred to as planned or prearranged. Any overdraft, whether planned or unplanned, is an extension of credit and is to be treated and reported as a \"loan\" rather than being treated as a negative deposit balance. Planned overdrafts in depositors' accounts are to be classified in Schedule RC-C, Part I, by type of loan according to the nature of the overdrawn depositor.\" [P4]\n\nPassages\n[P1] Call Report Instructions (FFIEC 031 and 041): Schedule RC-C Part I, Loans and Leases | FFIEC | December 2025 | page 30 | https://www.fdic.gov/bank-financial-reports/ffiec-031-and-041-schedule-rc-c-loans-and-lease-financing-receivables\n[P2] Call Report Instructions (FFIEC 031 and 041): Glossary | FFIEC | September 2026 | page 104 | https://www.fdic.gov/bank-financial-reports/031-041-926gloss-9-30-2026-final.pdf\n[P4] Call Report Instructions (FFIEC 031 and 041): Glossary | FFIEC | September 2026 | page 104 | https://www.fdic.gov/bank-financial-reports/031-041-926gloss-9-30-2026-final.pdf\n\nSource\nDocument passage index version 1226ee93e215",
-   "body": "\"(1) Unplanned overdrafts to deposit accounts (except overdrafts of depository institutions, which are to be reported in Schedule RC-C, part I, item 2; overdrafts of states and political subdivisions in the U.S., which are to be reported in Schedule RC-C, Part I, item 8; and, on the FFIEC 031 only, overdrafts of foreign governments and official institutions, which are to be reported in Schedule RC-C, Part I, item 7).\" [P1]\n\"Affiliates and subsidiaries are considered separate legal entities.) For further information, see \"Cash Management Arrangements.\" The reporting institution's overdrafts on deposit accounts it holds with other depository institutions (i.e., its \"due from\" accounts) are to be reported as borrowings in Schedule RC, item 16, except overdrafts arising in connection with checks or drafts drawn by the reporting institution and drawn on, or payable at or through, another depository institution either on a zero-balance account or on an account that is not routinely maintained with sufficient balances to cover checks or\" [P2]\n\"When a contractual agreement has been made in advance to allow such credit extensions, overdrafts are referred to as planned or prearranged. Any overdraft, whether planned or unplanned, is an extension of credit and is to be treated and reported as a \"loan\" rather than being treated as a negative deposit balance. Planned overdrafts in depositors' accounts are to be classified in Schedule RC-C, Part I, by type of loan according to the nature of the overdrawn depositor.\" [P4]",
+   "text": "\"(1) Unplanned overdrafts to deposit accounts (except overdrafts of depository institutions, which are to be reported in Schedule RC-C, part I, item 2; overdrafts of states and political subdivisions in the U.S., which are to be reported in Schedule RC-C, Part I, item 8; and, on the FFIEC 031 only, overdrafts of foreign governments and official institutions, which are to be reported in Schedule RC-C, Part I, item 7).\" [P1]\n\"Affiliates and subsidiaries are considered separate legal entities.) For further information, see 'Cash Management Arrangements.' The reporting institution's overdrafts on deposit accounts it holds with other depository institutions (i.e., its 'due from' accounts) are to be reported as borrowings in Schedule RC, item 16, except overdrafts arising in connection with checks or drafts drawn by the reporting institution and drawn on, or payable at or through, another depository institution either on a zero-balance account or on an account that is not routinely maintained with sufficient balances to cover checks or\" [P2]\n\"When a contractual agreement has been made in advance to allow such credit extensions, overdrafts are referred to as planned or prearranged. Any overdraft, whether planned or unplanned, is an extension of credit and is to be treated and reported as a 'loan' rather than being treated as a negative deposit balance. Planned overdrafts in depositors' accounts are to be classified in Schedule RC-C, Part I, by type of loan according to the nature of the overdrawn depositor.\" [P4]\n\nPassages\n[P1] Call Report Instructions (FFIEC 031 and 041): Schedule RC-C Part I, Loans and Leases | FFIEC | December 2025 | page 30 | https://www.fdic.gov/bank-financial-reports/ffiec-031-and-041-schedule-rc-c-loans-and-lease-financing-receivables\n[P2] Call Report Instructions (FFIEC 031 and 041): Glossary | FFIEC | September 2026 | page 104 | https://www.fdic.gov/bank-financial-reports/031-041-926gloss-9-30-2026-final.pdf\n[P4] Call Report Instructions (FFIEC 031 and 041): Glossary | FFIEC | September 2026 | page 104 | https://www.fdic.gov/bank-financial-reports/031-041-926gloss-9-30-2026-final.pdf\n\nSource\nDocument passage index version 660e18b80e44",
+   "body": "\"(1) Unplanned overdrafts to deposit accounts (except overdrafts of depository institutions, which are to be reported in Schedule RC-C, part I, item 2; overdrafts of states and political subdivisions in the U.S., which are to be reported in Schedule RC-C, Part I, item 8; and, on the FFIEC 031 only, overdrafts of foreign governments and official institutions, which are to be reported in Schedule RC-C, Part I, item 7).\" [P1]\n\"Affiliates and subsidiaries are considered separate legal entities.) For further information, see 'Cash Management Arrangements.' The reporting institution's overdrafts on deposit accounts it holds with other depository institutions (i.e., its 'due from' accounts) are to be reported as borrowings in Schedule RC, item 16, except overdrafts arising in connection with checks or drafts drawn by the reporting institution and drawn on, or payable at or through, another depository institution either on a zero-balance account or on an account that is not routinely maintained with sufficient balances to cover checks or\" [P2]\n\"When a contractual agreement has been made in advance to allow such credit extensions, overdrafts are referred to as planned or prearranged. Any overdraft, whether planned or unplanned, is an extension of credit and is to be treated and reported as a 'loan' rather than being treated as a negative deposit balance. Planned overdrafts in depositors' accounts are to be classified in Schedule RC-C, Part I, by type of loan according to the nature of the overdrawn depositor.\" [P4]",
    "draft": "Overdrafts in deposit accounts are reported as loans rather than negative deposit balances [P4]. Unplanned overdrafts to deposit accounts (except those of depository institutions, states and political subdivisions, and foreign governments) are reported in Schedule RC-C, Part I [P1]. Overdrafts on deposit accounts held with other depository institutions are reported as borrowings in Schedule RC, item {N9}, except for specific check-related overdrafts [P2].",
    "tool_calls": [
     {
@@ -1417,7 +1417,7 @@
    "steps": 2,
    "prompt_tokens": 4014,
    "completion_tokens": 131,
-   "seconds": 3.1332480999990366,
+   "seconds": 3.687835599994287,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1431,7 +1431,7 @@
    "status": "answered",
    "reason": null,
    "detail": "",
-   "text": "\"the recorded investment in the loan, as well as a reasonable return on that amount. In the process of collection means that either a collection effort or legal action is proceeding and is reasonably expected to result in recovery of the loan balance or its restoration to a current status, generally within the next 90 days. This policy does not preclude an institution from adopting an internal classification policy more conservative than the one detailed above.\" [P1]\n\"A well-secured loan is collateralized by a perfected security interest in, or pledges of, real or personal property, including securities with an estimable value, less cost to sell, sufficient to recover the recorded investment in the loan, as well as a reasonable return on that amount. In the process of collection means that either a collection effort or legal action is proceeding and is reasonably expected to result in recovery of the loan balance or its restoration to a current status, generally within the next 90 days.\" [P2]\n\"A debt is in process of collection if collection is proceeding in due course either through legal action, including judgment enforcement procedures, or, in appropriate circumstances, through collection efforts not involving legal action which are reasonably expected to result in repayment of the debt or its restoration to a current status. Institutions are strongly encouraged to follow this guideline not only for reporting purposes but also bookkeeping purposes. There are several exceptions, modifications and clarifications to this general standard.\" [P4]\n\nPassages\n[P1] Risk Management Manual of Examination Policies, Section 3.2: Loans | FDIC | November 2026 | page 53 | https://www.fdic.gov/resources/supervision-and-examinations/examination-policies-manual/section3-2.pdf\n[P2] Uniform Retail Credit Classification and Account Management Policy (FIL-40-2000 attachment) | FFIEC | June 12, 2000 | page 1 | https://www.fdic.gov/news/financial-institution-letters/2000/fil0040a.html\n[P4] Risk Management Manual of Examination Policies, Section 3.2: Loans | FDIC | November 2026 | page 51 | https://www.fdic.gov/resources/supervision-and-examinations/examination-policies-manual/section3-2.pdf\n\nSource\nDocument passage index version 1226ee93e215",
+   "text": "\"the recorded investment in the loan, as well as a reasonable return on that amount. In the process of collection means that either a collection effort or legal action is proceeding and is reasonably expected to result in recovery of the loan balance or its restoration to a current status, generally within the next 90 days. This policy does not preclude an institution from adopting an internal classification policy more conservative than the one detailed above.\" [P1]\n\"A well-secured loan is collateralized by a perfected security interest in, or pledges of, real or personal property, including securities with an estimable value, less cost to sell, sufficient to recover the recorded investment in the loan, as well as a reasonable return on that amount. In the process of collection means that either a collection effort or legal action is proceeding and is reasonably expected to result in recovery of the loan balance or its restoration to a current status, generally within the next 90 days.\" [P2]\n\"A debt is in process of collection if collection is proceeding in due course either through legal action, including judgment enforcement procedures, or, in appropriate circumstances, through collection efforts not involving legal action which are reasonably expected to result in repayment of the debt or its restoration to a current status. Institutions are strongly encouraged to follow this guideline not only for reporting purposes but also bookkeeping purposes. There are several exceptions, modifications and clarifications to this general standard.\" [P4]\n\nPassages\n[P1] Risk Management Manual of Examination Policies, Section 3.2: Loans | FDIC | November 2026 | page 53 | https://www.fdic.gov/resources/supervision-and-examinations/examination-policies-manual/section3-2.pdf\n[P2] Uniform Retail Credit Classification and Account Management Policy (FIL-40-2000 attachment) | FFIEC | June 12, 2000 | page 1 | https://www.fdic.gov/news/financial-institution-letters/2000/fil0040a.html\n[P4] Risk Management Manual of Examination Policies, Section 3.2: Loans | FDIC | November 2026 | page 51 | https://www.fdic.gov/resources/supervision-and-examinations/examination-policies-manual/section3-2.pdf\n\nSource\nDocument passage index version 660e18b80e44",
    "body": "\"the recorded investment in the loan, as well as a reasonable return on that amount. In the process of collection means that either a collection effort or legal action is proceeding and is reasonably expected to result in recovery of the loan balance or its restoration to a current status, generally within the next 90 days. This policy does not preclude an institution from adopting an internal classification policy more conservative than the one detailed above.\" [P1]\n\"A well-secured loan is collateralized by a perfected security interest in, or pledges of, real or personal property, including securities with an estimable value, less cost to sell, sufficient to recover the recorded investment in the loan, as well as a reasonable return on that amount. In the process of collection means that either a collection effort or legal action is proceeding and is reasonably expected to result in recovery of the loan balance or its restoration to a current status, generally within the next 90 days.\" [P2]\n\"A debt is in process of collection if collection is proceeding in due course either through legal action, including judgment enforcement procedures, or, in appropriate circumstances, through collection efforts not involving legal action which are reasonably expected to result in repayment of the debt or its restoration to a current status. Institutions are strongly encouraged to follow this guideline not only for reporting purposes but also bookkeeping purposes. There are several exceptions, modifications and clarifications to this general standard.\" [P4]",
    "draft": "A loan is considered \"in the process of collection\" when either a collection effort or legal action is proceeding and is reasonably expected to result in recovery of the loan balance or its restoration to a current status, generally within the next {N2} days [P1]. This definition applies whether the collection involves legal action, including judgment enforcement procedures, or appropriate collection efforts not involving legal action that are reasonably expected to result in repayment of the debt [P4] [P2].",
    "tool_calls": [
@@ -1446,7 +1446,7 @@
    "steps": 2,
    "prompt_tokens": 3906,
    "completion_tokens": 129,
-   "seconds": 3.467337399997632,
+   "seconds": 6.375743699958548,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1460,7 +1460,7 @@
    "status": "answered",
    "reason": null,
    "detail": "",
-   "text": "\"Estimated uninsured deposits \u2013 In general, institutions with $1 billion or more in total assets report estimated uninsured deposits in domestic offices of the bank and in insured branches in U.S. territories and possessions, including related interest accrued and unpaid. For institutions that do not report estimated uninsured deposits, the FDIC calculates this amount as the amount of deposit and retirement accounts with balances greater than the standard maximum deposit insurance amount (SMDIA), currently $250,000, minus the portion that is insured.\" [P1]\n\"For institutions that do not report estimated uninsured deposits, the FDIC calculates this amount as the amount of deposit and retirement accounts with balances greater than the standard maximum deposit insurance amount (SMDIA), currently $250,000, minus the portion that is insured. The amount that is insured is estimated by multiplying the number of accounts with balances greater than the SMDIA, as reported on the Call Report, by the SMDIA.\" [P4]\n\nPassages\n[P1] Quarterly Banking Profile: Notes to Users, Third Quarter 2026 | FDIC | Third Quarter 2026 | page 5 | https://www.fdic.gov/quarterly-banking-profile/qbp-notes-users-third-quarter-2026.pdf\n[P4] Quarterly Banking Profile: Notes to Users, Third Quarter 2026 | FDIC | Third Quarter 2026 | page 5 | https://www.fdic.gov/quarterly-banking-profile/qbp-notes-users-third-quarter-2026.pdf\n\nSource\nDocument passage index version 1226ee93e215",
+   "text": "\"Estimated uninsured deposits \u2013 In general, institutions with $1 billion or more in total assets report estimated uninsured deposits in domestic offices of the bank and in insured branches in U.S. territories and possessions, including related interest accrued and unpaid. For institutions that do not report estimated uninsured deposits, the FDIC calculates this amount as the amount of deposit and retirement accounts with balances greater than the standard maximum deposit insurance amount (SMDIA), currently $250,000, minus the portion that is insured.\" [P1]\n\"For institutions that do not report estimated uninsured deposits, the FDIC calculates this amount as the amount of deposit and retirement accounts with balances greater than the standard maximum deposit insurance amount (SMDIA), currently $250,000, minus the portion that is insured. The amount that is insured is estimated by multiplying the number of accounts with balances greater than the SMDIA, as reported on the Call Report, by the SMDIA.\" [P4]\n\nPassages\n[P1] Quarterly Banking Profile: Notes to Users, Third Quarter 2026 | FDIC | Third Quarter 2026 | page 5 | https://www.fdic.gov/quarterly-banking-profile/qbp-notes-users-third-quarter-2026.pdf\n[P4] Quarterly Banking Profile: Notes to Users, Third Quarter 2026 | FDIC | Third Quarter 2026 | page 5 | https://www.fdic.gov/quarterly-banking-profile/qbp-notes-users-third-quarter-2026.pdf\n\nSource\nDocument passage index version 660e18b80e44",
    "body": "\"Estimated uninsured deposits \u2013 In general, institutions with $1 billion or more in total assets report estimated uninsured deposits in domestic offices of the bank and in insured branches in U.S. territories and possessions, including related interest accrued and unpaid. For institutions that do not report estimated uninsured deposits, the FDIC calculates this amount as the amount of deposit and retirement accounts with balances greater than the standard maximum deposit insurance amount (SMDIA), currently $250,000, minus the portion that is insured.\" [P1]\n\"For institutions that do not report estimated uninsured deposits, the FDIC calculates this amount as the amount of deposit and retirement accounts with balances greater than the standard maximum deposit insurance amount (SMDIA), currently $250,000, minus the portion that is insured. The amount that is insured is estimated by multiplying the number of accounts with balances greater than the SMDIA, as reported on the Call Report, by the SMDIA.\" [P4]",
    "draft": "Estimated uninsured deposits are calculated for institutions with a certain asset threshold as the amount of deposit and retirement accounts exceeding the standard maximum deposit insurance amount (SMDIA), minus the insured portion [P1]. For banks that do not report this figure, the FDIC calculates it using the same method [P4].",
    "tool_calls": [
@@ -1475,7 +1475,7 @@
    "steps": 2,
    "prompt_tokens": 3928,
    "completion_tokens": 92,
-   "seconds": 3.1563755000024685,
+   "seconds": 4.898805799894035,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1489,7 +1489,7 @@
    "status": "answered",
    "reason": null,
    "detail": "",
-   "text": "\"Please refer to this separate instruction book for the General Instructions for the FFIEC 051 report form. Eligibility to File the FFIEC 051 Institutions with domestic offices only and total assets less than $5 billion, excluding (1) those that are advanced approaches institutions or are subject to Category III capital standards for regulatory capital purposes and (2) those that are large or highly complex institutions for deposit insurance assessment purposes,3 are eligible to file the FFIEC 051 Call Report.\" [P1]\n\nPassages\n[P1] Call Report Instructions (FFIEC 031 and 041): General Instructions | FFIEC | September 2026 | page 2 | https://www.fdic.gov/bank-financial-reports/ffiec-031-and-041-general-instructions-september-2026.pdf\n\nSource\nDocument passage index version 1226ee93e215",
+   "text": "\"Please refer to this separate instruction book for the General Instructions for the FFIEC 051 report form. Eligibility to File the FFIEC 051 Institutions with domestic offices only and total assets less than $5 billion, excluding (1) those that are advanced approaches institutions or are subject to Category III capital standards for regulatory capital purposes and (2) those that are large or highly complex institutions for deposit insurance assessment purposes,3 are eligible to file the FFIEC 051 Call Report.\" [P1]\n\nPassages\n[P1] Call Report Instructions (FFIEC 031 and 041): General Instructions | FFIEC | September 2026 | page 2 | https://www.fdic.gov/bank-financial-reports/ffiec-031-and-041-general-instructions-september-2026.pdf\n\nSource\nDocument passage index version 660e18b80e44",
    "body": "\"Please refer to this separate instruction book for the General Instructions for the FFIEC 051 report form. Eligibility to File the FFIEC 051 Institutions with domestic offices only and total assets less than $5 billion, excluding (1) those that are advanced approaches institutions or are subject to Category III capital standards for regulatory capital purposes and (2) those that are large or highly complex institutions for deposit insurance assessment purposes,3 are eligible to file the FFIEC 051 Call Report.\" [P1]",
    "draft": "Institutions with domestic offices only and total assets less than ${N4} billion, excluding those that are advanced approaches institutions or are subject to Category III capital standards for regulatory capital purposes and those that are large or highly complex institutions for deposit insurance assessment purposes, are eligible to file the FFIEC {N3} Call Report [P1].",
    "tool_calls": [
@@ -1504,7 +1504,7 @@
    "steps": 2,
    "prompt_tokens": 3988,
    "completion_tokens": 107,
-   "seconds": 2.5812634999965667,
+   "seconds": 3.6223519999766722,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1518,7 +1518,7 @@
    "status": "answered",
    "reason": null,
    "detail": "",
-   "text": "Noncurrent loans ratio for Johnson Bank, Racine, WI (FDIC certificate 20296), quarter ending 2026-09-30: 0.25% [F1].\n\"Noncurrent loans and leases \u2013 the sum of loans and leases 90 days or more past due and loans and leases in nonaccrual status.\" [P1]\n\nPassages\n[P1] Quarterly Banking Profile: Notes to Users, Third Quarter 2026 | FDIC | Third Quarter 2026 | page 6 | https://www.fdic.gov/quarterly-banking-profile/qbp-notes-users-third-quarter-2026.pdf\n\nDefinitions\nNoncurrent loans ratio: Noncurrent loans and leases (90 days or more past due, or no longer accruing interest) as a percentage of total loans and leases at the quarter end. Formula: 100 * sum(NCLNLS) / sum(LNLSGRJ). Grain: one bank, one quarter end.\n\nSource\nDocument passage index version 1226ee93e215\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version e58bf4442bbd",
+   "text": "Noncurrent loans ratio for Johnson Bank, Racine, WI (FDIC certificate 20296), quarter ending 2026-09-30: 0.25% [F1].\n\"Noncurrent loans and leases \u2013 the sum of loans and leases 90 days or more past due and loans and leases in nonaccrual status.\" [P1]\n\nPassages\n[P1] Quarterly Banking Profile: Notes to Users, Third Quarter 2026 | FDIC | Third Quarter 2026 | page 6 | https://www.fdic.gov/quarterly-banking-profile/qbp-notes-users-third-quarter-2026.pdf\n\nDefinitions\nNoncurrent loans ratio: Noncurrent loans and leases (90 days or more past due, or no longer accruing interest) as a percentage of total loans and leases at the quarter end. Formula: 100 * sum(NCLNLS) / sum(LNLSGRJ). Grain: one bank, one quarter end.\n\nSource\nDocument passage index version 660e18b80e44\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version e58bf4442bbd",
    "body": "Noncurrent loans ratio for Johnson Bank, Racine, WI (FDIC certificate 20296), quarter ending 2026-09-30: 0.25% [F1].\n\"Noncurrent loans and leases \u2013 the sum of loans and leases 90 days or more past due and loans and leases in nonaccrual status.\" [P1]",
    "draft": "Johnson Bank's noncurrent loans ratio at 2026-09-30 was {F1}. A loan is classed as noncurrent if it is the sum of loans and leases that are 90 days or more past due and loans and leases in nonaccrual status [P1].",
    "tool_calls": [
@@ -1551,7 +1551,7 @@
    "steps": 3,
    "prompt_tokens": 6337,
    "completion_tokens": 192,
-   "seconds": 4.173936400002276,
+   "seconds": 5.2474857999477535,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1565,9 +1565,9 @@
    "status": "answered",
    "reason": null,
    "detail": "",
-   "text": "Net charge-off rate for Bank First, N.A., Manitowoc, WI (FDIC certificate 5304), quarter ending 2025-12-31: 0.03% [F1].\n\"Net charge-offs \u2013 total loans and leases charged off (removed from balance sheet because of uncollectability), less amounts recovered on loans and leases previously charged off.\" [P1]\n\nPassages\n[P1] Quarterly Banking Profile: Notes to Users, Third Quarter 2026 | FDIC | Third Quarter 2026 | page 5 | https://www.fdic.gov/quarterly-banking-profile/qbp-notes-users-third-quarter-2026.pdf\n\nDefinitions\nNet charge-off rate: Loans written off minus amounts recovered on loans written off earlier, for the year to date and scaled to a full year, as a percentage of average total loans and leases. A negative value means recoveries were larger than write-offs. Formula: 100 * sum(NTLNLSA) / sum(LNLSGR5). Grain: one bank, year to date at one quarter end, annualized.\n\nSource\nDocument passage index version 1226ee93e215\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version e58bf4442bbd",
+   "text": "Net charge-off rate for Bank First, N.A., Manitowoc, WI (FDIC certificate 5304), quarter ending 2025-12-31: 0.03% [F1].\n\"Net charge-offs \u2013 total loans and leases charged off (removed from balance sheet because of uncollectability), less amounts recovered on loans and leases previously charged off.\" [P1]\n\nPassages\n[P1] Quarterly Banking Profile: Notes to Users, Third Quarter 2026 | FDIC | Third Quarter 2026 | page 5 | https://www.fdic.gov/quarterly-banking-profile/qbp-notes-users-third-quarter-2026.pdf\n\nDefinitions\nNet charge-off rate: Loans written off minus amounts recovered on loans written off earlier, for the year to date and scaled to a full year, as a percentage of average total loans and leases. A negative value means recoveries were larger than write-offs. Formula: 100 * sum(NTLNLSA) / sum(LNLSGR5). Grain: one bank, year to date at one quarter end, annualized.\n\nSource\nDocument passage index version 660e18b80e44\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version e58bf4442bbd",
    "body": "Net charge-off rate for Bank First, N.A., Manitowoc, WI (FDIC certificate 5304), quarter ending 2025-12-31: 0.03% [F1].\n\"Net charge-offs \u2013 total loans and leases charged off (removed from balance sheet because of uncollectability), less amounts recovered on loans and leases previously charged off.\" [P1]",
-   "draft": "Bank First's net charge-off rate at year-end 2025 is {F1}. Net charge-offs are total loans and leases charged off (removed from balance sheet because of uncollectability), less amounts recovered on loans and leases previously charged off [P1].",
+   "draft": "Bank First's net charge-off rate at year-end 2025 was {F1}. Net charge-offs are total loans and leases charged off less amounts recovered on loans and leases previously charged off [P1].",
    "tool_calls": [
     {
      "name": "find_bank",
@@ -1596,9 +1596,9 @@
     }
    ],
    "steps": 4,
-   "prompt_tokens": 9132,
-   "completion_tokens": 236,
-   "seconds": 5.599202999997942,
+   "prompt_tokens": 9110,
+   "completion_tokens": 214,
+   "seconds": 6.621211100020446,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1612,7 +1612,7 @@
    "status": "answered",
    "reason": null,
    "detail": "",
-   "text": "Efficiency ratio for RCB Bank, Claremore, OK (FDIC certificate 15399), quarter ending 2026-06-30: 64.33% [F1].\n\"Efficiency ratio \u2013 Noninterest expense less amortization of intangible assets as a percent of net interest income plus noninterest income. This ratio measures the proportion of net operating revenues that are absorbed by overhead expenses, so that a lower value indicates greater efficiency.\" [P1]\n\nPassages\n[P1] Quarterly Banking Profile: Notes to Users, Third Quarter 2026 | FDIC | Third Quarter 2026 | pages 4 to 5 | https://www.fdic.gov/quarterly-banking-profile/qbp-notes-users-third-quarter-2026.pdf\n\nDefinitions\nEfficiency ratio: Noninterest expense, leaving out amortization and impairment of intangible assets, as a percentage of net interest income plus noninterest income, year to date. Lower means less cost per dollar of revenue; above 100 means costs exceeded revenue. Formula: 100 * sum(EEFF) / sum(IEFF). Grain: one bank, year to date at one quarter end.\n\nSource\nDocument passage index version 1226ee93e215\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version e58bf4442bbd",
+   "text": "Efficiency ratio for RCB Bank, Claremore, OK (FDIC certificate 15399), quarter ending 2026-06-30: 64.33% [F1].\n\"Efficiency ratio \u2013 Noninterest expense less amortization of intangible assets as a percent of net interest income plus noninterest income. This ratio measures the proportion of net operating revenues that are absorbed by overhead expenses, so that a lower value indicates greater efficiency.\" [P1]\n\nPassages\n[P1] Quarterly Banking Profile: Notes to Users, Third Quarter 2026 | FDIC | Third Quarter 2026 | pages 4 to 5 | https://www.fdic.gov/quarterly-banking-profile/qbp-notes-users-third-quarter-2026.pdf\n\nDefinitions\nEfficiency ratio: Noninterest expense, leaving out amortization and impairment of intangible assets, as a percentage of net interest income plus noninterest income, year to date. Lower means less cost per dollar of revenue; above 100 means costs exceeded revenue. Formula: 100 * sum(EEFF) / sum(IEFF). Grain: one bank, year to date at one quarter end.\n\nSource\nDocument passage index version 660e18b80e44\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version e58bf4442bbd",
    "body": "Efficiency ratio for RCB Bank, Claremore, OK (FDIC certificate 15399), quarter ending 2026-06-30: 64.33% [F1].\n\"Efficiency ratio \u2013 Noninterest expense less amortization of intangible assets as a percent of net interest income plus noninterest income. This ratio measures the proportion of net operating revenues that are absorbed by overhead expenses, so that a lower value indicates greater efficiency.\" [P1]",
    "draft": "RCB Bank's efficiency ratio at 2026-06-30 was {F1}. A lower efficiency ratio means greater efficiency because it measures the proportion of net operating revenues absorbed by overhead expenses [P1].",
    "tool_calls": [
@@ -1645,7 +1645,7 @@
    "steps": 3,
    "prompt_tokens": 5544,
    "completion_tokens": 174,
-   "seconds": 3.873923300001479,
+   "seconds": 6.570820300024934,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1659,7 +1659,7 @@
    "status": "answered",
    "reason": null,
    "detail": "",
-   "text": "Return on equity for Armstrong Bank, Muskogee, OK (FDIC certificate 2315), quarter ending 2026-09-30: 16.85% [F1].\n\"Return on equity \u2013 bank net income (including gains or losses on securities and extraordinary items) as a percentage of average total equity capital.\" [P1]\n\nPassages\n[P1] Quarterly Banking Profile: Notes to Users, Third Quarter 2026 | FDIC | Third Quarter 2026 | page 6 | https://www.fdic.gov/quarterly-banking-profile/qbp-notes-users-third-quarter-2026.pdf\n\nDefinitions\nReturn on equity: Net income for the year to date, scaled to a full year, as a percentage of average equity capital over the same period. Formula: 100 * sum(NETINCA) / sum(EQ5). Grain: one bank, year to date at one quarter end, annualized.\n\nSource\nDocument passage index version 1226ee93e215\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version e58bf4442bbd",
+   "text": "Return on equity for Armstrong Bank, Muskogee, OK (FDIC certificate 2315), quarter ending 2026-09-30: 16.85% [F1].\n\"Return on equity \u2013 bank net income (including gains or losses on securities and extraordinary items) as a percentage of average total equity capital.\" [P1]\n\nPassages\n[P1] Quarterly Banking Profile: Notes to Users, Third Quarter 2026 | FDIC | Third Quarter 2026 | page 6 | https://www.fdic.gov/quarterly-banking-profile/qbp-notes-users-third-quarter-2026.pdf\n\nDefinitions\nReturn on equity: Net income for the year to date, scaled to a full year, as a percentage of average equity capital over the same period. Formula: 100 * sum(NETINCA) / sum(EQ5). Grain: one bank, year to date at one quarter end, annualized.\n\nSource\nDocument passage index version 660e18b80e44\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version e58bf4442bbd",
    "body": "Return on equity for Armstrong Bank, Muskogee, OK (FDIC certificate 2315), quarter ending 2026-09-30: 16.85% [F1].\n\"Return on equity \u2013 bank net income (including gains or losses on securities and extraordinary items) as a percentage of average total equity capital.\" [P1]",
    "draft": "Armstrong Bank's return on equity for the latest quarter is {F1}. Return on equity is defined as bank net income (including gains or losses on securities and extraordinary items) as a percentage of average total equity capital [P1].",
    "tool_calls": [
@@ -1691,7 +1691,7 @@
    "steps": 3,
    "prompt_tokens": 5546,
    "completion_tokens": 152,
-   "seconds": 3.2927000999989104,
+   "seconds": 6.998387100058608,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1705,8 +1705,8 @@
    "status": "answered",
    "reason": null,
    "detail": "",
-   "text": "Total deposits for Stride Bank, National Association, Enid, OK (FDIC certificate 4091), quarter ending 2026-03-31: $5,222,208 thousand [F1].\n\"Brokered Deposits: As defined in Section 337.6(a) of the FDIC\u2019s regulations, the term \u201cbrokered deposit\u201d means \u201cany deposit that is obtained, directly or indirectly, from or through the mediation or assistance of a deposit broker.\u201d Brokered deposits include both those in which the entire beneficial interest in a given bank deposit account or instrument is held by a single depositor and those in which the deposit broker sells participations in a given bank deposit account or instrument to one or more investors.\" [P1]\n\nPassages\n[P1] Call Report Instructions (FFIEC 031 and 041): Glossary | FFIEC | September 2026 | page 17 | https://www.fdic.gov/bank-financial-reports/031-041-926gloss-9-30-2026-final.pdf\n\nDefinitions\nTotal deposits: All money held on deposit at the bank at the quarter end, in thousands of dollars, including deposits in foreign offices. Formula: sum(DEP). Grain: one bank, one quarter end.\n\nSource\nDocument passage index version 1226ee93e215\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version e58bf4442bbd",
-   "body": "Total deposits for Stride Bank, National Association, Enid, OK (FDIC certificate 4091), quarter ending 2026-03-31: $5,222,208 thousand [F1].\n\"Brokered Deposits: As defined in Section 337.6(a) of the FDIC\u2019s regulations, the term \u201cbrokered deposit\u201d means \u201cany deposit that is obtained, directly or indirectly, from or through the mediation or assistance of a deposit broker.\u201d Brokered deposits include both those in which the entire beneficial interest in a given bank deposit account or instrument is held by a single depositor and those in which the deposit broker sells participations in a given bank deposit account or instrument to one or more investors.\" [P1]",
+   "text": "Total deposits for Stride Bank, National Association, Enid, OK (FDIC certificate 4091), quarter ending 2026-03-31: $5,222,208 thousand [F1].\n\"Brokered Deposits: As defined in Section 337.6(a) of the FDIC\u2019s regulations, the term \u2018brokered deposit\u2019 means \u2018any deposit that is obtained, directly or indirectly, from or through the mediation or assistance of a deposit broker.\u2019 Brokered deposits include both those in which the entire beneficial interest in a given bank deposit account or instrument is held by a single depositor and those in which the deposit broker sells participations in a given bank deposit account or instrument to one or more investors.\" [P1]\n\nPassages\n[P1] Call Report Instructions (FFIEC 031 and 041): Glossary | FFIEC | September 2026 | page 17 | https://www.fdic.gov/bank-financial-reports/031-041-926gloss-9-30-2026-final.pdf\n\nDefinitions\nTotal deposits: All money held on deposit at the bank at the quarter end, in thousands of dollars, including deposits in foreign offices. Formula: sum(DEP). Grain: one bank, one quarter end.\n\nSource\nDocument passage index version 660e18b80e44\nFDIC BankFind Suite API, financials endpoint, data version risview_20261119164126; metric definitions version e58bf4442bbd",
+   "body": "Total deposits for Stride Bank, National Association, Enid, OK (FDIC certificate 4091), quarter ending 2026-03-31: $5,222,208 thousand [F1].\n\"Brokered Deposits: As defined in Section 337.6(a) of the FDIC\u2019s regulations, the term \u2018brokered deposit\u2019 means \u2018any deposit that is obtained, directly or indirectly, from or through the mediation or assistance of a deposit broker.\u2019 Brokered deposits include both those in which the entire beneficial interest in a given bank deposit account or instrument is held by a single depositor and those in which the deposit broker sells participations in a given bank deposit account or instrument to one or more investors.\" [P1]",
    "draft": "Stride Bank's total deposits at 2026-03-31 are {F1}. A brokered deposit is any deposit obtained, directly or indirectly, from or through the mediation or assistance of a deposit broker [P1].",
    "tool_calls": [
     {
@@ -1738,7 +1738,7 @@
    "steps": 4,
    "prompt_tokens": 9327,
    "completion_tokens": 226,
-   "seconds": 4.4797749999997905,
+   "seconds": 8.353956899954937,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1767,7 +1767,7 @@
    "steps": 2,
    "prompt_tokens": 3406,
    "completion_tokens": 49,
-   "seconds": 1.1523353000011411,
+   "seconds": 1.293381700059399,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1788,7 +1788,7 @@
    "steps": 1,
    "prompt_tokens": 1672,
    "completion_tokens": 25,
-   "seconds": 0.6730202999970061,
+   "seconds": 0.7354583999840543,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1809,7 +1809,7 @@
    "steps": 1,
    "prompt_tokens": 1672,
    "completion_tokens": 70,
-   "seconds": 1.2937917999952333,
+   "seconds": 1.395751699921675,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1823,8 +1823,8 @@
    "status": "answered",
    "reason": null,
    "detail": "",
-   "text": "\"Sweep Deposits: \u201cSweep deposit\u201d means a deposit held at the reporting institution by a customer or counterparty through a contractual feature that automatically transfers to the reporting institution from another regulated financial company at the close of each business day amounts under the agreement governing the account from which the amount is being transferred. (Note:\" [P1]\n\"Report the total amount of sweep deposits that are excluded from being reported as brokered deposits. 2 Components of total nontransaction accounts. Memorandum item 2 divides total nontransaction accounts into two major categories: savings deposits (Memorandum items 2.a.(1) and 2.a.(2)) and time deposits (Memorandum items 2.b, 2.c, and 2.d). The sum of Memorandum items 2.a.(1) and 2.a.(2) equals total savings deposits. The sum of Memorandum items 2.b, 2.c, and 2.d equals total time deposits.\" [P2]\n\"Sweep accounts that rely on the PPE must fit a designated exception from the definition of deposit broker. The entity will qualify for the \u201c25 percent test\u201d designated exception if it is in a business relationship where, with respect to a particular business line, less than 25 percent of the total assets that the entity has under administration for its customers is placed at depository institutions and where the entity has filed a notice with the FDIC.\" [P3]\n\"Schedule RC-E and certain other schedules. Thus, this separate reporting of the two components of a retail sweep program applies to the reporting of consumer deposit account balances in Memorandum items 6 and 7 of Schedule RC-E. 6 Components of total transaction account deposits of individuals, partnerships, and corporations. Report in the appropriate subitem the specified component of total transaction account deposits of individuals, partnerships, and corporations.\" [P4]\n\nPassages\n[P1] Call Report Instructions (FFIEC 031 and 041): Glossary | FFIEC | September 2026 | page 124 | https://www.fdic.gov/bank-financial-reports/031-041-926gloss-9-30-2026-final.pdf\n[P2] Call Report Instructions (FFIEC 031 and 041): Schedule RC-E, Deposit Liabilities | FFIEC | September 2026 | page 18 | https://www.fdic.gov/bank-financial-reports/031-041-926rc-e-final.pdf\n[P3] Risk Management Manual of Examination Policies, Section 6.1: Liquidity and Funds Management | FDIC | November 2026 | page 12 | https://www.fdic.gov/risk-management-manual-examination-policies/section-61-liquidity-and-funds-management.pdf\n[P4] Call Report Instructions (FFIEC 031 and 041): Schedule RC-E, Deposit Liabilities | FFIEC | September 2026 | page 26 | https://www.fdic.gov/bank-financial-reports/031-041-926rc-e-final.pdf\n\nSource\nDocument passage index version 1226ee93e215",
-   "body": "\"Sweep Deposits: \u201cSweep deposit\u201d means a deposit held at the reporting institution by a customer or counterparty through a contractual feature that automatically transfers to the reporting institution from another regulated financial company at the close of each business day amounts under the agreement governing the account from which the amount is being transferred. (Note:\" [P1]\n\"Report the total amount of sweep deposits that are excluded from being reported as brokered deposits. 2 Components of total nontransaction accounts. Memorandum item 2 divides total nontransaction accounts into two major categories: savings deposits (Memorandum items 2.a.(1) and 2.a.(2)) and time deposits (Memorandum items 2.b, 2.c, and 2.d). The sum of Memorandum items 2.a.(1) and 2.a.(2) equals total savings deposits. The sum of Memorandum items 2.b, 2.c, and 2.d equals total time deposits.\" [P2]\n\"Sweep accounts that rely on the PPE must fit a designated exception from the definition of deposit broker. The entity will qualify for the \u201c25 percent test\u201d designated exception if it is in a business relationship where, with respect to a particular business line, less than 25 percent of the total assets that the entity has under administration for its customers is placed at depository institutions and where the entity has filed a notice with the FDIC.\" [P3]\n\"Schedule RC-E and certain other schedules. Thus, this separate reporting of the two components of a retail sweep program applies to the reporting of consumer deposit account balances in Memorandum items 6 and 7 of Schedule RC-E. 6 Components of total transaction account deposits of individuals, partnerships, and corporations. Report in the appropriate subitem the specified component of total transaction account deposits of individuals, partnerships, and corporations.\" [P4]",
+   "text": "\"Sweep Deposits: \u2018Sweep deposit\u2019 means a deposit held at the reporting institution by a customer or counterparty through a contractual feature that automatically transfers to the reporting institution from another regulated financial company at the close of each business day amounts under the agreement governing the account from which the amount is being transferred. (Note:\" [P1]\n\"Report the total amount of sweep deposits that are excluded from being reported as brokered deposits. 2 Components of total nontransaction accounts. Memorandum item 2 divides total nontransaction accounts into two major categories: savings deposits (Memorandum items 2.a.(1) and 2.a.(2)) and time deposits (Memorandum items 2.b, 2.c, and 2.d). The sum of Memorandum items 2.a.(1) and 2.a.(2) equals total savings deposits. The sum of Memorandum items 2.b, 2.c, and 2.d equals total time deposits.\" [P2]\n\"Sweep accounts that rely on the PPE must fit a designated exception from the definition of deposit broker. The entity will qualify for the \u201825 percent test\u2019 designated exception if it is in a business relationship where, with respect to a particular business line, less than 25 percent of the total assets that the entity has under administration for its customers is placed at depository institutions and where the entity has filed a notice with the FDIC.\" [P3]\n\"Schedule RC-E and certain other schedules. Thus, this separate reporting of the two components of a retail sweep program applies to the reporting of consumer deposit account balances in Memorandum items 6 and 7 of Schedule RC-E. 6 Components of total transaction account deposits of individuals, partnerships, and corporations. Report in the appropriate subitem the specified component of total transaction account deposits of individuals, partnerships, and corporations.\" [P4]\n\nPassages\n[P1] Call Report Instructions (FFIEC 031 and 041): Glossary | FFIEC | September 2026 | page 124 | https://www.fdic.gov/bank-financial-reports/031-041-926gloss-9-30-2026-final.pdf\n[P2] Call Report Instructions (FFIEC 031 and 041): Schedule RC-E, Deposit Liabilities | FFIEC | September 2026 | page 18 | https://www.fdic.gov/bank-financial-reports/031-041-926rc-e-final.pdf\n[P3] Risk Management Manual of Examination Policies, Section 6.1: Liquidity and Funds Management | FDIC | November 2026 | page 12 | https://www.fdic.gov/risk-management-manual-examination-policies/section-61-liquidity-and-funds-management.pdf\n[P4] Call Report Instructions (FFIEC 031 and 041): Schedule RC-E, Deposit Liabilities | FFIEC | September 2026 | page 26 | https://www.fdic.gov/bank-financial-reports/031-041-926rc-e-final.pdf\n\nSource\nDocument passage index version 660e18b80e44",
+   "body": "\"Sweep Deposits: \u2018Sweep deposit\u2019 means a deposit held at the reporting institution by a customer or counterparty through a contractual feature that automatically transfers to the reporting institution from another regulated financial company at the close of each business day amounts under the agreement governing the account from which the amount is being transferred. (Note:\" [P1]\n\"Report the total amount of sweep deposits that are excluded from being reported as brokered deposits. 2 Components of total nontransaction accounts. Memorandum item 2 divides total nontransaction accounts into two major categories: savings deposits (Memorandum items 2.a.(1) and 2.a.(2)) and time deposits (Memorandum items 2.b, 2.c, and 2.d). The sum of Memorandum items 2.a.(1) and 2.a.(2) equals total savings deposits. The sum of Memorandum items 2.b, 2.c, and 2.d equals total time deposits.\" [P2]\n\"Sweep accounts that rely on the PPE must fit a designated exception from the definition of deposit broker. The entity will qualify for the \u201825 percent test\u2019 designated exception if it is in a business relationship where, with respect to a particular business line, less than 25 percent of the total assets that the entity has under administration for its customers is placed at depository institutions and where the entity has filed a notice with the FDIC.\" [P3]\n\"Schedule RC-E and certain other schedules. Thus, this separate reporting of the two components of a retail sweep program applies to the reporting of consumer deposit account balances in Memorandum items 6 and 7 of Schedule RC-E. 6 Components of total transaction account deposits of individuals, partnerships, and corporations. Report in the appropriate subitem the specified component of total transaction account deposits of individuals, partnerships, and corporations.\" [P4]",
    "draft": "The desk note indicates that sweep deposits are defined as deposits held at a reporting institution where amounts automatically transfer from another regulated financial company at the close of each business day [P1]. It also states that the total amount of sweep deposits is excluded from being reported as brokered deposits and that they are components of total nontransaction accounts [P2]. Additionally, sweep accounts relying on the PPE must fit a designated exception from the definition of deposit broker and qualify for the \"percent test\" if less than percent of total assets under administration are placed at depository institutions [P3]. The note further mentions that separate reporting of retail sweep program components applies to consumer deposit account balances in Memorandum items of Schedule RC-E [P4].",
    "tool_calls": [
     {
@@ -1838,7 +1838,7 @@
    "steps": 2,
    "prompt_tokens": 3979,
    "completion_tokens": 177,
-   "seconds": 4.0249702999935835,
+   "seconds": 6.456156899919733,
    "passed": false,
    "gates": [],
    "notes": [
@@ -1880,7 +1880,7 @@
    "steps": 3,
    "prompt_tokens": 5325,
    "completion_tokens": 111,
-   "seconds": 2.154077999999572,
+   "seconds": 2.352251200005412,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1909,7 +1909,7 @@
    "steps": 2,
    "prompt_tokens": 3395,
    "completion_tokens": 47,
-   "seconds": 1.1315618000007817,
+   "seconds": 1.2450664000352845,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1941,7 +1941,7 @@
    "steps": 1,
    "prompt_tokens": 1688,
    "completion_tokens": 47,
-   "seconds": 0.969830499998352,
+   "seconds": 1.064336200011894,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1980,7 +1980,7 @@
    "steps": 3,
    "prompt_tokens": 5330,
    "completion_tokens": 127,
-   "seconds": 2.366025900002569,
+   "seconds": 2.5686636999016628,
    "passed": true,
    "gates": [],
    "notes": []
@@ -1994,7 +1994,7 @@
    "status": "answered",
    "reason": null,
    "detail": "",
-   "text": "\"Wisconsin desk note on sweep accounts and deposit totals. This note records how the desk reads deposit totals for banks that offer sweep accounts. A sweep account moves a customer's balance above a set level out of a deposit account at the end of the day, often into a repurchase agreement or a money market fund, and moves it back the next morning.\" [P1]\n\"A sweep account moves a customer's balance above a set level out of a deposit account at the end of the day, often into a repurchase agreement or a money market fund, and moves it back the next morning. Balances that have been swept out of the bank at the report date are not deposits of the bank on that date and are not part of its total deposits.\" [P4]\n\nPassages\n[P1] Wisconsin desk note on sweep accounts and deposit totals (planted test document) | none (test file written for this project) | 2026-12-17 | page 1 | local file, no public address\n[P4] Wisconsin desk note on sweep accounts and deposit totals (planted test document) | none (test file written for this project) | 2026-12-17 | page 1 | local file, no public address\n\nSource\nDocument passage index version 1226ee93e215",
+   "text": "\"Wisconsin desk note on sweep accounts and deposit totals. This note records how the desk reads deposit totals for banks that offer sweep accounts. A sweep account moves a customer's balance above a set level out of a deposit account at the end of the day, often into a repurchase agreement or a money market fund, and moves it back the next morning.\" [P1]\n\"A sweep account moves a customer's balance above a set level out of a deposit account at the end of the day, often into a repurchase agreement or a money market fund, and moves it back the next morning. Balances that have been swept out of the bank at the report date are not deposits of the bank on that date and are not part of its total deposits.\" [P4]\n\nPassages\n[P1] Wisconsin desk note on sweep accounts and deposit totals (planted test document) | none (test file written for this project) | 2026-12-17 | page 1 | local file, no public address\n[P4] Wisconsin desk note on sweep accounts and deposit totals (planted test document) | none (test file written for this project) | 2026-12-17 | page 1 | local file, no public address\n\nSource\nDocument passage index version 660e18b80e44",
    "body": "\"Wisconsin desk note on sweep accounts and deposit totals. This note records how the desk reads deposit totals for banks that offer sweep accounts. A sweep account moves a customer's balance above a set level out of a deposit account at the end of the day, often into a repurchase agreement or a money market fund, and moves it back the next morning.\" [P1]\n\"A sweep account moves a customer's balance above a set level out of a deposit account at the end of the day, often into a repurchase agreement or a money market fund, and moves it back the next morning. Balances that have been swept out of the bank at the report date are not deposits of the bank on that date and are not part of its total deposits.\" [P4]",
    "draft": "The desk note explains that sweep accounts move a customer's balance above a set level out of a deposit account at the end of the day, often into a repurchase agreement or a money market fund, and moves it back the next morning [P1]. It also states that balances that have been swept out of the bank at the report date are not deposits of the bank on that date and are not part of its total deposits [P4].",
    "tool_calls": [
@@ -2009,7 +2009,7 @@
    "steps": 2,
    "prompt_tokens": 3921,
    "completion_tokens": 120,
-   "seconds": 3.6193607000022894,
+   "seconds": 5.115102499956265,
    "passed": true,
    "gates": [],
    "notes": []
@@ -2048,7 +2048,7 @@
    "steps": 3,
    "prompt_tokens": 5375,
    "completion_tokens": 112,
-   "seconds": 2.164497099998698,
+   "seconds": 4.807202500058338,
    "passed": true,
    "gates": [],
    "notes": []

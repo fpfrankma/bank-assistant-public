@@ -296,3 +296,7 @@ Every measurement taken during the project, oldest first within each block. Rows
 | Experiment 5: U04 searches in 44 stored development runs | 44 of 44 used the query "sweep accounts deposit totals"; 4 public passages clear 3.0 for it, 1 for the question as asked |
 | After the experiments, b72a3bf: second set, one run as a report | 24 of 25, release pass; H25 declines (left alone, as asked) |
 | Tests, b72a3bf | 588 pass (373 need no database); review scripts 14 of 14 and 13 of 13 |
+| Audit fixes, 65d64d1 (new index 660e18b80e44: 7,037 passages, before 7,034) | development 53 of 55, second set 24 of 25, both release pass; the same questions fail as before (D01, U04; H25) |
+| Audit fixes, 65d64d1: falsified copies, new baseline | development 914 of 914. The old baseline quotes passages that are cut differently now, so 15 of its answers could no longer be tested |
+| Audit fixes, 65d64d1: text of the 31 documents in no passage | 5 fragments of formulas and headings, before 16 fragments, whole sentences among them |
+| Tests, 65d64d1 | 637 pass (421 need no database) |

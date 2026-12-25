@@ -159,7 +159,7 @@ Two smaller ones, both from the first design, in which the model's sentence was 
 ### What was built
 
 - `documents.yaml` lists 31 documents: 25 current regulator documents (Call Report instructions, FDIC examination manual sections, the Quarterly Banking Profile notes, UBPR guide pages, interagency policy), 5 older editions marked superseded, and 1 planted test file. `load_docs.py` fetches each once, cuts it into passages, embeds them and stores them: 7,020 passages.
-- `chunker.py` makes passages of whole sentences, at most 90 words, each starting with the last sentence of the one before.
+- `chunker.py` makes passages of whole sentences, about 90 words at most, each starting with the last sentence of the one before.
 - `retrieval.py` runs a search in five steps: keyword search puts forward 20 passages, vector search puts forward 20, reciprocal rank fusion merges the two lists, a cross-encoder re-scores the best 20, and passages scoring under 3.0 are dropped. At most 4 are returned.
 - `search_guidance` is the fourth tool. A caller only gets passages from their own document collections, and never from a superseded document.
 - `draft.py` enforces "no citation, no claim": a sentence about a document is shown only if it ends with the id of a passage the search returned (`[P1]`), and a sentence beside it with no such id blocks the draft. Code prints each cited passage in full under the answer, with its document, date, page and address. (Replaced after the second review: the model's sentence is no longer shown, and the chosen passage is quoted instead. See the last section.)
